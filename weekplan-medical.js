@@ -34,7 +34,7 @@ RPETracker.prototype.loadWeekPlan = function() {
 
             this.weekPlan = incoming;
             if (this.currentView === 'weekplan') this.renderWeeklyPlanning();
-            if (this.currentView === 'dashboard') this.renderDashboard();
+            this._scheduleRender('dashboard');
             if (window._devMode) console.log('🔄 Plan semanal actualizado desde Firebase');
         });
     }

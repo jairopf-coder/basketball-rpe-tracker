@@ -27,9 +27,6 @@ RPETracker.prototype.openNewSessionModal = function() {
     this.goToStep1();
 };
 
-RPETracker.prototype.renderPlayerButtons = function() {
-    this.renderPlayerButtonsMulti();
-};
 
 // Fecha (YYYY-MM-DD) de la sesión que se está creando; si no hay, hoy.
 RPETracker.prototype._newSessionDate = function() {
@@ -350,13 +347,6 @@ RPETracker.prototype._updateIndividualDuration = function(playerId, value) {
     this._individualDurations[playerId] = n;
 };
 
-RPETracker.prototype.updateIndividualRPE = function(playerId, value) {
-    const val = parseInt(value);
-    const valEl = document.getElementById(`rpeVal-${playerId}`);
-    const lblEl = document.getElementById(`rpeLbl-${playerId}`);
-    if (valEl) { valEl.textContent = val; valEl.style.color = this.getRPEColor(val); }
-    if (lblEl) lblEl.textContent = this.getRPELabel(val);
-};
 
 RPETracker.prototype.selectRPEButton = function(playerId, value) {
     const val = parseInt(value);
@@ -1355,7 +1345,9 @@ RPETracker.prototype._applyPlayerRpeEntries = function(entries) {
     this._rpeDiscrepancies = this._analyzePlayerRpe().discrepancies;
     // El RPE distinto es una alerta más: se refrescan la insignia y el icono aunque no estemos en Inicio
     if (typeof this._refreshAlertBadges === 'function') this._refreshAlertBadges();
-    if (this.currentView === 'dashboard' && typeof this.renderDashboard === 'function') this.renderDashboard();
+    // Llega de Firebase (puede venir en ráfaga): repintado agrupado; sin el planificador (módulo suelto), al instante
+    if (typeof this._scheduleRender === 'function') this._scheduleRender('dashboard');
+    else if (this.currentView === 'dashboard' && typeof this.renderDashboard === 'function') this.renderDashboard();
 };
 
 // Clasifica los RPE de jugadoras con el estado ACTUAL de sesiones y jugadoras

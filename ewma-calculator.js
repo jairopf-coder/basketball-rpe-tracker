@@ -28,11 +28,25 @@ RPETracker.prototype.calculateAcuteChronicRatio = function(playerId, minSessions
             const pad = n => String(n).padStart(2, '0');
             cacheId = `${playerId}@${asOfEnd.getFullYear()}-${pad(asOfEnd.getMonth() + 1)}-${pad(asOfEnd.getDate())}`;
         }
-        // Memoize result (invalidated via ACCache.invalidate() on save/delete)
+        // El resultado depende también de minSessions y, en modo «ahora», del DÍA (ventanas de 7 y 28 días)
+        if (!asOfDate) {
+            const t = new Date(), pad = n => String(n).padStart(2, '0');
+            cacheId += `|${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`;
+        }
+        if (minSessions !== 7) cacheId += `#${minSessions}`;
+        // Memoize result: la caché se renueva sola si cambia la lista de sesiones (ver ACCache en security.js)
         if (typeof ACCache !== 'undefined') {
             const cached = ACCache.get(cacheId, this.sessions);
             if (cached !== null) return cached;
         }
+        const result = this._computeAcuteChronicRatio(playerId, minSessions, asOfEnd);
+        // Se guardan TODOS los resultados, también «Datos insuficientes» (antes se recalculaban en cada llamada)
+        if (typeof ACCache !== 'undefined') ACCache.set(cacheId, this.sessions, result);
+        return result;
+    };
+
+// Cálculo (sin caché) del ratio A:C EWMA de una jugadora. asOfEnd = fin del día de referencia (histórico) o null.
+RPETracker.prototype._computeAcuteChronicRatio = function(playerId, minSessions, asOfEnd) {
         const MATCH_MULT = RPETracker.MATCH_LOAD_MULTIPLIER;
         const playerSessions = this.sessions
             .filter(s => s.playerId === playerId)
@@ -154,8 +168,6 @@ RPETracker.prototype.calculateAcuteChronicRatio = function(playerId, minSessions
             totalLoad7d: Math.round(totalLoad7d),
             totalLoad21d: Math.round(totalLoad28d)
         };
-        // Store in cache for this render cycle
-        if (typeof ACCache !== 'undefined') ACCache.set(cacheId, this.sessions, result);
         return result;
     };
 

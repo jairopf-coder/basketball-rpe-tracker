@@ -2,6 +2,44 @@
 
 // ─── Gear menu (replaces scattered header buttons) ───────────────────────────
 
+// ── Diagnóstico: copia al portapapeles el registro LOCAL de errores (error-log.js) ─────────────────
+RPETracker.prototype.copyDiagnostics = async function() {
+    const log = window.ErrorLog;
+    if (!log) { this.showToast('⚠️ El registro de errores no está disponible', 'warning'); return; }
+    const extra = [];
+    try {
+        if (window.caches && typeof window.caches.keys === 'function') {
+            const names = (await window.caches.keys()).filter(n => n.indexOf('rpe-basketball') === 0);
+            if (names.length) extra.push('Versión instalada (caché): ' + names.join(', '));
+        }
+    } catch (e) { /* sin acceso a la caché: se sigue sin esa línea */ }
+    const text = log.report(extra);
+    let ok = false;
+    try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            await navigator.clipboard.writeText(text);
+            ok = true;
+        }
+    } catch (e) { /* permiso denegado: se prueba la alternativa */ }
+    if (!ok) {
+        try {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+            document.body.appendChild(ta);
+            ta.select();
+            ok = document.execCommand('copy');
+            ta.remove();
+        } catch (e) { ok = false; }
+    }
+    const n = log.count();
+    // showToast pinta con textContent (no HTML)
+    this.showToast(ok
+        ? '🛠️ Diagnóstico copiado (' + (n ? n + (n === 1 ? ' error registrado' : ' errores registrados') : 'sin errores registrados') + ')'
+        : '⚠️ No se pudo copiar el diagnóstico. Inténtalo de nuevo', ok ? 'success' : 'warning');
+};
+
 RPETracker.prototype.showGearMenu = function() {
     document.getElementById('gearMenuOverlay')?.remove();
     const overlay = document.createElement('div');
@@ -46,6 +84,11 @@ RPETracker.prototype.showGearMenu = function() {
                 <span class="gear-icon">🌙</span><span>Modo oscuro / claro</span>
             </button>
             <div class="gear-divider"></div>
+            <div class="gear-section-label">Soporte</div>
+            <button class="gear-item" onclick="window.rpeTracker?.copyDiagnostics();document.getElementById('gearMenuOverlay').remove()">
+                <span class="gear-icon">🛠️</span><span>Copiar diagnóstico${window.ErrorLog && window.ErrorLog.count() ? ' (' + window.ErrorLog.count() + ')' : ''}</span>
+            </button>
+            <div class="gear-divider"></div>
             <div class="gear-section-label">Acceso</div>
             <button class="gear-item" onclick="AppAuth.showChangePasswordModal();document.getElementById('gearMenuOverlay').remove()">
                 <span class="gear-icon">🔐</span><span>Cambiar mi contraseña</span>
@@ -77,24 +120,6 @@ RPETracker.prototype.showGearMenu = function() {
 
 // ─── Backup ──────────────────────────────────────────────────────────────────
 
-RPETracker.prototype.showBackupMenu = function() { this.showGearMenu(); };
-
-RPETracker.prototype.downloadBackup = function() {
-    const backup = {
-        version: '3.0',
-        exportDate: new Date().toISOString(),
-        players:     this.players     || [],
-        sessions:    this.sessions    || [],
-        wellnessData: this.wellnessData || [],
-        injuries:    this.injuries    || [],
-        gymSessions: this.gymSessions  || [],
-        weekPlan:    this.weekPlan    || null
-    };
-    const now = new Date();
-    const fn = `RPE_Backup_${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}.json`;
-    this._downloadJSON(backup, fn);
-    this.showToast('💾 Backup descargado');
-};
 
 RPETracker.prototype.restoreBackup = function(event) {
     const file = event.target.files[0];

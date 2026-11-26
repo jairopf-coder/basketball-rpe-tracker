@@ -283,7 +283,7 @@ function loadSessionsDeApp(fullHistory, windowStart) {
     const ctx = vm.createContext({ console, Store: { getString: () => null }, getCurrentSeasonWindowStart: () => windowStart, setTimeout, Promise,
         window: { firebaseSync: { onSessionsChange: (f) => { cb = f; } } } });
     const obj = vm.runInContext('({' + extraer('loadSessions') + ',' + extraer('_mergeSessionsById') + '})', ctx);
-    obj.renderSessions = () => {}; obj.renderDashboard = () => {}; obj.currentView = 'x';
+    obj.renderSessions = () => {}; obj.renderDashboard = () => {}; obj._scheduleRender = () => {}; obj.currentView = 'x';
     obj._fullHistoryLoaded = fullHistory;
     obj.loadSessions();
     return { obj, emitir: (s) => cb(s) };

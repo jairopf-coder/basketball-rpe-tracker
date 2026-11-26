@@ -518,7 +518,7 @@ test('mensaje SHOW_NOTIFICATION (avisos locales del staff) usa los iconos de la 
 // ════════════════════════════════════════════════════════════════════
 const dom = { widgets: { innerHTML: '' } };
 function loadStaff(pushOn, withDb) {
-    const ctx = vm.createContext({ console: { warn() {}, log() {} }, Date, Math, JSON, Set, Object, Array, Number, String, parseInt, parseFloat, isNaN, Promise,
+    const ctx = vm.createContext({ console: { warn() {}, log() {} }, Date, Math, JSON, Set, Object, Array, Number, String, parseInt, parseFloat, isNaN, Promise, setTimeout, clearTimeout,
         esc: s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
         document: { head: { appendChild() {} }, getElementById: id => id === 'dbRightWidgets' ? dom.widgets : null, createElement: () => ({ style: {} }), body: {} },
         window: {}, navigator: {} });
@@ -563,14 +563,19 @@ test('listener: no se registra sin clave o sin Firebase', () => {
     s = loadStaff(true, false); s.t._registerPushStatusListener(); assert.strictEqual(s.refs.length, 0);
     s = loadStaff(null, true); s.t._registerPushStatusListener(); assert.strictEqual(s.refs.length, 0);
 });
-test('listener: se registra UNA vez en /pushStatus, actualiza el estado y repinta Inicio', () => {
+test('listener: se registra UNA vez en /pushStatus, actualiza el estado y repinta Inicio (agrupado)', async () => {
     const { t, refs } = loadStaff(true, true);
     t._registerPushStatusListener(); t._registerPushStatusListener();
     assert.strictEqual(refs.length, 1); assert.strictEqual(refs[0].p, 'pushStatus'); assert.strictEqual(refs[0].ev, 'value');
     refs[0].cb({ val: () => ({ uA: { active: true } }) });
-    assert.deepStrictEqual(J(t._pushStatus), { uA: { active: true } }); assert.strictEqual(t.renders, 1);
+    assert.deepStrictEqual(J(t._pushStatus), { uA: { active: true } });          // el estado se guarda al instante…
+    assert.strictEqual(t.renders, 0, '…pero el repintado espera (agrupado)');
+    await wait(220); assert.strictEqual(t.renders, 1);
+    refs[0].cb({ val: () => ({ uA: { active: true } }) }); refs[0].cb({ val: () => ({ uB: { active: true } }) }); refs[0].cb({ val: () => ({}) });
+    await wait(220); assert.strictEqual(t.renders, 2, 'tres cambios seguidos = UN repintado');
     t.currentView = 'sessions'; refs[0].cb({ val: () => null });
-    assert.deepStrictEqual(J(t._pushStatus), {}); assert.strictEqual(t.renders, 1, 'solo repinta si estás en Inicio');
+    assert.deepStrictEqual(J(t._pushStatus), {});
+    await wait(220); assert.strictEqual(t.renders, 2, 'solo repinta si estás en Inicio');
 });
 test('listener: sin permisos (reglas sin publicar) no rompe nada y no muestra 🔔', () => {
     const { t, refs } = loadStaff(true, true); t._registerPushStatusListener();

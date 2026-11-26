@@ -29,6 +29,7 @@ const urlsToCache = [
   'calendar.js',
   'chart.js',
   'store.js',
+  'error-log.js',
   'security.js',
   'firebase-config.js',
   'firebase-sync.js',

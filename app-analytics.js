@@ -241,65 +241,6 @@ RPETracker.prototype._acSetSeasonB = function(season) {
     requestAnimationFrame(() => this._drawACCurveChart());
 };
 
-RPETracker.prototype._renderInjuryTrendTab = function() {
-    const injuries = this.injuries || [];
-    if (!injuries.length) return `<div class="an-empty">🦴 Sin lesiones registradas</div>`;
-
-    const zones = {};
-    injuries.forEach(inj => {
-        const loc = this.getLocationName?.(inj.location) || inj.location || 'Desconocida';
-        if (!zones[loc]) zones[loc] = { active: 0, resolved: 0, total: 0 };
-        zones[loc].total++;
-        if (inj.status === 'active') zones[loc].active++;
-        else zones[loc].resolved++;
-    });
-
-    const sorted = Object.entries(zones).sort((a,b) => b[1].total - a[1].total);
-    const maxVal = Math.max(...sorted.map(([,v]) => v.total), 1);
-
-    const bars = sorted.map(([loc, v]) => `
-        <div class="inj-trend-row">
-            <div class="inj-trend-loc">${loc}</div>
-            <div class="inj-trend-bar-wrap">
-                <div class="inj-trend-bar-resolved" style="width:${(v.resolved/maxVal*100).toFixed(0)}%"></div>
-                <div class="inj-trend-bar-active"   style="width:${(v.active/maxVal*100).toFixed(0)}%"></div>
-            </div>
-            <div class="inj-trend-count">${v.total}</div>
-        </div>`).join('');
-
-    // Monthly trend
-    const byMonth = {};
-    injuries.forEach(inj => {
-        if (!inj.date) return;
-        const key = inj.date.slice(0, 7);
-        if (!byMonth[key]) byMonth[key] = 0;
-        byMonth[key]++;
-    });
-    const monthKeys = Object.keys(byMonth).sort().slice(-12);
-    const monthBars = monthKeys.map(k => {
-        const n = byMonth[k];
-        const h = Math.min(n * 20, 80);
-        const [y, m] = k.split('-');
-        const lbl = new Date(+y, +m-1, 1).toLocaleDateString('es-ES',{month:'short'});
-        return `<div class="inj-month-col">
-            <div class="inj-month-bar" style="height:${h}px" title="${n} lesiones"></div>
-            <div class="inj-month-val">${n}</div>
-            <div class="inj-month-lbl">${lbl}</div>
-        </div>`;
-    }).join('');
-
-    return `<div class="inj-trend-wrap">
-        <h4 class="an-section-title">Lesiones por zona corporal</h4>
-        <div class="inj-trend-legend">
-            <span class="inj-leg-dot inj-leg-resolved"></span>Resueltas
-            <span class="inj-leg-dot inj-leg-active" style="margin-left:.75rem"></span>Activas
-        </div>
-        <div class="inj-trend-chart">${bars}</div>
-        ${monthKeys.length > 1 ? `
-        <h4 class="an-section-title" style="margin-top:1.5rem">Frecuencia mensual</h4>
-        <div class="inj-month-chart">${monthBars}</div>` : ''}
-    </div>`;
-};
 
 RPETracker.prototype.renderAnalytics = function() {
     const container = document.getElementById('analyticsContent');
@@ -1096,14 +1037,6 @@ RPETracker.prototype.getRatioColor = function(ratio, playerId) {
     return '#c62828'; // Red - Danger
 };
 
-RPETracker.prototype.getRatioClass = function(ratio) {
-    if (ratio === 'N/A') return 'ratio-safe';
-    const r = parseFloat(ratio);
-    const _tRC = this.getPlayerThresholds(null);
-    if (r >= _tRC.low && r <= _tRC.opt) return 'ratio-safe';
-    if (r > _tRC.opt && r <= _tRC.high) return 'ratio-caution';
-    return 'ratio-danger';
-};
 
 RPETracker.prototype.getRatioStatus = function(ratio) {
     if (ratio === 'N/A') return 'Sin datos';

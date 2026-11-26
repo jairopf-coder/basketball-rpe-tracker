@@ -70,14 +70,6 @@ RPETracker.prototype._acIsOutToday = function(playerId, dateStr) {
         && this.getPlayerParticipation(playerId, dateStr || _dashAlertsToday()) === 'out';
 };
 
-// Número de jugadoras en peligro A:C (solo peligro; el KPI, la insignia y el icono usan _dashAlertsTotal)
-RPETracker.prototype._acDangerCount = function() {
-    const today = _dashAlertsToday();
-    return this.activePlayers.filter(p =>
-        !this._acIsOutToday(p.id, today) && this._acLevel(this.calculateAcuteChronicRatio(p.id), p.id) === 'danger'
-    ).length;
-};
-
 // ── 1. Reunir los avisos y darle un identificador estable a cada uno ─────────
 // Identificadores: ac:d:<jugadora> (peligro), ac:w:<jugadora> (precaución),
 // wt:<jugadora>:<tipo> (tendencia de wellness) y rpe:<sesión> (RPE distinto).
@@ -146,11 +138,17 @@ RPETracker.prototype._dashAlertsTotal = function() {
 // Análisis: al pulsar «Marcar como visto por hoy» se limpian; si luego aparece una alerta nueva, solo cuenta esa (o las
 // nuevas); al día siguiente vuelven a contar todas. El KPI de Inicio usa el total (_dashAlertsTotal).
 RPETracker.prototype._dashAlertsUnseenTotal = function() {
+    return this._dashAlertsBadgeCounts().unseen;
+};
+
+// Todo lo que necesitan la insignia de Análisis, el badge de «Lesiones» y el icono de la app, calculado en UNA sola
+// pasada (antes cada uno repetía el cálculo completo: ratios de las 12 jugadoras y tendencias de wellness).
+//   total: todas las alertas · unseen: las pendientes (sin marcar como vistas hoy) · trend: tendencias de wellness
+RPETracker.prototype._dashAlertsBadgeCounts = function() {
     this._ensureDashAlertsSync();            // carga la marca guardada en el dispositivo antes de decidir
     const a = this._collectDashAlerts(this._dashAlertsInputs());
-    if (!a.total) return 0;
-    const info = this._dashAlertsSeenInfo(a.keys);
-    return info.seen ? 0 : info.newCount;
+    const info = a.total ? this._dashAlertsSeenInfo(a.keys) : { seen: false, newCount: 0 };
+    return { total: a.total, unseen: (a.total && !info.seen) ? info.newCount : 0, trend: a.trend.length };
 };
 
 // Refresca la insignia de Análisis y el icono de la app (alertas pendientes). Lo llaman escuchas de Firebase (RPE y wellness de jugadoras)

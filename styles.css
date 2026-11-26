@@ -243,7 +243,6 @@ header .header-inner {
     align-items: center;
 }
 
-
 header h1 {
     font-size: 1.5rem;
     font-weight: 700;
@@ -2530,7 +2529,6 @@ header h1 {
     border-color: var(--border);
 }
 
-
 /* ===== MÓVIL COMPLETO ===== */
 @media (max-width: 768px) {
 
@@ -3166,7 +3164,6 @@ header h1 {
 .player-rpe-duration .sd-duration-input {
     width: 70px;
 }
-
 
 /* ===== DISEÑO DESKTOP LIMPIO ===== */
 @media (min-width: 769px) {
@@ -4767,7 +4764,6 @@ header h1 {
     background: var(--bg-surface);
 }
 
-
 .db-right-header-left {
     display: flex;
     align-items: center;
@@ -4794,7 +4790,6 @@ header h1 {
     gap: 4px;
     flex-shrink: 0;
 }
-
 
 .db-sort-btn {
     font-size: 0.75rem;
@@ -4933,7 +4928,6 @@ header h1 {
 /* ── Comparativa de jugadoras — tarjeta independiente ────────────── */
 
 /* Radar de wellness — tarjeta independiente */
-
 
 .badge-insuf {
     display: inline-flex;
@@ -6521,7 +6515,6 @@ details[open] .ewma-toggle-hint { display: none; }
     .sema-pill { font-size: 0.72rem; padding: 2px 6px 2px 2px; }
 }
 
-
 /* Collapsible filters toggle button */
 .btn-filters-toggle {
     display: inline-flex;
@@ -7960,7 +7953,6 @@ details[open] .ewma-toggle-hint { display: none; }
 .pvr-ton-val { font-size: 0.82rem; color: var(--text-secondary); }
 .pvr-ton-pct { font-size: 1rem; font-weight: 700; margin-left: 0.25rem; }
 
-
 /* ── Modal de ejecución ── */
 .exec-player-nav {
     display: flex;
@@ -8176,7 +8168,6 @@ details[open] .ewma-toggle-hint { display: none; }
 /* ================================================================
    BLOQUE A — Match-day mode
    ================================================================ */
-
 
 .db-matchday-bar {
     display: flex;
@@ -8502,138 +8493,7 @@ details[open] .ewma-toggle-hint { display: none; }
    BLOQUE C — Wellness bulk (pase rápido)
    ================================================================ */
 
-.wb-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,0.55);
-    z-index: 9000;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 1rem;
-}
-.wb-modal {
-    background: var(--bg-surface);
-    border-radius: 16px;
-    width: 100%;
-    max-width: 480px;
-    max-height: 90vh;
-    display: flex;
-    flex-direction: column;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-    overflow: hidden;
-}
-.wb-header { padding: 0.75rem 1.25rem 0.5rem; border-bottom: 0.5px solid var(--border); }
-.wb-progress-bar {
-    height: 3px;
-    background: var(--bg-subtle);
-    border-radius: 2px;
-    margin-bottom: 0.6rem;
-    overflow: hidden;
-}
-.wb-progress-fill {
-    height: 100%;
-    background: #ff6600;
-    border-radius: 2px;
-    transition: width 0.3s ease;
-}
-.wb-header-row {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-}
-.wb-counter { font-size: 0.75rem; color: var(--text-faint); white-space: nowrap; }
-.wb-title { flex: 1; font-size: 0.85rem; font-weight: 700; color: var(--text-primary); text-align: center; }
-.wb-close {
-    background: none;
-    border: none;
-    font-size: 1rem;
-    cursor: pointer;
-    color: var(--text-muted);
-    padding: 2px 6px;
-    border-radius: 6px;
-    line-height: 1;
-}
-.wb-close:hover { background: var(--bg-elevated); color: var(--text-primary); }
-.wb-player-bar {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 0.75rem 1.25rem;
-    border-bottom: 0.5px solid var(--border);
-    background: var(--bg-subtle);
-}
-.wb-player-info { flex: 1; }
-.wb-player-name { font-size: 1rem; font-weight: 700; color: var(--text-primary); }
-.wb-already-done { font-size: 0.72rem; color: #43a047; margin-top: 2px; }
-.wb-body {
-    flex: 1;
-    overflow-y: auto;
-    padding: 1rem 1.25rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-}
-.wb-slider-group { display: flex; flex-direction: column; gap: 0.25rem; }
-.wb-slider-header { display: flex; justify-content: space-between; align-items: center; }
-.wb-slider-label { font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); }
-.wb-slider-val { font-size: 1rem; font-weight: 800; color: var(--text-primary); min-width: 20px; text-align: right; }
-.wb-slider-row { display: flex; align-items: center; gap: 0.5rem; }
-.wb-lo, .wb-hi { font-size: 0.65rem; color: var(--text-faint); width: 65px; flex-shrink: 0; }
-.wb-hi { text-align: right; }
-.wb-slider {
-    flex: 1;
-    -webkit-appearance: none;
-    appearance: none;
-    height: 6px;
-    border-radius: 3px;
-    background: var(--border);
-    outline: none;
-    cursor: pointer;
-}
-.wb-slider::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background: #ff6600;
-    cursor: pointer;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
-}
-.wb-notes-row { display: flex; flex-direction: column; gap: 0.3rem; }
-.wb-notes-label { font-size: 0.78rem; font-weight: 600; color: var(--text-faint); }
-.wb-notes-input {
-    border: 0.5px solid var(--border);
-    border-radius: 8px;
-    padding: 0.45rem 0.75rem;
-    font-size: 0.85rem;
-    font-size: max(0.85rem, 16px); /* evita zoom automático en iOS/iPadOS al enfocar */
-    background: var(--bg-subtle);
-    color: var(--text-primary);
-    outline: none;
-    transition: border-color 0.15s;
-}
-.wb-notes-input:focus { border-color: #ff6600; }
-.wb-footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.75rem 1.25rem;
-    border-top: 0.5px solid var(--border);
-    background: var(--bg-subtle);
-}
-.wb-btn-back { flex-shrink: 0; }
-.wb-btn-next { flex-shrink: 0; }
-.wb-overall-badge {
-    font-size: 1.5rem;
-    font-weight: 900;
-    text-align: center;
-    flex: 1;
-    transition: color 0.2s;
-}
 @media (max-width: 640px) {
-    .wb-modal { max-height: 100vh; max-height: 100dvh; border-radius: 0; max-width: 100%; }
     .md-grid { grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); }
 }
 
@@ -8699,35 +8559,6 @@ details[open] .ewma-toggle-hint { display: none; }
 /* ═══════════════════════════════════════════════════════
    WELLNESS BULK — BOTONES 1-5
    ═══════════════════════════════════════════════════════ */
-.wb-btn-group { display: flex; flex-direction: column; gap: 0.3rem; }
-.wb-val-row {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-}
-.wb-val-btns {
-    display: flex;
-    gap: 6px;
-    flex: 1;
-    justify-content: center;
-}
-.wb-val-btn {
-    width: 40px;
-    height: 40px;
-    border-radius: 10px;
-    border: 2px solid;
-    background: transparent;
-    font-size: 1rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: transform 0.1s, box-shadow 0.1s;
-    flex-shrink: 0;
-}
-.wb-val-btn:hover { transform: scale(1.08); }
-.wb-val-btn--active { box-shadow: 0 2px 8px rgba(0,0,0,0.2); transform: scale(1.05); }
-@media (max-width: 380px) {
-    .wb-val-btn { width: 34px; height: 34px; font-size: 0.9rem; }
-}
 
 /* ═══════════════════════════════════════════════════════
    CLEAR SEASON CONFIRM MODAL
@@ -9077,7 +8908,6 @@ details[open] .ewma-toggle-hint { display: none; }
     margin: 0.5rem 0 0.15rem;
     font-style: italic;
 }
-
 
 /* ================================================================
    A) PRE-SESSION BUTTON

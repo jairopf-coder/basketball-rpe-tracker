@@ -419,7 +419,7 @@ test('las pantallas de registro y los resúmenes de Inicio solo listan jugadoras
     // Estas funciones listan o cuentan jugadoras «de hoy». Si alguien vuelve a escribir this.players aquí,
     // la jugadora de baja reaparecería. Buscar por id (this.players.find) sí está permitido.
     const funciones = [
-        ['wellness.js', '_renderWTodayStatus'], ['wellness.js', '_renderWModal'], ['wellness.js', 'openWellnessBulk'],
+        ['wellness.js', '_renderWTodayStatus'], ['wellness.js', '_renderWModal'],
         ['wellness.js', 'openWellnessQuick'], ['wellness.js', 'saveWellnessQuick'],
         ['dashboard-renderer.js', 'renderDashboard'], ['dashboard-renderer.js', '_pendingToday'],
         ['dashboard-renderer.js', '_renderRightWidgets'], ['dashboard-renderer.js', 'renderTeamRatios'],

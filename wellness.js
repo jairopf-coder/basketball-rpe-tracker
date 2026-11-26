@@ -18,7 +18,7 @@ RPETracker.prototype.loadWellnessData = function() {
                 this.wellnessData = this._mergeWellnessPlayer(updated, this._wellnessPlayerCache || []);
                 if (typeof this._refreshAlertBadges === 'function') this._refreshAlertBadges();   // una tendencia nueva es una alerta
                 if (this.currentView === 'wellness') this.renderWellnessDashboard();
-                if (this.currentView === 'dashboard') this.renderDashboard();
+                this._scheduleRender('dashboard');
                 if (window._devMode) console.log('🔄 Wellness actualizado desde Firebase');
             });
         }
@@ -64,7 +64,7 @@ RPETracker.prototype._registerWellnessPlayerListeners = function() {
         );
         if (typeof this._refreshAlertBadges === 'function') this._refreshAlertBadges();   // una tendencia nueva es una alerta
         if (this.currentView === 'wellness') this.renderWellnessDashboard();
-        if (this.currentView === 'dashboard') this.renderDashboard();
+        this._scheduleRender('dashboard');
         if (window._devMode) console.log('🔄 WellnessPlayer actualizado desde Firebase', allEntries.length, 'entries');
     });
 };
@@ -1213,191 +1213,6 @@ RPETracker.prototype._wFmtDate = function(dateStr) {
 `;
     document.head.appendChild(s);
 })();
-
-// ========== PASE RÁPIDO DE WELLNESS (BULK) ==========
-
-RPETracker.prototype.openWellnessBulk = function() {
-    if (!this.activePlayers.length) { this.showToast('Sin jugadoras registradas', 'warning'); return; }
-    if (!this.wellnessData) this.wellnessData = this.loadWellnessData();
-
-    const today = toLocalISODate(new Date());
-    // Order: pending first, then already filled
-    const pending = this.activePlayers.filter(p => !this.wellnessData.some(w => w.playerId === p.id && w.date === today));
-    const done    = this.activePlayers.filter(p =>  this.wellnessData.some(w => w.playerId === p.id && w.date === today));
-    this._bulkQueue   = [...pending, ...done];
-    this._bulkIndex   = 0;
-    this._bulkDate    = today;
-
-    // Create overlay
-    const overlay = document.createElement('div');
-    overlay.id = 'wellnessBulkOverlay';
-    overlay.className = 'wb-overlay';
-    document.body.appendChild(overlay);
-
-    this._renderBulkStep();
-};
-
-RPETracker.prototype._renderBulkStep = function() {
-    const overlay = document.getElementById('wellnessBulkOverlay');
-    if (!overlay) return;
-
-    const total  = this._bulkQueue.length;
-    const idx    = this._bulkIndex;
-    const player = this._bulkQueue[idx];
-    const today  = this._bulkDate;
-
-    if (!player) { this._closeBulk(true); return; }
-
-    const existing = (this.wellnessData||[]).find(w => w.playerId === player.id && w.date === today);
-    const cfg = {
-        sleep:    { label:'😴 Sueño',    lo:'Pésimo', hi:'Excelente', id:'wbBtnSleep'    },
-        fatigue:  { label:'⚡ Energía',  lo:'Agotada', hi:'Descansada', id:'wbBtnFatigue' },
-        mood:     { label:'😊 Ánimo',    lo:'Muy bajo', hi:'Excelente', id:'wbBtnMood'    },
-        soreness: { label:'💪 Muscular', lo:'Mucho dolor', hi:'Sin dolor', id:'wbBtnSoreness' }
-    };
-    const btnColors = ['#f44336','#ff9800','#ffc107','#8bc34a','#4caf50'];
-    const btnLabels = ['1','2','3','4','5'];
-
-    const metrics = Object.keys(cfg);
-    const btnGroups = metrics.map(m => {
-        const val = existing ? (existing[m] || 3) : 3;
-        const buttons = [1,2,3,4,5].map(n => {
-            const active = n === val;
-            const col = btnColors[n-1];
-            return `<button class="wb-val-btn ${active?'wb-val-btn--active':''}"
-                style="${active?`background:${col};color:#fff;border-color:${col}`:`border-color:${col};color:${col}`}"
-                data-metric="${m}" data-val="${n}"
-                onclick="window.rpeTracker?._wbSelectBtn('${m}',${n},this)">${btnLabels[n-1]}</button>`;
-        }).join('');
-        return `<div class="wb-btn-group">
-            <div class="wb-slider-header">
-                <span class="wb-slider-label">${cfg[m].label}</span>
-                <span class="wb-slider-val" id="wbVal${m.charAt(0).toUpperCase()+m.slice(1)}" style="color:${btnColors[val-1]}">${val}</span>
-            </div>
-            <div class="wb-val-row">
-                <span class="wb-lo">${cfg[m].lo}</span>
-                <div class="wb-val-btns" id="${cfg[m].id}">${buttons}</div>
-                <span class="wb-hi">${cfg[m].hi}</span>
-            </div>
-        </div>`;
-    }).join('');
-
-    const pct = Math.round((idx / total) * 100);
-    const isDone = this.wellnessData.some(w => w.playerId === player.id && w.date === today);
-    const score = this._wbCurrentScore();
-    const scoreColor = this._wColor(score);
-
-    overlay.innerHTML = `
-        <div class="wb-modal">
-            <div class="wb-header">
-                <div class="wb-progress-bar"><div class="wb-progress-fill" style="width:${pct}%"></div></div>
-                <div class="wb-header-row">
-                    <span class="wb-counter">${idx + 1} / ${total}</span>
-                    <span class="wb-title">Pase rápido</span>
-                    <button class="wb-close" onclick="window.rpeTracker?._closeBulk(false)">✕</button>
-                </div>
-            </div>
-            <div class="wb-player-bar">
-                ${PlayerTokens.avatar(player, 38, '0.9rem')}
-                <div class="wb-player-info">
-                    <div class="wb-player-name">${esc(player.name)}${player.number ? ` <span class="db-num">#${esc(player.number)}</span>` : ''}</div>
-                    ${isDone ? '<div class="wb-already-done">✅ Ya registrado — editando</div>' : ''}
-                </div>
-                <div class="wb-overall-badge" id="wbBadge" style="color:${scoreColor}">${score.toFixed(1)}</div>
-            </div>
-            <div class="wb-body">${btnGroups}
-                <div class="wb-notes-row">
-                    <label class="wb-notes-label">📝 Notas</label>
-                    <input type="text" class="wb-notes-input" id="wbNotes"
-                        placeholder="Estrés, dolor, viaje..." value="${esc(existing?.notes || '')}">
-                </div>
-            </div>
-            <div class="wb-footer">
-                ${idx > 0 ? `<button class="btn-secondary wb-btn-back" onclick="window.rpeTracker?._wbNav(-1)" title="Anterior" aria-label="Anterior">←</button>` : '<div></div>'}
-                <button class="btn-primary wb-btn-next" onclick="window.rpeTracker?._wbSaveAndNav(1)">
-                    ${idx < total - 1 ? 'Guardar y siguiente →' : '✅ Finalizar'}
-                </button>
-            </div>
-        </div>
-    `;
-};
-
-RPETracker.prototype._wbSelectBtn = function(metric, val, btn) {
-    const cap = metric.charAt(0).toUpperCase() + metric.slice(1);
-    const btnColors = ['#f44336','#ff9800','#ffc107','#8bc34a','#4caf50'];
-    const col = btnColors[val-1];
-    // Update all buttons in this group
-    btn.closest('.wb-val-btns').querySelectorAll('.wb-val-btn').forEach((b, i) => {
-        const n = i + 1;
-        const isActive = n === val;
-        const c = btnColors[i];
-        b.className = 'wb-val-btn' + (isActive ? ' wb-val-btn--active' : '');
-        b.style.cssText = isActive ? `background:${c};color:#fff;border-color:${c}` : `border-color:${c};color:${c}`;
-    });
-    // Update display val
-    const valEl = document.getElementById(`wbVal${cap}`);
-    if (valEl) { valEl.textContent = val; valEl.style.color = col; }
-    // Refresh badge
-    const score = this._wbCurrentScore();
-    const badge = document.getElementById('wbBadge');
-    if (badge) { badge.textContent = score.toFixed(1); badge.style.color = this._wColor(score); }
-};
-
-RPETracker.prototype._wbCurrentScore = function() {
-    const getVal = (metric) => {
-        const grp = document.querySelector(`[data-metric="${metric}"].wb-val-btn--active`);
-        return grp ? parseInt(grp.dataset.val) : 3;
-    };
-    return this._wOverall({ sleep: getVal('sleep'), fatigue: getVal('fatigue'), mood: getVal('mood'), soreness: getVal('soreness') });
-};
-
-RPETracker.prototype._wbUpdateSlider = function() {}; // kept for compat
-RPETracker.prototype._wbRefreshBadge = function() {};  // kept for compat
-
-RPETracker.prototype._wbSaveAndNav = function(dir) {
-    if (!this._wellnessCanSave()) return; // no avanza a la siguiente jugadora
-    if (!this.wellnessData) this.wellnessData = [];
-    const player = this._bulkQueue[this._bulkIndex];
-    const date   = this._bulkDate;
-    const getBtn = m => {
-        const el = document.querySelector(`[data-metric="${m}"].wb-val-btn--active`);
-        return el ? parseInt(el.dataset.val) : 3;
-    };
-    const entry  = {
-        id: `w_${player.id}_${date}`,
-        playerId: player.id, date,
-        sleep:    getBtn('sleep'),
-        fatigue:  getBtn('fatigue'),
-        mood:     getBtn('mood'),
-        soreness: getBtn('soreness'),
-        notes:    document.getElementById('wbNotes')?.value || '',
-        savedAt:  new Date().toISOString()
-    };
-    const idx = this.wellnessData.findIndex(w => w.playerId === player.id && w.date === date);
-    // Conservar el dato de la regla si ya existía (este flujo no lo pregunta)
-    if (idx >= 0 && this.wellnessData[idx].period !== undefined) entry.period = this.wellnessData[idx].period;
-    if (idx >= 0) this.wellnessData[idx] = entry; else this.wellnessData.push(entry);
-    this.saveWellnessData();
-
-    this._bulkIndex += dir;
-    if (this._bulkIndex >= this._bulkQueue.length) { this._closeBulk(true); return; }
-    this._renderBulkStep();
-};
-
-RPETracker.prototype._wbNav = function(dir) {
-    this._bulkIndex = Math.max(0, this._bulkIndex + dir);
-    this._renderBulkStep();
-};
-
-RPETracker.prototype._closeBulk = function(completed) {
-    const overlay = document.getElementById('wellnessBulkOverlay');
-    if (overlay) overlay.remove();
-    if (completed) {
-        this.showToast('✅ Wellness del equipo guardado', 'success');
-        if (this.currentView === 'wellness') this.renderWellnessDashboard();
-        if (this.currentView === 'dashboard') this.renderDashboard();
-    }
-};
 
 // ========== WELLNESS QUICK MODAL (grid: todas las jugadoras, 4 sliders por fila) ==========
 

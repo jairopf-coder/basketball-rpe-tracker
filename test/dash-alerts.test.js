@@ -490,11 +490,13 @@ test('usa los umbrales individuales de cada jugadora', () => {
     assert.strictEqual(t._acLevel(R(1.6), 'a'), 'danger');
     assert.strictEqual(t._acLevel(R(1.6), 'b'), 'warn');
 });
-test('_acDangerCount cuenta solo peligro: no precaución, ni lesionadas, ni "Insuf.", ni jugadoras que no son activas', () => {
+test('_dashAlertsInputs separa peligro y precaución, y no cuenta lesionadas, «Insuf.» ni jugadoras que no son activas', () => {
     const t = acEnv(
         { p1: R(1.8), p2: R(1.4), p3: R(1.9), p4: R(2.2, 'low'), p5: R(1.7), p6: R(2.0) },
         { out: ['p3'], players: ['p1', 'p2', 'p3', 'p4', 'p5'] });   // p6 no es activa
-    assert.strictEqual(t._acDangerCount(), 2);   // p1 y p5
+    const inp = t._dashAlertsInputs();
+    assert.deepStrictEqual(inp.dangerPlayers.map(r => r.player.id), ['p1', 'p5']);
+    assert.deepStrictEqual(inp.warnPlayers.map(r => r.player.id), ['p2']);
 });
 console.log('\nTotal de alertas (KPI de Inicio) y pendientes (insignia de Análisis e icono de la app)');
 // Escenario: p1 peligro, p2 precaución, p3 bien, p4 sin ratio fiable, p5 peligro pero NO entrena hoy, p6 no es activa
@@ -508,7 +510,7 @@ const totalEnv = (extra = {}) => {
 test('el total suma peligro + precaución + tendencias de wellness + RPE distinto (sin las que no entrenan, las «Insuf.» ni las no activas)', () => {
     const t = totalEnv();
     assert.strictEqual(t._dashAlertsTotal(), 4);                     // p1 + p2 + 1 tendencia + 1 RPE
-    assert.strictEqual(t._acDangerCount(), 1, 'la cuenta de solo peligro sigue disponible');
+    assert.strictEqual(t._dashAlertsInputs().dangerPlayers.length, 1, 'una jugadora en peligro');
 });
 test('Inicio y la insignia clasifican SIEMPRE igual: _dashAlertsInputs con las filas de Inicio = sin filas', () => {
     const t = totalEnv();
@@ -551,8 +553,13 @@ function badgeEnv(total, trend = 0, unseen = total) {
     const ctx2 = vm.createContext({ console, document: { getElementById: id => ({ bnAlertBadge: badge, bnInjuryBadge: inj })[id] || null },
         navigator: { setAppBadge: n => calls.push(['set', n]), clearAppBadge: () => calls.push(['clear']) }, window: {} });
     vm.runInContext(push + '\nglobalThis.PN = PushNotifications;\nglobalThis.O = {' + method + '};', ctx2);
-    const tracker = ctx2.O; tracker._dashAlertsTotal = () => total; tracker._dashAlertsUnseenTotal = () => unseen; tracker._wTrendAlerts = () => new Array(trend).fill({});
-    tracker._acDangerCount = () => { throw new Error('la insignia ya no debe contar solo peligro'); };
+    const tracker = ctx2.O;
+    tracker.passes = 0; tracker.extraCalcs = 0;
+    // UNA sola pasada de cálculo por actualización: si la insignia pidiera algo más por su cuenta, se contaría en extraCalcs
+    tracker._dashAlertsBadgeCounts = () => { tracker.passes++; return { total, unseen, trend }; };
+    tracker._dashAlertsUnseenTotal = () => { tracker.extraCalcs++; return unseen; };
+    tracker._dashAlertsTotal = () => { tracker.extraCalcs++; return total; };
+    tracker._wTrendAlerts = () => { tracker.extraCalcs++; return new Array(trend).fill({}); };
     return { tracker, badge, inj, calls };
 }
 test('la insignia de Análisis y el icono de la app muestran el MISMO número: las alertas pendientes', () => {
@@ -582,6 +589,21 @@ test('el badge de «Lesiones» sigue contando solo tendencias de wellness (no se
     const { tracker, inj } = badgeEnv(5, 2);
     tracker._updateNavAlertBadge();
     assert.strictEqual(inj.textContent, 2); assert.strictEqual(inj.style.display, '');
+});
+test('una actualización de la insignia hace UNA sola pasada de cálculo (antes ~3): insignia, badge de Lesiones e icono comparten los números', () => {
+    const { tracker, badge, inj, calls } = badgeEnv(6, 2, 4);
+    tracker._updateNavAlertBadge();
+    assert.strictEqual(tracker.passes, 1); assert.strictEqual(tracker.extraCalcs, 0, 'nada se recalcula por separado');
+    assert.strictEqual(badge.textContent, 4); assert.strictEqual(inj.textContent, 2);
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(calls)), [['set', 4]]);
+});
+test('updateBadge sin cuenta explícita (otros llamadores) calcula las pendientes él mismo', () => {
+    const { tracker, calls } = badgeEnv(4, 0, 3);
+    const appSrc = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
+    const ctx3 = vm.createContext({ console, document: { getElementById: () => null }, navigator: { setAppBadge: n => calls.push(['set', n]), clearAppBadge: () => calls.push(['clear']) }, window: {} });
+    vm.runInContext(appSrc.slice(appSrc.indexOf('const PushNotifications = {'), appSrc.indexOf('\n};', appSrc.indexOf('const PushNotifications = {')) + 3) + '\nglobalThis.PN = PushNotifications;', ctx3);
+    assert.strictEqual(ctx3.PN.updateBadge(tracker), 3); assert.strictEqual(ctx3.PN.updateBadge(tracker, 0), 0, 'cero explícito no se vuelve a calcular');
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(calls)), [['set', 3], ['clear']]);
 });
 test('un navegador sin setAppBadge no rompe nada', () => {
     const { tracker, badge } = badgeEnv(3);
@@ -664,10 +686,11 @@ test('cableado: la insignia y el icono usan las pendientes (y el KPI el total); 
     const app = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
     assert.ok(/this\._dashAlertsSummary\(this\._dashAlertsInputs\(players\)\)/.test(rend), 'Inicio usa _dashAlertsInputs con sus filas');
     assert.ok(!/alertPlayers|warnPlayers/.test(rend) && !/acAlertCount/.test(rend), 'Inicio ya no construye sus propias listas');
-    assert.ok(app.includes('const alertCount = this._dashAlertsUnseenTotal()'), 'insignia = pendientes');
+    assert.ok(app.includes('const counts = this._dashAlertsBadgeCounts()') && app.includes('const alertCount = counts.unseen'), 'insignia = pendientes, en una pasada');
+    assert.ok(app.includes('PushNotifications.updateBadge(this, alertCount)'), 'el icono recibe la cuenta ya calculada');
     assert.ok(!app.includes('_dashAlertsTotal'), 'app.js ya no usa el total: solo el KPI de Inicio');
-    assert.ok(app.includes('const count = tracker._dashAlertsUnseenTotal()'), 'icono = pendientes');
-    assert.ok(!app.includes('_acDangerCount'), 'ni la insignia ni el icono cuentan solo peligro');
+    assert.ok(app.includes('pending !== undefined ? pending : tracker._dashAlertsUnseenTotal()'), 'icono = pendientes');
+    assert.ok(!app.includes('_acDangerCount') && !fs.readFileSync(path.join(ROOT, 'dashboard-alerts.js'), 'utf8').includes('_acDangerCount'), 'ya no existe una cuenta aparte de solo peligro');
     assert.ok(/tracker\._acLevel\(ratio, pid\) === 'danger'/.test(app), 'la notificación al guardar sesión sigue siendo solo de peligro');
     const sess = fs.readFileSync(path.join(ROOT, 'app-sessions.js'), 'utf8');
     assert.ok(/_analyzePlayerRpe\(\)\.discrepancies;\s*\n\s*\/\/[^\n]*\n\s*if \(typeof this\._refreshAlertBadges === 'function'\) this\._refreshAlertBadges\(\);/.test(sess), 'RPE de jugadoras nuevo');

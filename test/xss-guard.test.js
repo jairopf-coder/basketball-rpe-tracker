@@ -104,7 +104,7 @@ function loadTracker(file, ctxExtra) {
     T.players = [{ id: 'p1', name: 'Ana', authUid: 'uA' }];
     T.sessions = []; T.currentView = 'other';
     T.getRPEColor = v => '#c' + v;
-    T.renderDashboard = () => {}; T.renderWellnessDashboard = () => {};
+    T.renderDashboard = () => {}; T.renderWellnessDashboard = () => {}; T._scheduleRender = () => {};
     return { T, cbs, ctx };
 }
 const snap = (obj) => ({ val: () => obj });

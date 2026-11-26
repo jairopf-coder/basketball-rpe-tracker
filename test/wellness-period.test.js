@@ -35,6 +35,7 @@ require('./store-dates')(vm, ctx);   // formatDM/formatWeekdayDM reales de store
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'wellness.js'), 'utf8'), ctx);
 
 const T = vm.runInContext('new RPETracker()', ctx);
+T._scheduleRender = () => {};   // el repintado agrupado vive en dashboard-renderer.js (no se carga aquí)
 const iso = off => { const d = new Date(); d.setDate(d.getDate() - off); return vm.runInContext('toLocalISODate', ctx)(d); };
 const w = (playerId, off, extra) => Object.assign({ id: `w_${playerId}_${iso(off)}`, playerId, date: iso(off), sleep: 4, fatigue: 4, mood: 4, soreness: 4 }, extra || {});
 T.players = [{ id: 'p1', name: 'Ana' }, { id: 'p2', name: 'Bea' }];
@@ -207,6 +208,7 @@ const visible = arr => arr.map(e => `${key(e)}|${e.sleep}|${e.fatigue}|${e.mood}
 const playerRaw = (uid, off, extra) => Object.assign({ uid, date: iso(off), sleep: 3, fatigue: 3, mood: 3, pain: 3 }, extra || {});
 function tracker() {
     const t = vm.runInContext('new RPETracker()', ctx);
+    t._scheduleRender = () => {};
     t.players = [{ id: 'p1', name: 'Ana', authUid: 'uA' }, { id: 'p2', name: 'Bea', authUid: 'uB' }];
     return t;
 }
@@ -363,13 +365,12 @@ test('borrar un registro y borrar todo también quedan bloqueados (y no tocan la
         assert.strictEqual(t.toasts.length, 2);
     } finally { noCloud(); }
 });
-test('wellness paso a paso y rápido: bloqueados sin cambios ni avance', () => {
+test('wellness rápido: bloqueado sin cambios ni cierre del panel', () => {
     const t = cloudTracker(false); t.wellnessData = [];
-    t._bulkQueue = [{ id: 'p1' }]; t._bulkIndex = 0; t._bulkDate = iso(0);
     ctx.document = { getElementById: id => id === 'wellnessQuickOverlay' ? { querySelector: () => null, remove() { t.overlayRemoved = true; } } : null, querySelector: () => null };
     try {
-        t._wbSaveAndNav(1); t.saveWellnessQuick();
-        assert.strictEqual(t.wellnessData.length, 0); assert.strictEqual(t._bulkIndex, 0);
+        t.saveWellnessQuick();
+        assert.strictEqual(t.wellnessData.length, 0);
         assert.ok(!t.overlayRemoved, 'el panel rápido no debe cerrarse'); assert.strictEqual(t.sent.length, 0);
     } finally { noCloud(); resetDoc(); }
 });
