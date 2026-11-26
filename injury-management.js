@@ -345,9 +345,7 @@ RPETracker.prototype.initializeInjuryManagement = function() {
             if (document.getElementById('injuryManagementView') && typeof this.renderInjuryManagement === 'function') {
                 this.renderInjuryManagement();
             }
-            if (this.currentView === 'dashboard' && typeof this.renderDashboard === 'function') {
-                this.renderDashboard();
-            }
+            this._scheduleRender('dashboard');
             if (window._devMode) console.log('🔄 Lesiones actualizadas desde Firebase');
         });
     }
@@ -376,9 +374,7 @@ RPETracker.prototype.initializeInjuryManagement = function() {
             if (document.getElementById('injuryManagementView') && typeof this.renderInjuryManagement === 'function') {
                 this.renderInjuryManagement();
             }
-            if (this.currentView === 'dashboard' && typeof this.renderDashboard === 'function') {
-                this.renderDashboard();
-            }
+            this._scheduleRender('dashboard');
             if (window._devMode) console.log('🔄 Disponibilidad actualizada desde Firebase');
         });
     }

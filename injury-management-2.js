@@ -693,12 +693,7 @@ RPETracker.prototype._cancelEditNote = function(noteId) {
     if (textDiv && note) textDiv.innerHTML = esc(note.text).replace(/\n/g,'<br>');
 };
 
-RPETracker.prototype._getClinicalNotesForPlayer = function(playerId) {
-    this.initClinicalNotes();
-    return (this.clinicalNotes || [])
-        .filter(n => n.playerId === playerId)
-        .sort((a, b) => b.date.localeCompare(a.date));
-};
+
 RPETracker.prototype.updateMissedSessions = function() {
     if (!this.injuries || !this.sessions) return;
     

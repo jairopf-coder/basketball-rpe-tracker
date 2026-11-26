@@ -792,8 +792,8 @@ class RPETracker {
                 } else {
                     this.sessions = updatedSessions;
                 }
-                this.renderSessions();
-                if (this.currentView === 'dashboard') this.renderDashboard();
+                this._scheduleRender('sessions');
+                this._scheduleRender('dashboard');
                 if (window._devMode) console.log('🔄 Sesiones actualizadas desde Firebase');
             }, this._sessionsWindowStart);
         } else if (!window.firebaseSync) {
@@ -867,8 +867,8 @@ class RPETracker {
                 this._ensurePlayerColors();
                 this.renderPlayers();
                 this.populatePlayerSelects();
-                this.renderSessions();
-                if (this.currentView === 'dashboard') this.renderDashboard();
+                this._scheduleRender('sessions');
+                this._scheduleRender('dashboard');
                 if (window._devMode) console.log('🔄 Jugadores actualizados desde Firebase');
             });
         } else if (!window.firebaseSync) {
@@ -903,7 +903,7 @@ class RPETracker {
             window.firebaseSync.onMatchesChange((updated) => {
                 this.matches = updated.sort((a, b) => a.date.localeCompare(b.date));
                 if (this.currentView === 'objectives') this.renderObjectives();
-                if (this.currentView === 'dashboard') this.renderDashboard();
+                this._scheduleRender('dashboard');
             });
         }
         return Array.isArray(local) ? local.sort((a, b) => a.date.localeCompare(b.date)) : [];
@@ -1298,7 +1298,9 @@ class RPETracker {
     // ========== BATCH 3: NAV ALERT BADGE ==========
 
     _updateNavAlertBadge() {
-        const alertCount = this._dashAlertsUnseenTotal();   // alertas pendientes (sin marcar como vistas hoy); el KPI de Inicio muestra el total
+        // UNA sola pasada para los tres números (antes: ratios y tendencias calculados 3 veces por actualización)
+        const counts = this._dashAlertsBadgeCounts();
+        const alertCount = counts.unseen;   // alertas pendientes (sin marcar como vistas hoy); el KPI de Inicio muestra el total
 
         // Bottom-nav "Análisis" badge: el mismo número que el icono de la app (PushNotifications.updateBadge lo vuelve a escribir)
         const alertBadge = document.getElementById('bnAlertBadge');
@@ -1310,14 +1312,13 @@ class RPETracker {
         // Drawer "Lesiones" badge (injury / wellness trend)
         const injBadge = document.getElementById('bnInjuryBadge');
         if (injBadge) {
-            const trendAlerts = typeof this._wTrendAlerts === 'function' ? this._wTrendAlerts() : [];
-            const total = trendAlerts.length;
+            const total = counts.trend;
             injBadge.textContent = total;
             injBadge.style.display = total > 0 ? '' : 'none';
         }
 
         // Update PWA app icon badge with the pending (unseen) alerts
-        PushNotifications.updateBadge(this);
+        PushNotifications.updateBadge(this, alertCount);
     }
 }
 
@@ -1357,9 +1358,9 @@ const PushNotifications = {
     },
 
     // Update PWA badge with the PENDING alerts (las que no se han marcado como vistas hoy)
-    updateBadge(tracker) {
+    updateBadge(tracker, pending) {
         if (!tracker) return;
-        const count = tracker._dashAlertsUnseenTotal();   // dashboard-alerts.js
+        const count = pending !== undefined ? pending : tracker._dashAlertsUnseenTotal();   // dashboard-alerts.js
         try {
             if ('setAppBadge' in navigator) {
                 if (count > 0) navigator.setAppBadge(count);

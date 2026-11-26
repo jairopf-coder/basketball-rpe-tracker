@@ -300,25 +300,38 @@ const AppPrompt = {
 window.AppPrompt = AppPrompt;
 
 // ── 5. CACHÉ DE CÁLCULOS EWMA/AC ──────────────────────────
+// La caché es de UNA lista de sesiones concreta (WeakMap: la propia lista es la clave). Se renueva sola si:
+//   · se sustituye la lista entera (datos que llegan de otro dispositivo, borrados, fusiones…): es otra lista;
+//   · cambia su longitud (alguien hace push/splice sin guardar);
+//   · se llama a invalidate() (saveSessions: ediciones en el sitio de una sesión).
+// Antes la clave era solo «jugadora + nº de sesiones»: una edición remota con el mismo nº de sesiones dejaba el
+// ratio A:C viejo hasta el siguiente guardado. Con WeakMap, las listas antiguas se liberan solas.
 const ACCache = {
-    _cache: new Map(),
     _tick: 0,
+    _byList: new WeakMap(),     // lista de sesiones → { tick, len, map: id → resultado }
 
-    key(playerId, sessionsLength) {
-        return `${playerId}_${sessionsLength}_${this._tick}`;
+    _bucket(sessions) {
+        if (sessions === null || typeof sessions !== 'object') return null;
+        let b = this._byList.get(sessions);
+        if (!b || b.tick !== this._tick || b.len !== sessions.length) {
+            b = { tick: this._tick, len: sessions.length, map: new Map() };
+            this._byList.set(sessions, b);
+        }
+        return b.map;
     },
 
-    get(playerId, sessions) {
-        return this._cache.get(this.key(playerId, sessions.length)) ?? null;
+    get(id, sessions) {
+        const m = this._bucket(sessions);
+        return m ? (m.get(id) ?? null) : null;
     },
 
-    set(playerId, sessions, value) {
-        this._cache.set(this.key(playerId, sessions.length), value);
+    set(id, sessions, value) {
+        const m = this._bucket(sessions);
+        if (m) m.set(id, value);
     },
 
     invalidate() {
         this._tick++;
-        this._cache.clear();
     }
 };
 window.ACCache = ACCache;

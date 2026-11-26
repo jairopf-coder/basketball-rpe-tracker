@@ -2,38 +2,7 @@
 
 // ========== EXPORT CHART AS IMAGE ==========
 
-RPETracker.prototype.exportChartAsImage = function(canvasId, filename) {
-    const canvas = document.getElementById(canvasId);
-    if (!canvas) {
-        alert('❌ Gráfico no encontrado');
-        return;
-    }
-    
-    try {
-        // Convert canvas to blob
-        canvas.toBlob((blob) => {
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = filename || `grafico_${Date.now()}.png`;
-            link.click();
-            URL.revokeObjectURL(url);
-            this.showToast('📸 Gráfico descargado');
-        });
-    } catch (error) {
-        alert('❌ Error al exportar gráfico: ' + error.message);
-    }
-};
 
-RPETracker.prototype.exportAllCharts = function() {
-    this.players.forEach((player, index) => {
-        setTimeout(() => {
-            const canvasId = `chart-${player.id}`;
-            const filename = `grafico_${this.playerFullName(player).replace(/\s+/g, '_')}_${Date.now()}.png`;
-            this.exportChartAsImage(canvasId, filename);
-        }, index * 500); // Stagger downloads
-    });
-};
 
 // ========== PDF REPORT GENERATION ==========
 

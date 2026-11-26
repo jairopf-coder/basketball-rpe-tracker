@@ -365,6 +365,39 @@ RPETracker.prototype.renderDashboard = function() {
     });
 };
 
+// ── Repintado AGRUPADO para eventos de datos ────────────────────────────────────────────────
+// Los listeners de Firebase (sesiones, jugadoras, partidos, lesiones, disponibilidad, wellness, plan semanal…)
+// llegan en ráfagas, sobre todo al abrir la app: cada uno repintaba Inicio por su cuenta (varias veces seguidas).
+// _scheduleRender(kind) junta todas las peticiones de un mismo tipo en UN solo repintado:
+//   · espera RENDER_DEBOUNCE_MS desde la última petición (si siguen llegando, vuelve a esperar), pero
+//   · nunca más de RENDER_MAX_WAIT_MS desde la primera, para que un flujo continuo no deje la pantalla sin actualizar.
+// Solo para datos que llegan de fuera. Lo que hace la propia usuaria (guardar una sesión, cambiar de pestaña)
+// sigue repintando al instante. kind: 'dashboard' | 'sessions'.
+// 'dashboard' solo repinta si Inicio es la vista actual; si no, refresca la insignia y el icono de alertas,
+// que dependen de los mismos datos y antes se actualizaban como efecto de repintar Inicio.
+const RENDER_DEBOUNCE_MS = 120;
+const RENDER_MAX_WAIT_MS = 500;
+RPETracker.prototype._scheduleRender = function(kind) {
+    const queue = this._renderQueue || (this._renderQueue = {});
+    const now = Date.now();
+    const entry = queue[kind] || (queue[kind] = { first: now, timer: null });
+    if (entry.timer) clearTimeout(entry.timer);
+    const wait = Math.max(0, Math.min(RENDER_DEBOUNCE_MS, entry.first + RENDER_MAX_WAIT_MS - now));
+    entry.timer = setTimeout(() => {
+        delete queue[kind];                 // se libera ANTES de repintar: si el repintado falla, la siguiente petición funciona
+        this._flushRender(kind);
+    }, wait);
+};
+
+RPETracker.prototype._flushRender = function(kind) {
+    if (kind === 'sessions') {
+        if (typeof this.renderSessions === 'function') this.renderSessions();
+    } else if (kind === 'dashboard') {
+        if (this.currentView === 'dashboard' && typeof this.renderDashboard === 'function') this.renderDashboard();
+        else if (typeof this._refreshAlertBadges === 'function') this._refreshAlertBadges();
+    }
+};
+
 // ── _toggleMatchDayMode ──────────────────────────────────────────────
 RPETracker.prototype._toggleMatchDayMode = function() {
     this._matchDayMode = !this._matchDayMode;
@@ -496,7 +529,7 @@ RPETracker.prototype._registerPushStatusListener = function() {
     this._pushStatus = this._pushStatus || {};
     window.firebaseDB.ref('pushStatus').on('value', snap => {
         this._pushStatus = snap.val() || {};
-        if (this.currentView === 'dashboard' && typeof this.renderDashboard === 'function') this.renderDashboard();
+        this._scheduleRender('dashboard');
     }, err => {
         this._pushStatus = {};
         console.warn('pushStatus no disponible (¿reglas de Firebase sin publicar?):', err && err.code);
