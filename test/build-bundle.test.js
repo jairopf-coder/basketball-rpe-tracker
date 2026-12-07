@@ -266,9 +266,11 @@ test('la página de origen tiene los 4 preconnect y la meta descripción', () =>
     assert.ok(/<meta name="description" content="[^"]{20,}">/.test(srcHtml));
 });
 
-test('el workflow compila antes de publicar, con salida de emergencia, y conserva sus saltos de línea de Windows', () => {
+test('el workflow compila antes de publicar, con salida de emergencia, y no mezcla saltos de línea', () => {
     const raw = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'deploy.yml'), 'utf8');
-    assert.ok(raw.includes('\r\n') && !/[^\r]\n/.test(raw), 'todos los saltos de línea son CRLF');
+    // Con «* text=auto» en .gitattributes, en GitHub llega con LF y en algunos equipos con CRLF: vale cualquiera, pero sin mezclar
+    const crlf = raw.split('\r\n').length - 1, lfSueltos = (raw.split('\n').length - 1) - crlf;
+    assert.ok(crlf === 0 || lfSueltos === 0, `mezcla de saltos: ${crlf} CRLF y ${lfSueltos} LF sueltos`);
     const y = raw.replace(/\r/g, '');
     assert.ok(y.indexOf('node scripts/build-web.js --in-place') > y.indexOf('Stamp service worker version'), 'compila DESPUÉS de sellar la versión');
     assert.ok(y.indexOf('node scripts/build-web.js --in-place') < y.indexOf('actions-gh-pages'), 'compila ANTES de publicar');
