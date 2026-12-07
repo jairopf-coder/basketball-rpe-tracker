@@ -2,7 +2,7 @@
 // CACHE_VERSION invalida las cachés antiguas cuando cambia. YA NO HAY QUE SUBIRLA A MANO:
 // el despliegue (.github/workflows/deploy.yml) le añade un sufijo único "-bNN" (nº de ejecución),
 // p. ej. 'v143' se publica como 'v143-b87'. El número de aquí es solo la base.
-const CACHE_VERSION = 'v143-b282';
+const CACHE_VERSION = 'v143-b283';
 const CACHE_NAME = `rpe-basketball-${CACHE_VERSION}`;
 
 // Rutas RELATIVAS al scope del service worker (la app vive en /basketball-rpe-tracker/,
@@ -10,9 +10,9 @@ const CACHE_NAME = `rpe-basketball-${CACHE_VERSION}`;
 const urlsToCache = [
   '',
   'index.html',
-  'app-core.min.js?v=v143-b282',
-  'app.min.js?v=v143-b282',
-  'styles.min.css?v=v143-b282',
+  'app-core.min.js?v=v143-b283',
+  'app.min.js?v=v143-b283',
+  'styles.min.css?v=v143-b283',
   'manifest.json',
   'icon-192.png',
   'icon-512.png',
