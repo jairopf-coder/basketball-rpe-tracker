@@ -11,6 +11,10 @@ on:
         description: 'Desplegar SIN pasar los tests (solo en emergencias)'
         type: boolean
         default: false
+      sin_compilar:
+        description: 'Desplegar SIN compilar los scripts (solo en emergencias: publica la web tal cual está en git)'
+        type: boolean
+        default: false
 
 jobs:
   # 1) Tests: se ejecutan sobre lo que hay SUBIDO a git (un checkout limpio), así que también
@@ -36,6 +40,9 @@ jobs:
         # caché del service worker, así que basta con que exista; el real lo genera el trabajo «deploy».
         run: echo "// El archivo real lo genera el trabajo deploy a partir del secreto FIREBASE_CONFIG" > firebase-config.js
 
+      - name: Instalar esbuild (para el test de la compilación)
+        run: npm ci --prefix scripts/build
+
       - name: Run tests
         run: node scripts/run-tests.js
 
@@ -48,6 +55,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
 
       - name: Inject Firebase config (from GitHub Secret)
         env:
@@ -77,6 +88,18 @@ jobs:
           else
             echo "::warning::No se pudo sellar CACHE_VERSION en sw.js (¿ha cambiado su formato?). El despliegue sigue con la versión del repositorio."
           fi
+
+      - name: Instalar esbuild
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.sin_compilar) }}
+        run: npm ci --prefix scripts/build
+
+      - name: Compilar (agrupar y minificar scripts y CSS)
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.sin_compilar) }}
+        # Agrupa los ~45 scripts en 2 y minifica scripts y CSS (la pantalla de acceso tardaba en verse por bajar 46 archivos).
+        # Verifica por sí mismo que lo compilado es equivalente a lo original; si algo no cuadra, FALLA y NO se publica
+        # nada (la web publicada sigue como estaba). Salida de emergencia: «Run workflow» con «sin_compilar», o abrir
+        # index-src.html (la página sin compilar). Ver scripts/build-web.js.
+        run: node scripts/build-web.js --in-place
 
       - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@v4

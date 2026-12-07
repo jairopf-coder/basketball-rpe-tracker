@@ -32,3 +32,6 @@ node_modules/
 CAMBIOS-fix-timezone-fechas.md
 EJEMPLO-export-formato-2.xlsx
 load-ctrl-icon*.svg
+
+# Compilación local de prueba (node scripts/build-web.js)
+dist/

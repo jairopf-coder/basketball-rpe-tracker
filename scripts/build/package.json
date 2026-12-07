@@ -1,0 +1,9 @@
+{
+  "name": "basketballrpe-build",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dependencias SOLO para compilar la web en el despliegue (scripts/build-web.js). La app no las usa.",
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
