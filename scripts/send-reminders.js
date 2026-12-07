@@ -32,6 +32,19 @@ function makeAdminDb(admin) {
     };
 }
 
+// firebase-admin 14 ya no ofrece la forma antigua (admin.credential, admin.database(), admin.app()): hay que importar
+// cada parte por separado. Este adaptador la presenta con la forma que usa el resto del script (y los tests).
+function loadRealAdmin() {
+    const appSdk = require('firebase-admin/app');
+    const dbSdk = require('firebase-admin/database');
+    return {
+        credential: { cert: appSdk.cert },
+        initializeApp: options => appSdk.initializeApp(options),
+        database: () => dbSdk.getDatabase(),
+        app: () => ({ delete: () => appSdk.deleteApp(appSdk.getApp()) }),
+    };
+}
+
 // Devuelve el código de salida (0 = bien, 1 = error). `deps` permite inyectar piezas en las pruebas.
 async function main(env = process.env, deps = {}) {
     const log = deps.log || console.log;
@@ -61,7 +74,7 @@ async function main(env = process.env, deps = {}) {
         if (!subject) throw new Error('No se puede determinar el "subject" VAPID: define el secreto VAPID_SUBJECT (https://… o mailto:…).');
 
         // 2) Dependencias (instaladas por el workflow con npm ci)
-        admin = deps.admin || require('firebase-admin');
+        admin = deps.admin || loadRealAdmin();
         const webpush = deps.webpush || require('web-push');
         webpush.setVapidDetails(subject, publicKey, privateKey);
         admin.initializeApp({ credential: admin.credential.cert(credentials), databaseURL });
@@ -97,7 +110,7 @@ async function main(env = process.env, deps = {}) {
     }
 }
 
-module.exports = { main, makeAdminDb };
+module.exports = { main, makeAdminDb, loadRealAdmin };
 
 if (require.main === module) {
     main().then(code => process.exit(code));
