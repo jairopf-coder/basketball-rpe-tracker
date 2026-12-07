@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="Load Ctrl: control de la carga de entrenamiento, el bienestar y las lesiones de tu equipo de baloncesto.">
+    <!-- Conexiones tempranas a los servicios que usa la app (acortan el arranque unos cientos de ms cada una) -->
+    <link rel="preconnect" href="https://basketball-rpe-tracker-default-rtdb.europe-west1.firebasedatabase.app" crossorigin>
+    <link rel="preconnect" href="https://basketball-rpe-tracker.firebaseapp.com" crossorigin>
+    <link rel="preconnect" href="https://www.googleapis.com" crossorigin>
+    <link rel="preconnect" href="https://apis.google.com" crossorigin>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Load Ctrl">
+    <meta name="theme-color" content="#f55a00">
+    <!-- iPad splash screens (PWA) -->
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3)" href="icon-512.png">
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3)" href="icon-512.png">
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 820px) and (device-height: 1180px) and (-webkit-device-pixel-ratio: 2)" href="icon-512.png">
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2)" href="icon-512.png">
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2)" href="icon-512.png">
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 744px) and (device-height: 1133px) and (-webkit-device-pixel-ratio: 2)" href="icon-512.png">
+    <!-- Force reload of new service worker -->
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <title>Load Ctrl</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/x-icon" href="favicon.ico">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="stylesheet" href="styles.css">
+
+    <!-- Dark mode aplicado inmediatamente para evitar flash blanco -->
+    <script>
+        (function() {
+            try {
+                var saved = localStorage.getItem('rpe_dark_mode');
+                var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                var enabled = saved !== null ? saved === 'true' : prefersDark;
+                if (enabled) document.documentElement.setAttribute('data-theme', 'dark');
+            } catch(e) {}
+        })();
+    </script>
+
+    <!-- Registro local de errores: el PRIMERO, para no perderse ninguno (ver error-log.js) -->
+    <script src="error-log.js"></script>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="store.js"></script>
+    <script src="security.js"></script>
+    <script src="firebase-config.js"></script>
+    <script src="firebase-sync.js"></script>
+    <script src="push-client.js"></script>
+</head>
+<body>
+    <div id="app" style="display:none">
+        <!-- Header -->
+        <header>
+            <div class="header-inner">
+                <div class="header-left">
+                    <h1><span class="header-logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="10" y1="1.5" x2="14" y2="1.5" stroke-width="1.8"/><line x1="12" y1="1.5" x2="12" y2="4" stroke-width="1.8"/><line x1="18.5" y1="4.5" x2="20" y2="3" stroke-width="1.6"/><circle cx="12" cy="13" r="9.5" stroke-width="1.6"/><polyline points="6,13 8.3,13 9.5,9.5 11,16.5 12.3,11 13.3,13 18,13" stroke-width="1.6"/></svg></span><span class="header-name">Load <span class="header-name-accent">Ctrl</span></span></h1>
+                    <div id="connectionIndicator" class="connection-indicator connecting" title="Conectando...">
+                        <span class="connection-dot"></span>
+                        <span class="connection-label">Conectando...</span>
+                    </div>
+                </div>
+                <div class="header-actions" id="headerActions">
+                    <button id="headerPreSessionBtn" class="header-action-btn" onclick="window.rpeTracker?.openPreSessionModal()" title="Resumen pre-entrenamiento">▶ Pre-sesión</button>
+                    <button id="addBtn" class="header-action-btn">+ Nueva Sesión</button>
+                    <button id="gearBtn" class="gear-btn" onclick="window.rpeTracker?.showGearMenu()" title="Opciones">⚙️</button>
+                </div>
+            </div>
+            <!-- Línea de ECG: separador del header (decorativa; el color y el desvanecido salen del CSS) -->
+            <svg class="header-ecg" viewBox="0 0 600 24" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0 14H150l8 0 7-10 8 20 8-14 6 4H600" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
+            <input type="file" id="restoreFile"    accept=".json" style="display:none">
+            <input type="file" id="seasonFileInput" accept=".json" style="display:none">
+        </header>
+
+        <!-- Barra de grupos de pestañas — visible en pantallas ≥641px (bottom-nav la sustituye en móvil).
+             El slot #headerActionsSlot recibe los botones de acción (Pre-sesión, Wellness, Nueva Sesión,
+             Opciones) solo en escritorio ancho / iPad horizontal (≥1100px); por debajo de eso permanecen
+             en el header, donde caben sin pelearse con las 5 pestañas (ver script al final del body). -->
+        <nav class="nav-groups" id="navGroups" aria-label="Grupos de navegación">
+            <div class="nav-group-bar">
+                <div class="nav-group-tabs">
+                    <button class="nav-group-btn active" data-group="dashboard" onclick="NavMenu.selectGroup('dashboard')" aria-label="Dashboard principal"><span class="nav-ico" aria-hidden="true">📊 </span>Inicio</button>
+                    <button class="nav-group-btn" data-group="carga" onclick="NavMenu.selectGroup('carga')" aria-label="Carga y análisis"><span class="nav-ico" aria-hidden="true">🏋️ </span>Carga</button>
+                    <button class="nav-group-btn" data-group="salud" onclick="NavMenu.selectGroup('salud')" aria-label="Salud y lesiones"><span class="nav-ico" aria-hidden="true">❤️ </span>Salud</button>
+                    <button class="nav-group-btn" data-group="rendimiento" onclick="NavMenu.selectGroup('rendimiento')" aria-label="Rendimiento"><span class="nav-ico" aria-hidden="true">💪 </span>Rendimiento</button>
+                    <button class="nav-group-btn" data-group="equipo" onclick="NavMenu.selectGroup('equipo')" aria-label="Equipo"><span class="nav-ico" aria-hidden="true">👥 </span>Equipo</button>
+                </div>
+                <div id="headerActionsSlot" class="header-actions-slot"></div>
+            </div>
+            <div class="nav-sub-bar" id="navSubBar" style="display:none"></div>
+        </nav>
+
+        <!-- Sesiones View -->
+        <div id="sessionsView" class="view">
+            <!-- Navegación por chips: Mes → Semana → Jugadora(s) -->
+            <div id="sessionsNavChips" class="sessions-nav-chips"></div>
+
+            <!-- Advanced Filters -->
+            <div class="advanced-filters">
+                <div class="filter-row filter-row--always">
+                    <input type="text" id="searchSessions" placeholder="🔍 Buscar por jugadora o incidencias..." class="search-input">
+                    <select id="sortSessions" class="filter-select">
+                        <option value="date-desc">📅 Más reciente</option>
+                        <option value="date-asc">📅 Más antiguo</option>
+                        <option value="rpe-desc">💪 RPE Mayor</option>
+                        <option value="rpe-asc">💪 RPE Menor</option>
+                        <option value="player">👤 Por jugadora</option>
+                    </select>
+                    <button class="btn-filters-toggle" id="filtersToggleBtn" onclick="window.toggleAdvancedFilters()">
+                        Filtros <span id="filtersActiveBadge" class="filters-badge" style="display:none">0</span> <span id="filtersArrow">▾</span>
+                    </button>
+                </div>
+
+                <div id="advancedFiltersPanel" class="advanced-filters-panel" style="display:none">
+                    <div class="filter-row">
+                        <!-- Batch: sustituido por chips arriba (#sessionsPlayerChips). Se
+                             mantiene oculto por compatibilidad/reversión rápida. -->
+                        <select id="playerFilter" class="filter-select" style="display:none">
+                            <option value="all">Todas las jugadoras</option>
+                        </select>
+                        <select id="typeFilter" class="filter-select">
+                            <option value="all">Todos los tipos</option>
+                            <option value="training">🏀 Entrenamientos</option>
+                            <option value="match">🏟️ Partidos</option>
+                            <option value="shooting">🎯 Tiro</option>
+                            <option value="gym">🏋️ Gym</option>
+                        </select>
+                    </div>
+                    
+                    <div class="filter-row">
+                        <div class="filter-group">
+                            <label>Desde:</label>
+                            <input type="date" id="dateFrom" class="date-input">
+                        </div>
+                        <div class="filter-group">
+                            <label>Hasta:</label>
+                            <input type="date" id="dateTo" class="date-input">
+                        </div>
+                        <div class="filter-group">
+                            <label>RPE mín:</label>
+                            <input type="number" id="rpeMin" min="1" max="10" class="rpe-input">
+                        </div>
+                        <div class="filter-group">
+                            <label>RPE máx:</label>
+                            <input type="number" id="rpeMax" min="1" max="10" class="rpe-input">
+                        </div>
+                        <button id="clearFilters" class="btn-secondary" style="margin-left: auto;" title="Limpiar filtros" aria-label="Limpiar filtros">🔄</button>
+                    </div>
+                </div>
+            </div>
+            
+            <main id="sessionList" class="session-list">
+                <!-- Se llenará dinámicamente -->
+            </main>
+            
+            <!-- Empty state -->
+            <div id="emptyState" class="empty-state">
+                <div class="empty-icon">🏀</div>
+                <h3>No hay sesiones registradas</h3>
+                <p>Pulsa el botón "+" para registrar tu primer entrenamiento</p>
+            </div>
+        </div>
+
+        <!-- Dashboard View -->
+        <div id="dashboardView" class="view active">
+            <div class="dashboard-container">
+                <div id="dashboardContent"></div>
+            </div>
+
+            <!-- FAB Nueva Sesión (visible solo en móvil dentro de la vista Hoy) -->
+            <button class="view-fab" id="dashboardFab" onclick="window.rpeTracker?.openNewSessionModal()" aria-label="Nueva sesión">
+                <span>＋</span>
+            </button>
+        </div>
+
+        <!-- Players View -->
+        <div id="playersView" class="view">
+            <div class="players-container">
+                <div class="players-header">
+                    <h2 class="view-title">👥 Gestión de Jugadoras</h2>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <button onclick="window.rpeTracker?.generateTeamPDFReport('weekly')" class="btn-secondary">📄 Informe Semanal Equipo</button>
+                        <button id="bulkImportPlayersBtn" class="btn-secondary" onclick="window.rpeTracker?.showBulkImportPlayersModal()">📋 Importar lista</button>
+                        <button id="addPlayerBtn" class="btn-primary">+ Añadir Jugadora</button>
+                    </div>
+                </div>
+                <!-- Batch 2: search bar (oculto — sustituido por chips de filtro debajo.
+                     Se deja en el DOM por seguridad: si hace falta revertir, basta con
+                     quitar el display:none de este div y borrar el de chips. -->
+                <div class="players-search-bar" style="display:none">
+                    <span class="players-search-icon">🔍</span>
+                    <input type="text" id="playerSearchInput" placeholder="Buscar jugadora…" oninput="window.rpeTracker?.filterPlayersList(this.value)" autocomplete="off">
+                    <button class="players-search-clear" id="playerSearchClear" onclick="window.rpeTracker?.clearPlayerSearch()" title="Limpiar">✕</button>
+                </div>
+                <!-- Filtro de jugadoras por chips (reemplaza al buscador de texto) -->
+                <div id="playersNamesBanner"></div>
+                <div class="player-filter-chips" id="playerFilterChips"></div>
+                <div id="playersList"></div>
+                <div id="playersBajas"></div>
+            </div>
+        </div>
+
+        <!-- Analytics View -->
+        <div id="analyticsView" class="view">
+            <div class="analytics-container">
+                <div class="analytics-header-row">
+                    <h2 class="view-title">📈 Análisis Agudo:Crónico</h2>
+                </div>
+                
+                <!-- Contenido con subpestañas (Ratio A:C / RPE Plan vs Real /
+                     Comparativa / Evolución y Temporada). Los antiguos
+                     #evolutionCharts y #comparisonModule fijos aquí se
+                     quitaron: ahora solo existen dentro de la subpestaña
+                     correspondiente, creados por
+                     RPETracker.prototype._renderAnalyticsTabContent en
+                     app-analytics.js — tenerlos aquí también habría
+                     duplicado esos IDs en el DOM. -->
+                <div id="analyticsContent"></div>
+
+                <!-- Alertas ocultas: info ya cubierta por comparativa y semáforo -->
+                <div id="alertsContainer" style="display:none;"></div>
+            </div>
+        </div>
+
+        <!-- Calendar View -->
+        <div id="calendarView" class="view">
+            <div class="calendar-container">
+                <!-- Calendar will be rendered here -->
+            </div>
+        </div>
+
+        <!-- Injury Management View -->
+        <div id="injuryView" class="view">
+            <div class="injury-container" id="injuryManagementView">
+                <!-- Injury management will be rendered here -->
+            </div>
+        </div>
+
+        <!-- Wellness Dashboard View -->
+        <div id="wellnessView" class="view">
+            <div class="analytics-container" id="wellnessDashboardView"></div>
+        </div>
+
+        <!-- Team Status View -->
+        <div id="teamstatusView" class="view">
+            <div class="analytics-container" id="teamStatusView"></div>
+        </div>
+
+        <!-- Próximos objetivos View -->
+        <div id="objectivesView" class="view">
+            <div class="analytics-container" id="objectivesContainer"></div>
+        </div>
+
+        <!-- Weekly Planning View -->
+        <div id="weekplanView" class="view">
+            <div class="analytics-container" id="weeklyPlanView"></div>
+        </div>
+
+        <!-- Carga equipo: mapa de calor semanal y, debajo, el Dashboard Microciclo (antes pantalla propia) -->
+        <div id="teamloadView" class="view">
+            <div class="analytics-container" id="teamLoadView"></div>
+            <div class="analytics-container" id="microcicloContent" style="padding-top:0"></div>
+        </div>
+        <!-- GPS Analytics View (Oli Sports) -->
+        <div id="gpsanalyticsView" class="view">
+            <div class="analytics-container" id="gpsAnalyticsView"></div>
+        </div>
+        <div id="medicalView" class="view">
+            <div class="analytics-container" id="medicalHistoryView"></div>
+        </div>
+
+        <!-- Rehab Load View -->
+        <div id="rehabView" class="view">
+            <div class="analytics-container" id="rehabLoadView"></div>
+        </div>
+
+        <!-- Correlation View -->
+        <div id="correlationView" class="view">
+            <div class="analytics-container" id="correlationContentView"></div>
+        </div>
+
+        <!-- Injury Prediction View -->
+        <div id="predictionView" class="view">
+            <div class="prediction-container" id="injuryPredictionView">
+                <!-- Prediction dashboard will be rendered here -->
+            </div>
+        </div>
+
+        <!-- Gym View -->
+        <div id="gymView" class="view"></div>
+
+        <!-- Tests View -->
+        <div id="testsView" class="view"></div>
+
+        <!-- Modal Nueva Sesión -->
+        <div id="newSessionModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div class="modal-header-inner">
+                        <h2 id="modalTitle">Nueva Sesión</h2>
+                        <div id="modalStepIndicator" class="step-indicator">
+                            <span class="step-dot active" id="dot1"></span>
+                            <span class="step-line"></span>
+                            <span class="step-dot" id="dot2"></span>
+                        </div>
+                    </div>
+                    <button id="closeModal" class="btn-close">&times;</button>
+                </div>
+
+                <div class="modal-body">
+                <!-- PASO 1: Datos compartidos + selección jugadoras -->
+                <div id="sessionStep1">
+                    <div class="form-group" style="padding:0.75rem 1.5rem">
+                        <label>👥 Jugadoras que participan</label>
+                        <div id="playerButtons" class="player-buttons">
+                            <!-- Se llenará dinámicamente -->
+                        </div>
+                        <div class="select-all-row">
+                            <div id="selectedCount" class="selected-count">0 jugadoras seleccionadas</div>
+                            <button type="button" id="selectAllBtn" class="btn-select-all"
+                                onclick="window.rpeTracker?.selectAllPlayers()">Seleccionar todas</button>
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="padding:0.75rem 1.5rem">
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;align-items:end">
+                            <div>
+                                <label style="display:block;font-weight:600;margin-bottom:.4rem">📅 Fecha</label>
+                                <input type="date" id="sessionDate" required style="width:100%">
+                            </div>
+                            <div>
+                                <label style="display:block;font-weight:600;margin-bottom:.4rem">🕐 Momento</label>
+                                <div class="session-time-toggle">
+                                    <input type="radio" id="timeMorning" name="sessionTime" value="morning" checked>
+                                    <label for="timeMorning" class="type-option time-option">☀️ Mañana</label>
+                                    <input type="radio" id="timeAfternoon" name="sessionTime" value="afternoon">
+                                    <label for="timeAfternoon" class="type-option time-option">🌙 Tarde</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="padding:0.75rem 1.5rem">
+                        <label>🗓️ Temporada</label>
+                        <div class="season-selector-row">
+                            <select id="sessionSeason" class="season-select">
+                                <!-- Se llenará dinámicamente -->
+                            </select>
+                            <span id="newSeasonInputWrap" style="display:none;gap:6px;align-items:center;flex:1">
+                                <input type="text" id="newSeasonInput" class="season-new-input"
+                                       placeholder="ej. 2025-26" maxlength="10">
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="padding:0.75rem 1.5rem">
+                        <label>⏱️ Duración (minutos)</label>
+                        <div class="duration-selector">
+                            <button type="button" class="duration-btn" data-duration="30">30'</button>
+                            <button type="button" class="duration-btn" data-duration="45">45'</button>
+                            <button type="button" class="duration-btn selected" data-duration="60">60'</button>
+                            <button type="button" class="duration-btn" data-duration="75">75'</button>
+                            <button type="button" class="duration-btn" data-duration="90">90'</button>
+                            <button type="button" class="duration-btn" data-duration="120">120'</button>
+                            <button type="button" class="duration-btn" data-duration="__custom__"
+                                onclick="document.getElementById('customDurationWrap').style.display='flex';this.style.display='none'">✏️</button>
+                        </div>
+                        <div id="customDurationWrap" style="display:none;margin-top:.5rem;align-items:center;gap:.5rem">
+                            <input type="number" id="customDuration" placeholder="Minutos"
+                                   min="1" max="300" style="width:90px;padding:.4rem .6rem;border:2px solid var(--border-input);border-radius:8px;text-align:center;font-size:1rem;background:var(--bg-input);color:var(--text-primary)">
+                            <span style="font-size:.85rem;color:var(--text-secondary)">min</span>
+                        </div>
+                        <input type="hidden" id="sessionDuration" value="60">
+                        <label class="individualize-minutes-toggle" style="display:flex;align-items:center;gap:.5rem;margin-top:.75rem;font-size:.85rem;color:var(--text-secondary);cursor:pointer">
+                            <input type="checkbox" id="individualizeMinutes" style="accent-color:var(--primary);cursor:pointer">
+                            ⏱️ Individualizar minutos por jugadora
+                        </label>
+                    </div>
+
+                    <div class="form-group" style="padding:0.75rem 1.5rem">
+                        <label>Tipo de Sesión</label>
+                        <div class="session-type-toggle">
+                            <input type="radio" id="typeTraining" name="sessionType" value="training" checked>
+                            <label for="typeTraining" class="type-option training">🏀 Entrenamiento</label>
+                            <input type="radio" id="typeMatch" name="sessionType" value="match">
+                            <label for="typeMatch" class="type-option match">🏟️ Partido</label>
+                            <input type="radio" id="typeShooting" name="sessionType" value="shooting">
+                            <label for="typeShooting" class="type-option shooting">🎯 Tiro</label>
+                            <input type="radio" id="typeGym" name="sessionType" value="gym">
+                            <label for="typeGym" class="type-option gym">🏋️ Gym</label>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" id="cancelBtn" class="btn-secondary">Cancelar</button>
+                        <button type="button" id="nextStepBtn" class="btn-primary" onclick="window.rpeTracker?.goToStep2()">
+                            Siguiente →
+                        </button>
+                    </div>
+                </div>
+
+                <!-- PASO 2: RPE individual por jugadora -->
+                <div id="sessionStep2" style="display:none;">
+                    <div id="playerRpeList">
+                        <!-- Se llenará dinámicamente -->
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn-secondary" onclick="window.rpeTracker?.goToStep1()">← Atrás</button>
+                        <button type="button" class="btn-primary" onclick="window.rpeTracker?.saveTeamSession()">
+                            💾 Guardar sesión
+                        </button>
+                    </div>
+                </div>
+                </div><!-- /modal-body -->
+
+                <!-- Mantener form vacío por compatibilidad con otros listeners -->
+                <form id="sessionForm" style="display:none;">
+                    <input type="hidden" id="sessionPlayer">
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal Detalle -->
+        <div id="detailModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 id="detailModalTitle">Detalle de Sesión</h2>
+                    <button id="closeDetailModal" class="btn-close">&times;</button>
+                </div>
+                
+                <div id="detailContent" class="detail-content">
+                    <!-- Se llenará dinámicamente -->
+                </div>
+
+                <div id="detailGroupNav" class="sd-group-nav" style="display:none">
+                    <!-- Se llenará dinámicamente con botones Anterior/Siguiente -->
+                </div>
+
+                <div class="modal-footer">
+                    <button id="editSessionBtn" class="btn-primary" title="Editar" aria-label="Editar">✏️</button>
+                    <button id="deleteSessionBtn" class="btn-danger">🗑️ Eliminar</button>
+                    <button id="closeDetailBtn" class="btn-secondary">Cerrar</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Edit Session -->
+        <div id="editSessionModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="editSessionModalTitle">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 id="editSessionModalTitle">Editar Sesión</h2>
+                    <button id="closeEditSessionModal" class="btn-close">&times;</button>
+                </div>
+                
+                <form id="editSessionForm">
+                    <input type="hidden" id="editSessionId">
+
+                    <div class="modal-body">
+                    <div class="form-group">
+                        <label>👤 Jugadora</label>
+                        <select id="editSessionPlayer" required disabled style="opacity: 0.6;">
+                            <option value="">Selecciona una jugadora</option>
+                        </select>
+                        <small style="color: var(--gray);">La jugadora no se puede cambiar después de crear la sesión</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label>📅 Fecha</label>
+                        <input type="date" id="editSessionDate" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>🕐 Momento del día</label>
+                        <div class="session-type-toggle">
+                            <input type="radio" id="editTimeMorning" name="editSessionTime" value="morning">
+                            <label for="editTimeMorning" class="type-option time-option">☀️ Mañana</label>
+                            
+                            <input type="radio" id="editTimeAfternoon" name="editSessionTime" value="afternoon">
+                            <label for="editTimeAfternoon" class="type-option time-option">🌙 Tarde</label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>⏱️ Duración (minutos)</label>
+                        <input type="number" id="editSessionDuration" min="1" max="300" required 
+                               style="width: 120px; padding: 0.75rem; border: 2px solid #ddd; border-radius: 8px; font-size: 1rem;">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Tipo de Sesión</label>
+                        <div class="session-type-toggle">
+                            <input type="radio" id="editTypeTraining" name="editSessionType" value="training">
+                            <label for="editTypeTraining" class="type-option training">🏀 Entrenamiento</label>
+                            <input type="radio" id="editTypeMatch" name="editSessionType" value="match">
+                            <label for="editTypeMatch" class="type-option match">🏟️ Partido</label>
+                            <input type="radio" id="editTypeShooting" name="editSessionType" value="shooting">
+                            <label for="editTypeShooting" class="type-option shooting">🎯 Tiro</label>
+                            <input type="radio" id="editTypeGym" name="editSessionType" value="gym">
+                            <label for="editTypeGym" class="type-option gym">🏋️ Gym</label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>💪 RPE (Esfuerzo Percibido)</label>
+                        <div class="rpe-display">
+                            <span id="editRpeValue" class="rpe-number">5</span>
+                            <span id="editRpeLabel" class="rpe-label">Moderado</span>
+                        </div>
+                        <input type="range" id="editRpeSlider" min="1" max="10" value="5" class="rpe-slider">
+                        
+                        <div class="rpe-scale">
+                            <div class="rpe-bar" id="editRpeBar"></div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>📝 Incidencias</label>
+                        <textarea id="editSessionNotes" rows="5" placeholder="Lesiones, observaciones, etc..."></textarea>
+                    </div>
+                    </div><!-- /modal-body -->
+
+                    <div class="modal-footer">
+                        <button type="button" id="cancelEditSessionBtn" class="btn-secondary">Cancelar</button>
+                        <button type="submit" class="btn-primary">💾 Guardar Cambios</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal Add Player -->
+        <div id="addPlayerModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="addPlayerModalTitle">
+            <div class="modal-content modal-small">
+                <div class="modal-header">
+                    <h2 id="addPlayerModalTitle">Añadir Jugadora</h2>
+                    <button id="closePlayerModal" class="btn-close">&times;</button>
+                </div>
+                
+                <form id="playerForm">
+                    <div class="form-group">
+                        <label>👤 Nombre</label>
+                        <input type="text" id="playerName" required placeholder="Nombre de la jugadora" maxlength="60">
+                    </div>
+                    <div class="form-group">
+                        <label>👤 Apellido(s)</label>
+                        <input type="text" id="playerLastName" placeholder="Ej: García López" maxlength="60" autocomplete="off">
+                        <small style="display:block;margin-top:4px;opacity:.7">Escríbelo igual que en el CSV de Oli. En la app solo se verá el nombre; el apellido sirve para identificarla al importar y exportar datos.</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>🔢 Dorsal (opcional)</label>
+                        <input type="number" id="playerNumber" placeholder="Ej: 23" min="0" max="99">
+                    </div>
+
+                    <div class="form-group">
+                        <label>🎨 Color identificativo</label>
+                        <div id="playerColorPicker" class="token-color-picker"></div>
+                        <input type="hidden" id="playerColor">
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" id="cancelPlayerBtn" class="btn-secondary">Cancelar</button>
+                        <button type="submit" class="btn-primary">Guardar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal Edit Player -->
+        <div id="editPlayerModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="editPlayerModalTitle">
+            <div class="modal-content modal-small">
+                <div class="modal-header">
+                    <h2 id="editPlayerModalTitle">Editar Jugadora</h2>
+                    <button id="closeEditPlayerModal" class="btn-close">&times;</button>
+                </div>
+                
+                <form id="editPlayerForm">
+                    <input type="hidden" id="editPlayerId">
+                    
+                    <div class="form-group">
+                        <label>👤 Nombre</label>
+                        <input type="text" id="editPlayerName" required placeholder="Nombre de la jugadora">
+                    </div>
+                    <div class="form-group">
+                        <label>👤 Apellido(s)</label>
+                        <input type="text" id="editPlayerLastName" placeholder="Ej: García López" maxlength="60" autocomplete="off">
+                        <small style="display:block;margin-top:4px;opacity:.7">Escríbelo igual que en el CSV de Oli. En la app solo se verá el nombre; el apellido sirve para identificarla al importar y exportar datos.</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>🔢 Dorsal (opcional)</label>
+                        <input type="number" id="editPlayerNumber" placeholder="Ej: 23">
+                    </div>
+
+                    <div class="form-group">
+                        <label>🎨 Color identificativo</label>
+                        <div id="editPlayerColorPicker" class="token-color-picker"></div>
+                        <input type="hidden" id="editPlayerColor">
+                    </div>
+
+                    <details class="form-group ac-thresholds-details">
+                        <summary>⚙️ Umbrales A:C individuales <span class="ac-thresh-hint">(opcional)</span></summary>
+                        <div class="ac-thresholds-grid">
+                            <div>
+                                <label>🔵 Descarga (bajo)</label>
+                                <input type="number" id="editAcThresholdLow" step="0.05" min="0.1" max="1.0" placeholder="0.8">
+                            </div>
+                            <div>
+                                <label>🟠 Precaución (alto)</label>
+                                <input type="number" id="editAcThresholdOpt" step="0.05" min="0.8" max="1.8" placeholder="1.3">
+                            </div>
+                            <div>
+                                <label>🔴 Peligro (máx)</label>
+                                <input type="number" id="editAcThresholdHigh" step="0.05" min="1.0" max="2.5" placeholder="1.5">
+                            </div>
+                        </div>
+                        <p class="ac-thresh-note">Vacío = valores globales (0.8 / 1.3 / 1.5)</p>
+                    </details>
+
+                    <div class="modal-footer">
+                        <button type="button" id="cancelEditPlayerBtn" class="btn-secondary">Cancelar</button>
+                        <button type="submit" class="btn-primary">💾 Guardar Cambios</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <script src="chart.js"></script>
+    <script src="app.js"></script>
+    <script src="app-sessions.js"></script>
+    <script src="app-players.js"></script>
+    <script src="player-data.js"></script>
+    <script src="app-presession.js"></script>
+    <script src="app-comparisons.js"></script>
+    <script src="app-analytics.js"></script>
+    <script src="backup.js"></script>
+    <script src="ewma-calculator.js"></script>
+    <script src="dashboard-renderer.js"></script>
+    <script src="dashboard-comparison.js"></script>
+    <script src="dashboard-alerts.js"></script>
+    <script src="calendar.js"></script>
+    <script src="pdf-reports.js"></script>
+    <script src="custom-report.js"></script>
+    <script src="report-styles.js"></script>
+    <script src="gps-injury-signal.js"></script>
+    <script src="injury-prediction.js"></script>
+    <script src="ui-helpers.js"></script>
+    <script src="injury-management.js"></script>
+    <script src="injury-management-2.js"></script>
+    <script src="gps-intensity-index.js"></script>
+    <script src="gps-tracking.js"></script>
+    <script src="gps-tracking-analytics.js"></script>
+    <script src="team-status.js"></script>
+    <script src="objectives.js"></script>
+    <script src="wellness.js"></script>
+    <script src="export-fisio.js"></script>
+    <script src="weekplan-medical.js"></script>
+    <script src="microciclo.js"></script>
+    <script src="strength.js"></script>
+    <script src="tests-wizard.js"></script>
+    <script src="tests-team.js"></script>
+    <script src="tests-export.js"></script>
+    <script src="anamnesis.js"></script>
+    <script src="team-load.js"></script>
+    <script src="player-i18n.js"></script>
+    <script src="player-view.js"></script>
+    <script src="auth.js"></script>
+    <script>
+        function toggleAdvancedFilters() {
+            const panel = document.getElementById('advancedFiltersPanel');
+            const arrow = document.getElementById('filtersArrow');
+            const open = panel.style.display === 'none';
+            panel.style.display = open ? '' : 'none';
+            arrow.textContent = open ? '▴' : '▾';
+        }
+
+        function updateFiltersBadge() {
+            const fields = ['dateFrom','dateTo','rpeMin','rpeMax'];
+            const selects = ['playerFilter','typeFilter'];
+            let count = fields.filter(id => document.getElementById(id)?.value).length;
+            count += selects.filter(id => document.getElementById(id)?.value !== 'all').length;
+            if (document.getElementById('searchSessions')?.value) count++;
+            const badge = document.getElementById('filtersActiveBadge');
+            if (badge) { badge.textContent = count; badge.style.display = count > 0 ? '' : 'none'; }
+            const toggleBtn = document.getElementById('filtersToggleBtn');
+            if (toggleBtn) toggleBtn.classList.toggle('has-active-filters', count > 0);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('advancedFiltersPanel')?.querySelectorAll('input, select').forEach(el => {
+                el.addEventListener('change', updateFiltersBadge);
+                el.addEventListener('input', updateFiltersBadge);
+            });
+            document.getElementById('searchSessions')?.addEventListener('input', updateFiltersBadge);
+            // Re-run badge update after clearFilters
+            document.getElementById('clearFilters')?.addEventListener('click', () => setTimeout(updateFiltersBadge, 0));
+        });
+    </script>
+
+    <!-- ===== BOTTOM NAV BAR (móvil ≤640px) — Inicio · Carga · Salud · Más =====
+         · Carga y Salud llevan a la última pantalla usada en ese grupo; al entrar aparece la
+           fila de subsecciones (#navSubBar), la misma que se ve en el PC.
+         · El cajón "Más" se GENERA desde NavMenu.groups (app.js): todo grupo que no tenga
+           pestaña propia aparece allí solo. No hay ninguna lista que mantener a mano. -->
+    <nav class="bottom-nav" id="bottomNav" aria-label="Navegación principal">
+        <button class="bottom-nav-btn active" data-bn-group="dashboard"
+                onclick="BottomNav.select(this)" aria-label="Inicio — Dashboard principal" aria-current="page">
+            <span class="bn-icon" aria-hidden="true">🏠</span>
+            <span class="bn-label">Inicio</span>
+        </button>
+        <button class="bottom-nav-btn" data-bn-group="carga"
+                onclick="BottomNav.select(this)" aria-label="Carga y análisis">
+            <span class="bn-icon" aria-hidden="true">📈</span>
+            <span class="bn-label">Carga</span>
+            <span class="bn-badge" id="bnAlertBadge" style="display:none">0</span>
+        </button>
+        <button class="bottom-nav-btn" data-bn-group="salud"
+                onclick="BottomNav.select(this)" aria-label="Salud y lesiones">
+            <span class="bn-icon" aria-hidden="true">❤️</span>
+            <span class="bn-label">Salud</span>
+            <span class="bn-badge" id="bnInjuryBadge" style="display:none">0</span>
+        </button>
+        <button class="bottom-nav-btn" id="bnMoreBtn" data-bn-group="more"
+                onclick="BottomNav.toggleMore()" aria-label="Más secciones"
+                aria-haspopup="dialog" aria-expanded="false" aria-controls="bnMoreMenu">
+            <span class="bn-icon bn-icon-dots" aria-hidden="true">⋯</span>
+            <span class="bn-label">Más</span>
+        </button>
+    </nav>
+
+    <!-- Cajón "Más": el contenido (#bnMoreBody) lo genera BottomNav.renderMore() -->
+    <div id="bnMoreMenu" class="bn-more-menu" role="dialog" aria-modal="true" aria-label="Más secciones" aria-hidden="true">
+        <div class="bn-more-header">
+            <span>Más secciones</span>
+            <button class="bn-more-close" onclick="BottomNav.closeMore()" aria-label="Cerrar menú">✕</button>
+        </div>
+        <div class="bn-more-body" id="bnMoreBody"></div>
+    </div>
+    <!-- Fondo oscuro: cubre la pantalla SOBRE la barra (la barra sigue pulsable) y recoge el toque para cerrar -->
+    <div id="bnMoreOverlay" class="bn-more-overlay" onclick="BottomNav.closeMore()"></div>
+
+    <script>
+    // Pestañas de la barra inferior = "Inicio" (dashboard) + estos grupos de NavMenu.groups.
+    // Cualquier otro grupo de NavMenu.groups aparece solo en el cajón "Más".
+    const BN_TAB_GROUPS = ['carga', 'salud'];
+
+    const BottomNav = {
+        _lastView: {},   // última pantalla vista en cada grupo (solo durante la sesión)
+
+        // ── Lectura de NavMenu.groups (única fuente de verdad) ─────────────
+        _groupOf(viewKey) {
+            for (const [key, g] of Object.entries(NavMenu.groups)) {
+                if (g.direct === viewKey || (g.items && g.items.some(i => i.view === viewKey))) return key;
+            }
+            return null;
+        },
+        // "🏋️ Gimnasio" → { icon: '🏋️', text: 'Gimnasio' }
+        _splitLabel(label) {
+            const i = label.indexOf(' ');
+            return i < 0 ? { icon: '', text: label } : { icon: label.slice(0, i), text: label.slice(i + 1) };
+        },
+        // Qué botón de la barra corresponde a una pantalla: 'dashboard' | 'carga' | 'salud' | 'more'
+        tabOf(viewKey) {
+            const group = this._groupOf(viewKey);
+            if (group === null) return null;
+            return (NavMenu.groups[group].direct || BN_TAB_GROUPS.includes(group)) ? group : 'more';
+        },
+        // Pantalla a la que lleva una pestaña: la última que se usó en su grupo, o la de por defecto
+        targetFor(groupKey) {
+            const g = NavMenu.groups[groupKey];
+            return g.direct || this._lastView[groupKey] || g.default;
+        },
+
+        // ── Navegación ─────────────────────────────────────────────────────
+        select(btn) {
+            BottomNav.closeMore();
+            BottomNav._go(BottomNav.targetFor(btn.dataset.bnGroup));
+        },
+        selectMore(view) {
+            BottomNav.closeMore();
+            BottomNav._go(view);
+        },
+        _go(view) {
+            if (window.rpeTracker) window.rpeTracker.switchView(view);
+        },
+
+        // Resalta la pestaña correcta. app.js lo llama desde switchView(), así que también
+        // funciona al navegar desde un widget, una notificación o la fila de subsecciones.
+        syncToView(viewKey) {
+            const tab = this.tabOf(viewKey);
+            if (tab !== null) {   // pantalla suelta que no está en el menú: se deja el resaltado como estaba
+                const group = this._groupOf(viewKey);
+                if (!NavMenu.groups[group].direct) this._lastView[group] = viewKey;
+                document.querySelectorAll('.bottom-nav-btn').forEach(b => {
+                    const on = b.dataset.bnGroup === tab;
+                    b.classList.toggle('active', on);
+                    if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+                });
+            }
+            // Show/hide the in-view FAB (only on dashboard/Hoy)
+            const fab = document.getElementById('dashboardFab');
+            if (fab) fab.style.display = (viewKey === 'dashboard') ? 'flex' : 'none';
+        },
+
+        // ── Cajón "Más" ────────────────────────────────────────────────────
+        moreGroups() {
+            return Object.keys(NavMenu.groups).filter(k => !NavMenu.groups[k].direct && !BN_TAB_GROUPS.includes(k));
+        },
+        renderMore() {
+            const body = document.getElementById('bnMoreBody');
+            if (!body) return;
+            body.innerHTML = this.moreGroups().map(key => {
+                const g = NavMenu.groups[key];
+                const items = g.items.map(item => {
+                    const { icon, text } = this._splitLabel(item.label);
+                    return `<button class="bn-more-item" onclick="BottomNav.selectMore('${item.view}')">
+                        <span class="bn-more-icon" aria-hidden="true">${icon}</span>
+                        <span class="bn-more-label">${text}</span>
+                    </button>`;
+                }).join('');
+                return `<section class="bn-more-section">
+                    <h3 class="bn-more-title">${this._splitLabel(g.label).text}</h3>
+                    <div class="bn-more-grid">${items}</div>
+                </section>`;
+            }).join('');
+        },
+        isMoreOpen() {
+            return document.getElementById('bnMoreMenu').classList.contains('bn-more-open');
+        },
+        toggleMore() {
+            this._setMore(!this.isMoreOpen());
+        },
+        closeMore() {
+            this._setMore(false);
+        },
+        // Abrir/cerrar solo cambia clases (CSS se ocupa de mostrar/ocultar): no se espera a
+        // ninguna animación, así que el fondo oscuro nunca se queda "pegado" tapando la pantalla.
+        _setMore(open) {
+            document.getElementById('bnMoreMenu').classList.toggle('bn-more-open', open);
+            document.getElementById('bnMoreMenu').setAttribute('aria-hidden', open ? 'false' : 'true');
+            document.getElementById('bnMoreOverlay').classList.toggle('bn-more-open', open);
+            document.getElementById('bottomNav').classList.toggle('bn-more-open', open);
+            document.getElementById('bnMoreBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+        },
+
+        init() {
+            this.renderMore();
+            this.syncToView('dashboard');
+            // Arrastrar sobre el fondo oscuro no debe desplazar la pantalla de detrás (iOS)
+            const overlay = document.getElementById('bnMoreOverlay');
+            if (overlay) overlay.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+            // La fila de subsecciones se pega justo debajo de la cabecera, cuya altura varía
+            // (zona segura del iPhone, botones de acción que aparecen/desaparecen según la pantalla)
+            const header = document.querySelector('header');
+            if (header && typeof ResizeObserver !== 'undefined') {
+                const setHeaderH = () => {
+                    const h = header.offsetHeight;
+                    if (h > 0) document.documentElement.style.setProperty('--header-h', h + 'px');
+                };
+                new ResizeObserver(setHeaderH).observe(header);
+                setHeaderH();
+            }
+        }
+    };
+
+    document.addEventListener('DOMContentLoaded', () => BottomNav.init());
+    </script>
+
+    <!-- Reubicación responsive de los botones de acción (Pre-sesión, Wellness, Nueva Sesión, Opciones):
+         en escritorio ancho y iPad horizontal (≥1100px) viven en la fila de navegación junto a "Inicio";
+         por debajo de eso (móvil e iPad vertical) permanecen en su posición original en el header,
+         donde tienen sitio de sobra para acomodarse sin pelearse con las 5 pestañas. -->
+    <script>
+    (function () {
+        function placeHeaderActions() {
+            const actions = document.getElementById('headerActions');
+            const desktopSlot = document.getElementById('headerActionsSlot');
+            const headerInner = document.querySelector('header .header-inner');
+            if (!actions || !desktopSlot || !headerInner) return;
+
+            const isDesktop = window.matchMedia('(min-width: 1100px)').matches;
+            if (isDesktop && actions.parentElement !== desktopSlot) {
+                desktopSlot.appendChild(actions);
+            } else if (!isDesktop && actions.parentElement !== headerInner) {
+                headerInner.appendChild(actions);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', placeHeaderActions);
+        window.addEventListener('resize', placeHeaderActions);
+    })();
+    </script>
+</body>
+</html>

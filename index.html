@@ -3,6 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="Load Ctrl: control de la carga de entrenamiento, el bienestar y las lesiones de tu equipo de baloncesto.">
+    <!-- Conexiones tempranas a los servicios que usa la app (acortan el arranque unos cientos de ms cada una) -->
+    <link rel="preconnect" href="https://basketball-rpe-tracker-default-rtdb.europe-west1.firebasedatabase.app" crossorigin>
+    <link rel="preconnect" href="https://basketball-rpe-tracker.firebaseapp.com" crossorigin>
+    <link rel="preconnect" href="https://www.googleapis.com" crossorigin>
+    <link rel="preconnect" href="https://apis.google.com" crossorigin>
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Load Ctrl">
@@ -21,7 +27,7 @@
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/x-icon" href="favicon.ico">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles.min.css?v=v143-b281">
 
     <!-- Dark mode aplicado inmediatamente para evitar flash blanco -->
     <script>
@@ -42,11 +48,8 @@
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
-    <script src="store.js"></script>
-    <script src="security.js"></script>
     <script src="firebase-config.js"></script>
-    <script src="firebase-sync.js"></script>
-    <script src="push-client.js"></script>
+    <script src="app-core.min.js?v=v143-b281"></script>
 </head>
 <body>
     <div id="app" style="display:none">
@@ -626,46 +629,7 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-    <script src="chart.js"></script>
-    <script src="app.js"></script>
-    <script src="app-sessions.js"></script>
-    <script src="app-players.js"></script>
-    <script src="player-data.js"></script>
-    <script src="app-presession.js"></script>
-    <script src="app-comparisons.js"></script>
-    <script src="app-analytics.js"></script>
-    <script src="backup.js"></script>
-    <script src="ewma-calculator.js"></script>
-    <script src="dashboard-renderer.js"></script>
-    <script src="dashboard-comparison.js"></script>
-    <script src="dashboard-alerts.js"></script>
-    <script src="calendar.js"></script>
-    <script src="pdf-reports.js"></script>
-    <script src="custom-report.js"></script>
-    <script src="report-styles.js"></script>
-    <script src="gps-injury-signal.js"></script>
-    <script src="injury-prediction.js"></script>
-    <script src="ui-helpers.js"></script>
-    <script src="injury-management.js"></script>
-    <script src="injury-management-2.js"></script>
-    <script src="gps-intensity-index.js"></script>
-    <script src="gps-tracking.js"></script>
-    <script src="gps-tracking-analytics.js"></script>
-    <script src="team-status.js"></script>
-    <script src="objectives.js"></script>
-    <script src="wellness.js"></script>
-    <script src="export-fisio.js"></script>
-    <script src="weekplan-medical.js"></script>
-    <script src="microciclo.js"></script>
-    <script src="strength.js"></script>
-    <script src="tests-wizard.js"></script>
-    <script src="tests-team.js"></script>
-    <script src="tests-export.js"></script>
-    <script src="anamnesis.js"></script>
-    <script src="team-load.js"></script>
-    <script src="player-i18n.js"></script>
-    <script src="player-view.js"></script>
-    <script src="auth.js"></script>
+    <script src="app.min.js?v=v143-b281"></script>
     <script>
         function toggleAdvancedFilters() {
             const panel = document.getElementById('advancedFiltersPanel');
