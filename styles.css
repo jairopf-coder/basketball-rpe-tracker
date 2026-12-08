@@ -2910,27 +2910,18 @@ header h1 {
     50% { opacity: 0.5; transform: scale(0.85); }
 }
 
-/* Transiciones entre vistas */
-.view {
-    display: none;
-    opacity: 0;
-    transform: translateY(6px);
-    transition: opacity 0.2s ease, transform 0.2s ease;
-}
-
-.view.active {
-    display: block;
-    opacity: 1;
-    transform: translateY(0);
-}
-
+/* Transición entre vistas: solo animación (la dispara switchView con .fade-in).
+   Sin `forwards` ni `transform` en .view/.view.active: al terminar, la vista NO conserva
+   ningún transform. Un transform persistente en un ancestro hace que los hijos position:fixed
+   se posicionen respecto a él y no a la pantalla (bug del modal en iPhone, v120).
+   display: none / block de .view y .view.active están más arriba (sección «Views»). */
 .view.fade-in {
-    animation: viewFadeIn 0.2s ease forwards;
+    animation: viewFadeIn 0.2s ease;
 }
 
 @keyframes viewFadeIn {
     from { opacity: 0; transform: translateY(6px); }
-    to   { opacity: 1; transform: translateY(0); }
+    to   { opacity: 1; transform: none; }
 }
 
 /* Toast mejorado */
@@ -11021,4 +11012,18 @@ header .header-ecg {
 @media (min-width: 641px) {
     .nav-group-btn .nav-ico,
     .nav-sub-btn .nav-ico { display: none; }
+}
+
+/* Movimiento reducido: quien lo pide en su sistema (accesibilidad / mareo) no ve animaciones ni
+   transiciones. Se dejan en 0,01 ms y no en `none` para que animationend/transitionend sigan
+   disparándose. Las gráficas de Chart.js se animan por JS y no se ven afectadas. */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-delay: 0s !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        transition-delay: 0s !important;
+        scroll-behavior: auto !important;
+    }
 }
