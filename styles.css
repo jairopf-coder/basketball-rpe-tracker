@@ -4389,6 +4389,22 @@ header h1 {
 .pv-done-title { font-size: 1.5rem; font-weight: 700; text-align: center; margin: 0 0 0.5rem; color: var(--text-primary); }
 .pv-done-sub   { color: var(--text-muted); text-align: center; font-size: 0.9rem; margin-bottom: 2rem; }
 
+/* Confirmación de envío (wellness / RPE): el ✅ aparece con un pequeño «pop» y el texto entra después.
+   Solo con .pv-anim (al enviar). Sin `forwards`: no deja ningún transform al terminar. */
+.pv-done-icon.pv-anim { animation: pvDonePop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.pv-done-title.pv-anim,
+.pv-done-sub.pv-anim  { animation: pvDoneIn 0.3s ease 0.15s backwards; }
+
+@keyframes pvDonePop {
+    from { opacity: 0; transform: scale(0.4); }
+    to   { opacity: 1; transform: none; }
+}
+
+@keyframes pvDoneIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: none; }
+}
+
 /* Error / logout */
 .pv-error      { color: var(--danger, #c62828); font-size: 0.85rem; text-align: center; margin-bottom: 0.5rem; }
 .pv-logout     { display: block; margin: 2rem auto 0; background: none; border: none; color: var(--text-faint); font-size: 0.82rem; cursor: pointer; padding: 0.5rem; }

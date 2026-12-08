@@ -352,11 +352,12 @@ const PlayerView = (() => {
     }
 
     function _renderWellnessDone(justSubmitted) {
+        const anim = justSubmitted ? ' pv-anim' : '';   // solo se anima justo al enviar, no al reabrir la pantalla
         _screenEl.innerHTML = _shell(`
             <button class="pv-back-btn" onclick="PlayerView._goMenu()">${_esc(PlayerI18n.t('backBtn'))}</button>
-            <div class="pv-done-icon">✅</div>
-            <h2 class="pv-done-title">${_esc(PlayerI18n.t(justSubmitted ? 'pvDoneTitle' : 'pvAlreadyTitle'))}</h2>
-            <p class="pv-done-sub">${PlayerI18n.t(justSubmitted ? 'pvDoneSub' : 'pvAlreadySub')}</p>
+            <div class="pv-done-icon${anim}">✅</div>
+            <h2 class="pv-done-title${anim}">${_esc(PlayerI18n.t(justSubmitted ? 'pvDoneTitle' : 'pvAlreadyTitle'))}</h2>
+            <p class="pv-done-sub${anim}">${PlayerI18n.t(justSubmitted ? 'pvDoneSub' : 'pvAlreadySub')}</p>
         `);
     }
 
@@ -409,11 +410,12 @@ const PlayerView = (() => {
         `);
     }
 
-    function _renderRpeDone() {
+    function _renderRpeDone(justSubmitted) {
+        const anim = justSubmitted ? ' pv-anim' : '';   // solo se anima justo al enviar (un cambio de idioma repinta sin animar)
         _screenEl.innerHTML = _shell(`
-            <div class="pv-done-icon">✅</div>
-            <h2 class="pv-done-title">${_esc(PlayerI18n.t('pvDoneTitle'))}</h2>
-            <p class="pv-done-sub">${PlayerI18n.t('pvDoneSub')}</p>
+            <div class="pv-done-icon${anim}">✅</div>
+            <h2 class="pv-done-title${anim}">${_esc(PlayerI18n.t('pvDoneTitle'))}</h2>
+            <p class="pv-done-sub${anim}">${PlayerI18n.t('pvDoneSub')}</p>
             <button class="pv-menu-btn" style="margin-top:1rem" onclick="PlayerView._goMenu()">
                 ${_esc(PlayerI18n.t('backToMenuBtn'))}
             </button>
@@ -652,7 +654,7 @@ const PlayerView = (() => {
         try {
             await _saveRpe();
             _view = 'rpeDone';
-            _renderRpeDone();
+            _renderRpeDone(true);
         } catch (e) {
             if (btn) { btn.disabled = false; btn.textContent = PlayerI18n.t('rpeSubmit'); }
             _showInlineError(btn, PlayerI18n.t('pvErrorSave'));
