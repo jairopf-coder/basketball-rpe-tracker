@@ -4405,6 +4405,11 @@ header h1 {
     to   { opacity: 1; transform: none; }
 }
 
+/* Cambio de pantalla en la vista de jugadora (menú, wellness, RPE): reutiliza el fundido de las pestañas.
+   Solo se añade al navegar (player-view.js, _animateScreen), nunca al repintar por datos o idioma.
+   Sin `forwards`: no deja transform al terminar. */
+.pv-screen-in { animation: viewFadeIn 0.2s ease; }
+
 /* Error / logout */
 .pv-error      { color: var(--danger, #c62828); font-size: 0.85rem; text-align: center; margin-bottom: 0.5rem; }
 .pv-logout     { display: block; margin: 2rem auto 0; background: none; border: none; color: var(--text-faint); font-size: 0.82rem; cursor: pointer; padding: 0.5rem; }

@@ -521,18 +521,26 @@ const PlayerView = (() => {
     }
 
     // ---- Navegación ----
+    // Fundido breve al NAVEGAR entre pantallas. Solo lo llaman las funciones _go*/_select*:
+    // _render() también repinta por datos de Firebase o por cambio de idioma y ahí NO debe animar.
+    function _animateScreen() {
+        const container = _screenEl && _screenEl.firstElementChild;
+        if (container) container.classList.add('pv-screen-in');
+    }
     function _goMenu() {
         _view = 'menu';
         _rpeState = { date: _today(), sessionType: null, value: 0 };
         _render();
+        _animateScreen();
     }
-    function _goWellness() { _view = 'wellness'; _render(); }
-    function _goRpeType()  { _view = 'rpeType'; _render(); }
+    function _goWellness() { _view = 'wellness'; _render(); _animateScreen(); }
+    function _goRpeType()  { _view = 'rpeType'; _render(); _animateScreen(); }
     function _selectRpeType(type) {
         _rpeState.sessionType = type;
         _rpeState.value = 0;
         _view = 'rpeValue';
         _render();
+        _animateScreen();
     }
 
     // ---- Handlers de formulario ----
