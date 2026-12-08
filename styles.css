@@ -10926,6 +10926,66 @@ textarea:focus-visible,
 .tw-note-btn:hover, .tw-note-btn--on { opacity: 1; }
 .tt-note { flex: 1 0 100%; font-size: 0.76rem; color: var(--text-muted); padding-left: 0.2rem; margin-top: 0.1rem; }
 
+/* Feedback al pulsar (botones y chips). Va casi al final a propósito: gana a los :hover por orden
+   (los de botón llevan además :not(:disabled), que les da más especificidad).
+   La transición corta solo afecta al momento de pulsar; al soltar vuelve con la transición base. */
+.btn-primary:active:not(:disabled),
+.btn-secondary:active:not(:disabled),
+.btn-danger:active:not(:disabled),
+.btn-filters-toggle:active:not(:disabled) {
+    transform: scale(0.97);
+    transition-duration: 0.1s;
+}
+
+.btn-icon:active:not(:disabled),
+.btn-close:active:not(:disabled) {
+    transform: scale(0.9);
+    transition-duration: 0.1s;
+}
+
+.player-filter-chip:active {
+    transform: scale(0.95);
+}
+
+/* Cierre animado de modales, solo CSS. Funciona con CUALQUIER forma de cerrar (closeModal, onclick inline,
+   classList.remove('active') en cualquier archivo) porque reacciona a que desaparezca .active.
+   `display ... allow-discrete` mantiene el modal visible mientras se desvanece (Chrome 117+, Safari 17.4+,
+   Firefox 129+); donde no se soporta, la declaración se ignora y el cierre es instantáneo, como antes.
+   Excluye los modales con style inline (#wellnessModal se abre/cierra con style.display, sin .active):
+   sin :not([style]) quedarían invisibles al abrirse. Los modales dinámicos que se borran del DOM
+   (.remove()) tampoco animan. La apertura no cambia: sigue con slideUp / slideUpMobile. */
+.modal:not(.active):not([style]) {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease, display 0.18s allow-discrete;
+}
+
+.modal:not(.active):not([style]) .modal-content {
+    transform: translateY(16px);
+    transition: transform 0.18s ease;
+}
+
+@media (max-width: 768px) {
+    /* bottom sheet: baja hasta salir de la pantalla */
+    .modal:not(.active):not([style]) .modal-content {
+        transform: translateY(100%);
+    }
+}
+
+/* Movimiento reducido: quien lo pide en su sistema (accesibilidad / mareo) no ve animaciones ni
+   transiciones. Se dejan en 0,01 ms y no en `none` para que animationend/transitionend sigan
+   disparándose. Las gráficas de Chart.js se animan por JS y no se ven afectadas. */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-delay: 0s !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        transition-delay: 0s !important;
+        scroll-behavior: auto !important;
+    }
+}
+
 /* ============================================================
    HEADER — «Tipográfico con latido»
    Sin tarjeta ni sombra: nombre grande (Space Grotesk, con «Ctrl» en naranja), logo de línea,
@@ -11033,39 +11093,4 @@ header .header-ecg {
 @media (min-width: 641px) {
     .nav-group-btn .nav-ico,
     .nav-sub-btn .nav-ico { display: none; }
-}
-
-/* Feedback al pulsar (botones y chips). Va casi al final a propósito: gana a los :hover por orden
-   (los de botón llevan además :not(:disabled), que les da más especificidad).
-   La transición corta solo afecta al momento de pulsar; al soltar vuelve con la transición base. */
-.btn-primary:active:not(:disabled),
-.btn-secondary:active:not(:disabled),
-.btn-danger:active:not(:disabled),
-.btn-filters-toggle:active:not(:disabled) {
-    transform: scale(0.97);
-    transition-duration: 0.1s;
-}
-
-.btn-icon:active:not(:disabled),
-.btn-close:active:not(:disabled) {
-    transform: scale(0.9);
-    transition-duration: 0.1s;
-}
-
-.player-filter-chip:active {
-    transform: scale(0.95);
-}
-
-/* Movimiento reducido: quien lo pide en su sistema (accesibilidad / mareo) no ve animaciones ni
-   transiciones. Se dejan en 0,01 ms y no en `none` para que animationend/transitionend sigan
-   disparándose. Las gráficas de Chart.js se animan por JS y no se ven afectadas. */
-@media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        animation-delay: 0s !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-        transition-delay: 0s !important;
-        scroll-behavior: auto !important;
-    }
 }
