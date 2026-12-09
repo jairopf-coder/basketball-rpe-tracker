@@ -54,7 +54,8 @@ console.log('\nChips de jugadoras');
 
 test('.player-filter-chip:active reduce la escala y va después de su :hover (scale 1.05)', () => {
     const act = withSelector('.player-filter-chip:active');
-    const hov = withSelector('.player-filter-chip:hover');
+    // El :hover va dentro de @media (hover: hover), así que no es una regla "plana": se localiza por posición en el texto
+    const hov = [...css.matchAll(/\.player-filter-chip:hover\s*\{/g)].map(m => ({ index: m.index }));
     assert.strictEqual(act.length, 1);
     assert.ok(/transform\s*:\s*scale\(0\.\d+\)/.test(act[0].body));
     assert.ok(hov.length >= 1 && act[0].index > hov[hov.length - 1].index,

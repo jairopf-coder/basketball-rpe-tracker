@@ -9,6 +9,8 @@
 //   - La apertura no cambia: .modal sigue en display:none y .modal.active en display:flex.
 //   - Ningún JS depende de que el modal siga "abierto" tras quitar .active: el cierre solo cambia
 //     la clase, y la clase se quita al instante.
+//   - Entrada del fondo: @keyframes modalBackdropIn anima SOLO background-color (no opacity: no vuelve a
+//     desvanecer el contenido), sin transform ni fill-mode, en .modal.active y en #wellnessModal (style inline).
 //
 // Ejecutar con:  node test/modal-close.test.js
 // ============================================================
@@ -93,6 +95,42 @@ test('#wellnessModal sigue abriéndose con style inline (por eso la regla excluy
     assert.ok(/id="wellnessModal" class="modal modal--top" style="display:none"/.test(wellness));
     assert.ok(/modal\.style\.display\s*=\s*'flex'/.test(wellness));
     assert.ok(!/wellnessModal[^;]*classList\.(add|remove)\('active'\)/.test(wellness));
+});
+
+console.log('\nEntrada del fondo');
+
+const BACKDROP_SEL = '#wellnessModal[style*="flex"]';
+
+test('@keyframes modalBackdropIn anima solo background-color, sin opacity ni transform', () => {
+    const m = /@keyframes\s+modalBackdropIn\s*\{([\s\S]*?\})\s*\}/.exec(css);
+    assert.ok(m, 'falta @keyframes modalBackdropIn');
+    assert.ok(/background-color\s*:/.test(m[1]), 'debe animar background-color');
+    assert.ok(!/opacity|transform|filter/.test(m[1]), 'no debe tocar opacity, transform ni filter');
+});
+
+test('.modal.active y #wellnessModal usan modalBackdropIn, sin fill-mode', () => {
+    const b = body(BACKDROP_SEL);
+    assert.ok(b, 'falta la regla con ' + BACKDROP_SEL);
+    assert.ok(/animation\s*:\s*modalBackdropIn\s+0?\.\d+s\b/.test(b));
+    assert.ok(!/forwards|both|backwards|fill-mode/.test(b), 'sin fill-mode: al acabar vuelve al estado normal');
+    const sels = css.match(/([^{}@]+)\{[^{}]*modalBackdropIn[^{}]*\}/)[1].split(',').map(x => x.trim());
+    assert.deepStrictEqual(sels, ['.modal.active', BACKDROP_SEL]);
+});
+
+test('la regla de entrada nunca oculta ni transforma el modal', () => {
+    assert.ok(!/display|opacity|visibility|transform|pointer-events/.test(body(BACKDROP_SEL)));
+});
+
+test('el selector de #wellnessModal casa con lo que escribe wellness.js (style.display = \'flex\')', () => {
+    assert.ok(/style\*="flex"/.test(BACKDROP_SEL) && /modal\.style\.display\s*=\s*'flex'/.test(wellness));
+});
+
+test('va antes del bloque de movimiento reducido y de HEADER (que sigue siendo lo último)', () => {
+    const raw = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+    const at = raw.indexOf('@keyframes modalBackdropIn');
+    assert.ok(at > 0);
+    assert.ok(at < raw.indexOf('/* Movimiento reducido: quien lo pide'), 'debe ir antes del bloque global de movimiento reducido');
+    assert.ok(at < raw.indexOf('HEADER — «Tipográfico con latido»'));
 });
 
 test('el CSS tiene las llaves balanceadas', () => {
