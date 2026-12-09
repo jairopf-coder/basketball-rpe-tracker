@@ -529,10 +529,12 @@ header h1 {
     color: white;
 }
 
-.btn-primary:hover {
-    background: #e55a00;
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(255, 102, 0, 0.3);
+@media (hover: hover) {
+    .btn-primary:hover {
+        background: #e55a00;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(255, 102, 0, 0.3);
+    }
 }
 
 .btn-secondary {
@@ -574,9 +576,11 @@ header h1 {
     transition: all 0.3s;
 }
 
-.session-card:hover {
-    transform: translateY(-4px);
-    box-shadow: var(--shadow-md);
+@media (hover: hover) {
+    .session-card:hover {
+        transform: translateY(-4px);
+        box-shadow: var(--shadow-md);
+    }
 }
 
 .session-icon {
@@ -796,10 +800,12 @@ header h1 {
     gap: 0.5rem;
 }
 
-.player-btn:hover {
-    border-color: var(--primary);
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(255, 102, 0, 0.2);
+@media (hover: hover) {
+    .player-btn:hover {
+        border-color: var(--primary);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(255, 102, 0, 0.2);
+    }
 }
 
 .player-btn.selected {
@@ -944,9 +950,11 @@ header h1 {
     font-size: 1.1rem;
 }
 
-.duration-btn:hover {
-    border-color: var(--primary);
-    transform: translateY(-2px);
+@media (hover: hover) {
+    .duration-btn:hover {
+        border-color: var(--primary);
+        transform: translateY(-2px);
+    }
 }
 
 .duration-btn.selected {
@@ -1230,8 +1238,10 @@ header h1 {
     transition: all 0.3s;
 }
 
-.btn-icon:hover {
-    transform: scale(1.1);
+@media (hover: hover) {
+    .btn-icon:hover {
+        transform: scale(1.1);
+    }
 }
 
 /* Analytics */
@@ -1348,9 +1358,11 @@ header h1 {
     position: relative;
 }
 
-.calendar-day:hover:not(.empty) {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+@media (hover: hover) {
+    .calendar-day:hover:not(.empty) {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
 }
 
 .calendar-day.empty {
@@ -1711,10 +1723,12 @@ header h1 {
     user-select: none;
 }
 
-.pred-mini-chip:hover {
-    background: rgba(0,0,0,0.14);
-    background: color-mix(in srgb, var(--chip-color) 22%, transparent);
-    transform: scale(1.05);
+@media (hover: hover) {
+    .pred-mini-chip:hover {
+        background: rgba(0,0,0,0.14);
+        background: color-mix(in srgb, var(--chip-color) 22%, transparent);
+        transform: scale(1.05);
+    }
 }
 
 .pred-mini-chip--selected {
@@ -2200,9 +2214,11 @@ header h1 {
     transition: transform 0.3s;
 }
 
-.injury-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+@media (hover: hover) {
+    .injury-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+    }
 }
 
 .availability-section table {
@@ -3202,11 +3218,13 @@ header h1 {
         font-weight: 500;
     }
 
-    #backupBtn:hover, #exportBtn:hover {
-        background: var(--bg-app);
-        color: var(--text-primary);
-        transform: none;
-        box-shadow: none;
+    @media (hover: hover) {
+        #backupBtn:hover, #exportBtn:hover {
+            background: var(--bg-app);
+            color: var(--text-primary);
+            transform: none;
+            box-shadow: none;
+        }
     }
 
     /* #addBtn ya usa el estilo estándar de .header-action-btn
@@ -3269,10 +3287,12 @@ header h1 {
         gap: 0.75rem;
     }
 
-    .session-card:hover {
-        transform: none;
-        box-shadow: var(--shadow-hover);
-        border-color: #d0d0d0;
+    @media (hover: hover) {
+        .session-card:hover {
+            transform: none;
+            box-shadow: var(--shadow-hover);
+            border-color: #d0d0d0;
+        }
     }
 
     .session-icon {
@@ -3303,10 +3323,12 @@ header h1 {
         border: var(--border);
     }
 
-    .player-card:hover {
-        box-shadow: var(--shadow-hover);
-        transform: none;
-        border-color: #d0d0d0;
+    @media (hover: hover) {
+        .player-card:hover {
+            box-shadow: var(--shadow-hover);
+            transform: none;
+            border-color: #d0d0d0;
+        }
     }
 
     /* Containers con max-width */
@@ -3418,9 +3440,11 @@ header h1 {
         font-weight: 600;
     }
 
-    .btn-primary:hover {
-        transform: none;
-        box-shadow: 0 4px 12px rgba(255,102,0,0.25);
+    @media (hover: hover) {
+        .btn-primary:hover {
+            transform: none;
+            box-shadow: 0 4px 12px rgba(255,102,0,0.25);
+        }
     }
 
     .btn-secondary {
@@ -4553,9 +4577,11 @@ header h1 {
     min-height: 36px;
 }
 
-.rpe-num-btn:hover {
-    transform: scale(1.08);
-    border-color: var(--text-faint);
+@media (hover: hover) {
+    .rpe-num-btn:hover {
+        transform: scale(1.08);
+        border-color: var(--text-faint);
+    }
 }
 
 .rpe-num-btn.selected {
@@ -5396,8 +5422,10 @@ header h1 {
     flex-shrink: 0;
 }
 
-.token-color-swatch:hover {
-    transform: scale(1.15);
+@media (hover: hover) {
+    .token-color-swatch:hover {
+        transform: scale(1.15);
+    }
 }
 
 .token-color-swatch.selected {
@@ -5503,9 +5531,11 @@ header h1 {
     transition: background 0.15s, transform 0.1s;
     user-select: none;
 }
-.player-filter-chip:hover {
-    background: color-mix(in srgb, var(--chip-color) 22%, transparent);
-    transform: scale(1.05);
+@media (hover: hover) {
+    .player-filter-chip:hover {
+        background: color-mix(in srgb, var(--chip-color) 22%, transparent);
+        transform: scale(1.05);
+    }
 }
 .player-filter-chip--selected {
     background: color-mix(in srgb, var(--chip-color) 30%, transparent);
@@ -6494,9 +6524,11 @@ details[open] .ewma-toggle-hint { display: none; }
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
 }
-.sema-pill:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+@media (hover: hover) {
+    .sema-pill:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    }
 }
 .sema-name {
     font-weight: 500;
@@ -8716,7 +8748,9 @@ details[open] .ewma-toggle-hint { display: none; }
     cursor: pointer;
     transition: box-shadow .15s, transform .12s;
 }
-.ijh-player-summary:hover { box-shadow: var(--shadow-sm); transform: translateY(-1px); }
+@media (hover: hover) {
+    .ijh-player-summary:hover { box-shadow: var(--shadow-sm); transform: translateY(-1px); }
+}
 .ijh-ps-header { display: flex; align-items: center; gap: .5rem; margin-bottom: .65rem; flex-wrap: wrap; }
 .ijh-ps-name { font-weight: 600; font-size: .9rem; color: var(--text-primary); flex: 1; }
 .ijh-ps-stats { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem; }
@@ -10970,6 +11004,21 @@ textarea:focus-visible,
     .modal:not(.active):not([style]) .modal-content {
         transform: translateY(100%);
     }
+}
+
+/* Entrada del fondo del modal. Solo anima el color de fondo (de transparente al que tenga cada modal),
+   no la opacidad: así no se vuelve a desvanecer .modal-content, que ya entra con slideUp. Sin transform ni
+   fill-mode: al terminar vuelve al estado normal y no crea contenedor para los hijos position:fixed.
+   Arranca cada vez que el modal pasa a verse: .modal.active (también los dinámicos, que se crean con
+   `modal active`) y #wellnessModal, que se abre con style.display = 'flex' y sin .active. Si ese modal
+   cambiara de forma de abrirse, solo dejaría de animar el fondo; este CSS nunca lo oculta. */
+@keyframes modalBackdropIn {
+    from { background-color: rgba(0, 0, 0, 0); }
+}
+
+.modal.active,
+#wellnessModal[style*="flex"] {
+    animation: modalBackdropIn 0.25s ease-out;
 }
 
 /* Movimiento reducido: quien lo pide en su sistema (accesibilidad / mareo) no ve animaciones ni

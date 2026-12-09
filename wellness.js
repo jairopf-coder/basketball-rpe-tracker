@@ -1139,7 +1139,7 @@ RPETracker.prototype._wFmtDate = function(dateStr) {
 .wellness-player-table tr:last-child td{border-bottom:none}
 .wellness-table-head{display:flex;justify-content:space-between;align-items:center;gap:.75rem;margin-bottom:.85rem;flex-wrap:wrap}
 .wellness-range-chip{font-size:.8rem;font-weight:700;padding:.3rem .8rem;border-radius:20px;border:2px solid var(--primary);color:var(--primary);background:rgba(255,102,0,.10);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:.35rem;user-select:none;touch-action:manipulation;transition:background .15s,transform .1s}
-.wellness-range-chip:hover{background:rgba(255,102,0,.22);transform:scale(1.04)}
+@media (hover:hover){.wellness-range-chip:hover{background:rgba(255,102,0,.22);transform:scale(1.04)}}
 .wellness-range-next{opacity:.6;font-size:.85rem}
 .wellness-team-row td{background:var(--bg-subtle);border-bottom:2px solid var(--border)}
 .wellness-period-badge{display:inline-block;padding:.1rem .55rem;border-radius:10px;background:rgba(233,30,99,.12);color:#e91e63;font-size:.78rem;font-weight:700}
