@@ -65,9 +65,24 @@ const AppAuth = {
     },
 
     // ==========================================
+    //  PANTALLA DE CARGA (el HTML y el CSS están en index.html)
+    // ==========================================
+    /** Retira #splash con un fundido. Se llama al empezar a mostrar la pantalla destino (login, app o jugadora):
+     *  así, aunque algo falle después, la pantalla de carga nunca se queda tapando. Es seguro llamarla varias veces. */
+    _hideSplash() {
+        const el = document.getElementById('splash');
+        if (!el || el.classList.contains('splash-out')) return;
+        el.classList.add('splash-out');
+        const remove = () => el.remove();
+        el.addEventListener('transitionend', remove, { once: true });
+        setTimeout(remove, 500);   // por si transitionend no llega (pestaña en segundo plano)
+    },
+
+    // ==========================================
     //  PANTALLA DE LOGIN
     // ==========================================
     showLoginScreen(errorMsg) {
+        this._hideSplash();
         document.getElementById('app').style.display = 'none';
 
         const existing = document.getElementById('login-screen');
@@ -242,11 +257,13 @@ const AppAuth = {
 
             // Encaminar según rol
             if (role === 'staff' || role === 'fisio') {
+                this._hideSplash();
                 document.getElementById('app').style.display = '';
                 if (role === 'staff') AppAuth.requestNotificationPermission();
                 if (!window.rpeTracker) window.rpeTracker = new RPETracker();
                 if (role === 'staff' && window.WellnessReminder) WellnessReminder.start();
             } else if (role === 'player') {
+                this._hideSplash();
                 document.getElementById('app').style.display = 'none';
                 if (this._isInstalledPWA()) {
                     PlayerView.show();

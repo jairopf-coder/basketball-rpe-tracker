@@ -27,6 +27,19 @@
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/x-icon" href="favicon.ico">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <!-- Pantalla de carga (HTML y CSS puros, sin depender de styles.css ni de JS). Los colores de fondo repiten
+         --bg-app (claro y oscuro) y el naranja el del header (test/splash.test.js lo comprueba). El estado base es el FINAL
+         (icono a color, sin transform): las animaciones solo definen de dónde parten, así que con movimiento reducido
+         (bloque global de styles.css) se ve el icono quieto. Sin fill-mode. La retira auth.js (AppAuth._hideSplash). -->
+    <style id="splash-css">
+        #splash { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 10010; display: flex; align-items: center; justify-content: center; background: #f4f4f5; transition: opacity 0.25s ease; }
+        [data-theme="dark"] #splash { background: #0f0f11; }
+        #splash.splash-out { opacity: 0; pointer-events: none; }
+        #splash svg { width: 72px; height: 72px; color: #d14500; animation: splashColor 0.6s ease-out, splashPulse 1.4s ease-in-out 0.6s infinite; }
+        [data-theme="dark"] #splash svg { color: #f55a00; }
+        @keyframes splashColor { from { color: #8a8a93; } }
+        @keyframes splashPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+    </style>
     <link rel="stylesheet" href="styles.css">
 
     <!-- Dark mode aplicado inmediatamente para evitar flash blanco -->
@@ -55,6 +68,10 @@
     <script src="push-client.js"></script>
 </head>
 <body>
+    <!-- Pantalla de carga: primer hijo del body para pintarse en cuanto el parser llega aquí. La retira auth.js -->
+    <div id="splash" role="progressbar" aria-label="Cargando" aria-busy="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="10" y1="1.5" x2="14" y2="1.5" stroke-width="1.8"/><line x1="12" y1="1.5" x2="12" y2="4" stroke-width="1.8"/><line x1="18.5" y1="4.5" x2="20" y2="3" stroke-width="1.6"/><circle cx="12" cy="13" r="9.5" stroke-width="1.6"/><polyline points="6,13 8.3,13 9.5,9.5 11,16.5 12.3,11 13.3,13 18,13" stroke-width="1.6"/></svg>
+    </div>
     <div id="app" style="display:none">
         <!-- Header -->
         <header>
