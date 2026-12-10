@@ -70,11 +70,11 @@ test('index.html: solo quedan 4 scripts locales, en este orden: error-log, fireb
     assert.deepStrictEqual(localScripts(html), ['error-log.js', 'firebase-config.js', 'app-core.min.js?v=t1', 'app.min.js?v=t1']);
 });
 
-test('el SDK de Firebase va ANTES de la configuración y de los paquetes; Chart.js va ANTES del paquete del final', () => {
+test('el SDK de Firebase va ANTES de la configuración y de los paquetes; Chart.js ya NO se carga en el arranque (lo pide auth.js a staff/fisio)', () => {
     const i = s => html.indexOf(s);
     assert.ok(i('firebase-auth-compat.js') > 0 && i('firebase-auth-compat.js') < i('firebase-config.js'));
     assert.ok(i('firebase-config.js') < i('app-core.min.js'));
-    assert.ok(i('chart.umd.min.js') > 0 && i('chart.umd.min.js') < i('app.min.js'));
+    assert.ok(i('chart.umd.min.js') < 0 && i('cdnjs.cloudflare.com') < 0, 'index.html no debe cargar Chart.js');
     assert.ok(i('error-log.js') < i('firebase-app-compat.js'));
 });
 
@@ -85,14 +85,14 @@ test('todo script externo lleva defer salvo error-log.js; los scripts en línea 
     const sinDefer = ext.filter(a => !/\sdefer(?=[\s=>]|$)/.test(a));
     assert.strictEqual(sinDefer.length, 1, 'solo error-log.js puede quedar síncrono, y hay: ' + sinDefer.join(' | '));
     assert.ok(/error-log\.js/.test(sinDefer[0]));
-    assert.strictEqual(ext.length, 8, 'error-log + 3 Firebase + config + 2 paquetes + Chart.js');
+    assert.strictEqual(ext.length, 7, 'error-log + 3 Firebase + config + 2 paquetes');
     tags.filter(a => !/\ssrc=/.test(a)).forEach(a => assert.ok(!/defer/.test(a), 'un script en línea no puede llevar defer'));
 });
 
-test('los diferidos conservan su orden de ejecución: Firebase → config → paquete de la cabecera → Chart.js → paquete del final', () => {
+test('los diferidos conservan su orden de ejecución: Firebase → config → paquete de la cabecera → paquete del final', () => {
     const order = [...html.matchAll(/<script defer[^>]*\ssrc="([^"]+)"/g)].map(m => m[1].replace(/^.*\//, '').replace(/\?.*$/, ''));
     assert.deepStrictEqual(order, ['firebase-app-compat.js', 'firebase-database-compat.js', 'firebase-auth-compat.js',
-        'firebase-config.js', 'app-core.min.js', 'chart.umd.min.js', 'app.min.js']);
+        'firebase-config.js', 'app-core.min.js', 'app.min.js']);
 });
 
 test('la página sin compilar (index-src.html) no cambia: sigue sin defer', () => {

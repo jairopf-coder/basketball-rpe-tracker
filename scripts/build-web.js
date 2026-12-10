@@ -8,7 +8,7 @@
 //       app.min.js       → los scripts del FINAL de la página (chart.js … auth.js)
 //   · minifica el CSS → styles.min.css
 //   · reescribe index.html (mismas posiciones y mismo orden, menos etiquetas) y la lista de caché de sw.js
-//   · pone `defer` a todos los scripts externos (Firebase, firebase-config, los 2 paquetes y Chart.js) menos error-log.js:
+//   · pone `defer` a todos los scripts externos (Firebase, firebase-config, y los 2 paquetes) menos error-log.js:
 //     se descargan en paralelo y se ejecutan en el MISMO orden al terminar de leer la página, sin bloquear el primer pintado
 //   · deja una copia sin compilar de la página en index-src.html (salida de emergencia para depurar)
 //
