@@ -8,6 +8,8 @@
 //       app.min.js       → los scripts del FINAL de la página (chart.js … auth.js)
 //   · minifica el CSS → styles.min.css
 //   · reescribe index.html (mismas posiciones y mismo orden, menos etiquetas) y la lista de caché de sw.js
+//   · pone `defer` a todos los scripts externos (Firebase, firebase-config, los 2 paquetes y Chart.js) menos error-log.js:
+//     se descargan en paralelo y se ejecutan en el MISMO orden al terminar de leer la página, sin bloquear el primer pintado
 //   · deja una copia sin compilar de la página en index-src.html (salida de emergencia para depurar)
 //
 // POR QUÉ: la pantalla de acceso la dibuja auth.js, el ÚLTIMO script; hasta que no se descargaban los ~46 no se
@@ -40,6 +42,7 @@ const vm = require('vm');
 const KEEP_SEPARATE = ['error-log.js', 'firebase-config.js'];   // se quedan sueltos (el real de firebase-config.js lo inyecta la CI)
 const NOT_COPIED = new Set(['.git', '.github', 'node_modules', 'dist', 'scripts', 'test']);
 const BUILT_MARK = 'app.min.js';
+const SYNC_SCRIPTS = ['error-log.js'];   // los únicos que NO llevan defer: error-log.js tiene que ejecutarse el primero para no perder ningún error
 
 class BuildError extends Error {}
 const fail = msg => { throw new BuildError(msg); };
@@ -133,6 +136,17 @@ function minifyCss(esbuild, css) {
         target: ['chrome87', 'safari14', 'firefox84', 'edge87'] }).code;
 }
 
+// Añade `defer` a cada <script src=…> salvo los de SYNC_SCRIPTS. Respeta el resto de atributos y no duplica defer/async.
+// Los scripts diferidos se ejecutan en orden de documento y antes de DOMContentLoaded, así que el orden de ejecución no cambia.
+// OJO: los scripts EN LÍNEA no admiten defer y pasan a ejecutarse ANTES que los diferidos. Hoy solo definen funciones y objetos y
+// registran manejadores de DOMContentLoaded (test/build-bundle.test.js comprueba que cargan sin necesitar nada de los paquetes).
+function deferScripts(html) {
+    return html.replace(/<script\b([^>]*\ssrc=["']([^"']+)["'][^>]*)>/g, (tag, attrs, src) => {
+        if (SYNC_SCRIPTS.includes(src.split('?')[0]) || /\s(?:defer|async)(?=[\s=>]|$)/.test(attrs)) return tag;
+        return '<script defer' + attrs + '>';
+    });
+}
+
 function rewriteHtml(html, plan, version) {
     const { headGroup, bodyGroup, config } = plan;
     const first = headGroup[0], firstBody = bodyGroup[0];
@@ -147,7 +161,7 @@ function rewriteHtml(html, plan, version) {
     let n = 0;
     out = out.replace(/(<link\b[^>]*rel=["']stylesheet["'][^>]*href=["'])styles\.css(["'][^>]*>)/g, (m, a, b) => { n++; return `${a}styles.min.css?v=${version}${b}`; });
     if (n !== 1) fail('se esperaba exactamente 1 enlace a styles.css y hay ' + n);
-    return out;
+    return deferScripts(out);
 }
 
 // sw.js: quita de la lista de caché lo que ahora va dentro de los paquetes y añade los nuevos archivos
@@ -338,7 +352,7 @@ function build({ root, outDir, inPlace = false, version, log = console.log }) {
     return stats;
 }
 
-module.exports = { build, planBundles, rewriteHtml, rewriteServiceWorker, stripFileDirective, copyProject, swEntries, cssFingerprint, withoutEmptyRules, verifyEquivalence, verifyCss, checkFilesExist, loadEsbuild, BuildError };
+module.exports = { build, planBundles, rewriteHtml, deferScripts, rewriteServiceWorker, stripFileDirective, copyProject, swEntries, cssFingerprint, withoutEmptyRules, verifyEquivalence, verifyCss, checkFilesExist, loadEsbuild, BuildError };
 
 if (require.main === module) {
     const args = process.argv.slice(2);
