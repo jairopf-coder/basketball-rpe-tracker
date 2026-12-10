@@ -65,6 +65,30 @@ const AppAuth = {
     },
 
     // ==========================================
+    //  CHART.JS A DEMANDA
+    //  Solo lo dibujan staff y fisio (RPETracker). Se descarga tras conocer el rol, para que ni el login ni las
+    //  jugadoras carguen ~60 KiB que no usan. Misma versión que tenía index.html.
+    // ==========================================
+    _CHART_URL: 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js',
+    _chartPromise: null,
+    _loadChart() {
+        if (window.Chart) return Promise.resolve();
+        if (this._chartPromise) return this._chartPromise;
+        this._chartPromise = new Promise((resolve, reject) => {
+            const s = document.createElement('script');
+            s.src = this._CHART_URL;
+            s.onload = () => resolve();
+            s.onerror = () => {
+                this._chartPromise = null;   // permite reintentar
+                s.remove();
+                reject(new Error('No se pudo cargar Chart.js'));
+            };
+            document.head.appendChild(s);
+        });
+        return this._chartPromise;
+    },
+
+    // ==========================================
     //  PANTALLA DE CARGA (el HTML y el CSS están en index.html)
     // ==========================================
     /** Retira #splash con un fundido. Se llama al empezar a mostrar la pantalla destino (login, app o jugadora):
@@ -251,6 +275,12 @@ const AppAuth = {
 
             this._currentRole = role;
             sessionStorage.setItem('appRole', role);
+
+            // Staff y fisio dibujan gráficas: Chart.js debe estar antes de crear RPETracker. Se espera ANTES de quitar el login
+            // (o con la pantalla de carga aún visible) para no dejar la pantalla en blanco. Si falla, se arranca igual.
+            if (role === 'staff' || role === 'fisio') {
+                await this._loadChart().catch(e => console.warn(e.message));
+            }
 
             // Eliminar pantalla de login si existe
             document.getElementById('login-screen')?.remove();
