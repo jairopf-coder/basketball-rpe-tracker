@@ -15,6 +15,7 @@ const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const vm = require('vm');
 
 const ROOT = path.join(__dirname, '..');
 const B = require(path.join(ROOT, 'scripts', 'build-web.js'));
@@ -75,6 +76,48 @@ test('el SDK de Firebase va ANTES de la configuración y de los paquetes; Chart.
     assert.ok(i('firebase-config.js') < i('app-core.min.js'));
     assert.ok(i('chart.umd.min.js') > 0 && i('chart.umd.min.js') < i('app.min.js'));
     assert.ok(i('error-log.js') < i('firebase-app-compat.js'));
+});
+
+// ── defer: los scripts externos no bloquean el primer pintado ────────────────────────────────
+test('todo script externo lleva defer salvo error-log.js; los scripts en línea no (no lo admiten)', () => {
+    const tags = [...html.matchAll(/<script\b([^>]*)>/g)].map(m => m[1]);
+    const ext = tags.filter(a => /\ssrc=/.test(a));
+    const sinDefer = ext.filter(a => !/\sdefer(?=[\s=>]|$)/.test(a));
+    assert.strictEqual(sinDefer.length, 1, 'solo error-log.js puede quedar síncrono, y hay: ' + sinDefer.join(' | '));
+    assert.ok(/error-log\.js/.test(sinDefer[0]));
+    assert.strictEqual(ext.length, 8, 'error-log + 3 Firebase + config + 2 paquetes + Chart.js');
+    tags.filter(a => !/\ssrc=/.test(a)).forEach(a => assert.ok(!/defer/.test(a), 'un script en línea no puede llevar defer'));
+});
+
+test('los diferidos conservan su orden de ejecución: Firebase → config → paquete de la cabecera → Chart.js → paquete del final', () => {
+    const order = [...html.matchAll(/<script defer[^>]*\ssrc="([^"]+)"/g)].map(m => m[1].replace(/^.*\//, '').replace(/\?.*$/, ''));
+    assert.deepStrictEqual(order, ['firebase-app-compat.js', 'firebase-database-compat.js', 'firebase-auth-compat.js',
+        'firebase-config.js', 'app-core.min.js', 'chart.umd.min.js', 'app.min.js']);
+});
+
+test('la página sin compilar (index-src.html) no cambia: sigue sin defer', () => {
+    assert.ok(!/<script[^>]*\sdefer/.test(read(OUT, 'index-src.html')));
+});
+
+test('deferScripts: añade defer solo a los externos, respeta los demás atributos, no duplica y deja error-log.js síncrono', () => {
+    const src = '<script src="error-log.js"></script>\n<script src="a.js?v=1" crossorigin="anonymous"></script>\n<script>var x = 1;</script>\n'
+        + '<script async src="b.js"></script>\n<script defer src="c.js"></script>';
+    const out = B.deferScripts(src);
+    assert.strictEqual(out, '<script src="error-log.js"></script>\n<script defer src="a.js?v=1" crossorigin="anonymous"></script>\n<script>var x = 1;</script>\n'
+        + '<script async src="b.js"></script>\n<script defer src="c.js"></script>');
+    assert.strictEqual(B.deferScripts(out), out, 'aplicarla dos veces no cambia nada');
+});
+
+test('los scripts en línea del final cargan SIN los paquetes (con defer se ejecutan antes que ellos) y solo registran manejadores', () => {
+    const inline = [...html.slice(html.indexOf('</head>')).matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+    assert.ok(inline.length >= 3);
+    const listeners = [];
+    const doc = { addEventListener: (ev, fn) => listeners.push(ev), getElementById: () => null, querySelector: () => null, querySelectorAll: () => [],
+        documentElement: { style: { setProperty() {} } } };
+    const win = { document: doc, addEventListener: (ev) => listeners.push(ev), matchMedia: () => ({ matches: false }) };
+    const ctx = vm.createContext({ document: doc, window: win, matchMedia: win.matchMedia });   // sin NavMenu, RPETracker, AppAuth…
+    inline.forEach((code, i) => assert.doesNotThrow(() => vm.runInContext(code, ctx), 'el script en línea nº ' + (i + 1) + ' necesita algo de los paquetes al cargar'));
+    assert.ok(listeners.includes('DOMContentLoaded'));
 });
 
 test('los scripts en línea de la página siguen DESPUÉS del paquete del final (mismo orden que antes)', () => {
