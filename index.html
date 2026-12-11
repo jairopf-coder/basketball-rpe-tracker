@@ -883,6 +883,14 @@
                 new ResizeObserver(setHeaderH).observe(header);
                 setHeaderH();
             }
+            // La fila de subsecciones va fija sobre la barra inferior: el contenido necesita su altura
+            // como relleno (--sub-h). Vale 0 cuando está oculta (Inicio) y se actualiza sola al mostrarse.
+            const subBar = document.getElementById('navSubBar');
+            if (subBar && typeof ResizeObserver !== 'undefined') {
+                const setSubH = () => document.documentElement.style.setProperty('--sub-h', subBar.offsetHeight + 'px');
+                new ResizeObserver(setSubH).observe(subBar);
+                setSubH();
+            }
         }
     };
 

@@ -319,6 +319,35 @@ test('CSS: PC e iPad (≥641px) intactos — las reglas nuevas de barra y subsec
     assert.ok(ov >= 0 && enclosingAtRules(ov).some(h => /min-width:\s*641px/.test(h)));
 });
 
+test('CSS: la fila de subsecciones va FIJA sobre la barra inferior, solo en ≤640px y DESPUÉS de las reglas globales de `top`', () => {
+    const idx = clean.lastIndexOf('.nav-groups {\n        position: fixed;');
+    assert.ok(idx >= 0, 'falta la regla fija de .nav-groups');
+    assert.ok(enclosingAtRules(idx).some(h => /^@media\s*\(max-width:\s*640px\)/.test(h)), 'fuera de @media (max-width: 640px)');
+    const body = clean.slice(idx, clean.indexOf('}', idx));
+    assert.ok(/top:\s*auto/.test(body) && /bottom:\s*var\(--bn-total/.test(body), 'debe anclarse a --bn-total y anular top');
+    assert.ok(/z-index:\s*199/.test(body), 'debe quedar bajo la barra (200)');
+    // la cascada: nada que ponga `top` a .nav-groups puede ir después (empataría en especificidad y estiraría la fila)
+    const lastTop = Math.max(...[...clean.matchAll(/\.nav-groups\s*\{[^}]*\btop:\s*var\(--header-h/g)].map(m => m.index));
+    assert.ok(lastTop < idx, 'la regla con --header-h va después de la fila fija');
+    // modo oscuro: su sombra hacia arriba debe ir también después de la regla oscura antigua (que da sombra hacia abajo)
+    const dark = clean.lastIndexOf('[data-theme="dark"] .nav-sub-bar');
+    assert.ok(dark > idx && /0 -2px/.test(clean.slice(dark, clean.indexOf('}', dark))), 'sombra oscura hacia arriba');
+    // el fondo vive en .nav-sub-bar (se oculta solo en Inicio), no en .nav-groups
+    assert.ok(/background:\s*transparent/.test(body));
+});
+
+test('CSS: el contenido deja sitio a la fila de subsecciones (--sub-h) en ≤640px', () => {
+    const idx = clean.indexOf('body { padding-bottom: calc(var(--bn-total) + var(--sub-h, 0px) + 8px); }');
+    assert.ok(idx >= 0);
+    assert.ok(enclosingAtRules(idx).some(h => /^@media\s*\(max-width:\s*640px\)/.test(h)));
+});
+
+test('index.html: BottomNav.init mide #navSubBar y publica --sub-h (0 si está oculta)', () => {
+    const init = BN_CODE.slice(BN_CODE.indexOf('init() {'));
+    assert.ok(/getElementById\('navSubBar'\)/.test(init) && /setProperty\('--sub-h'/.test(init) && /subBar\.offsetHeight/.test(init));
+    assert.ok(/new ResizeObserver\(setSubH\)\.observe\(subBar\)/.test(init));
+});
+
 test('CSS: llaves equilibradas', () => {
     assert.strictEqual(clean.split('{').length, clean.split('}').length);
 });
