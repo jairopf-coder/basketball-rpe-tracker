@@ -40,7 +40,7 @@
         @keyframes splashColor { from { color: #8a8a93; } }
         @keyframes splashPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
     </style>
-    <link rel="stylesheet" href="styles.min.css?v=v143-b296">
+    <link rel="stylesheet" href="styles.min.css?v=v143-b297">
 
     <!-- Dark mode aplicado inmediatamente para evitar flash blanco -->
     <script>
@@ -62,8 +62,8 @@
     <script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
     <script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
     <script defer src="firebase-config.js"></script>
-    <script defer src="app-core.min.js?v=v143-b296"></script>
-    <meta name="staff-bundle" content="app-staff.min.js?v=v143-b296">
+    <script defer src="app-core.min.js?v=v143-b297"></script>
+    <meta name="staff-bundle" content="app-staff.min.js?v=v143-b297">
 </head>
 <body>
     <!-- Pantalla de carga: primer hijo del body para pintarse en cuanto el parser llega aquí. La retira auth.js -->
@@ -646,7 +646,7 @@
         </div>
     </div>
 
-    <script defer src="app.min.js?v=v143-b296"></script>
+    <script defer src="app.min.js?v=v143-b297"></script>
     <script>
         function toggleAdvancedFilters() {
             const panel = document.getElementById('advancedFiltersPanel');
@@ -841,6 +841,14 @@
                 };
                 new ResizeObserver(setHeaderH).observe(header);
                 setHeaderH();
+            }
+            // La fila de subsecciones va fija sobre la barra inferior: el contenido necesita su altura
+            // como relleno (--sub-h). Vale 0 cuando está oculta (Inicio) y se actualiza sola al mostrarse.
+            const subBar = document.getElementById('navSubBar');
+            if (subBar && typeof ResizeObserver !== 'undefined') {
+                const setSubH = () => document.documentElement.style.setProperty('--sub-h', subBar.offsetHeight + 'px');
+                new ResizeObserver(setSubH).observe(subBar);
+                setSubH();
             }
         }
     };

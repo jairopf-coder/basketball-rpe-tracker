@@ -6616,12 +6616,13 @@ details[open] .ewma-toggle-hint { display: none; }
         --bn-h: 56px;
         --bn-total: calc(var(--bn-h) + env(safe-area-inset-bottom, 0px));
     }
-    body { padding-bottom: calc(var(--bn-total) + 8px); }
+    body { padding-bottom: calc(var(--bn-total) + var(--sub-h, 0px) + 8px); }   /* --sub-h: altura de la fila de subsecciones (la mide BottomNav.init; 0 en Inicio) */
 
-    /* Subsecciones del grupo activo (Carga, Salud…): la misma fila del PC, bajo la cabecera.
-       La barra de grupos se oculta porque en móvil los grupos están en la barra inferior.
-       --header-h la mide BottomNav.init() (la cabecera varía con la zona segura del iPhone). */
-    .nav-groups { display: block; top: var(--header-h, 48px); padding: 0; }
+    /* Subsecciones del grupo activo (Carga, Salud…): la misma fila del PC, pero fija ENCIMA de la
+       barra inferior (al alcance del pulgar). La posición está al final del archivo, después de las
+       reglas globales de `.nav-groups { top }`, que si no la estirarían. La barra de grupos se
+       oculta porque en móvil los grupos están en la barra inferior. */
+    .nav-groups { display: block; padding: 0; }
     .nav-group-bar { display: none; }
     .nav-sub-bar {
         margin: 0.4rem 0.75rem 0.3rem;
@@ -11142,4 +11143,35 @@ header .header-ecg {
 @media (min-width: 641px) {
     .nav-group-btn .nav-ico,
     .nav-sub-btn .nav-ico { display: none; }
+}
+
+/* ===== MÓVIL: subsecciones fijas sobre la barra inferior =====
+   Va AL FINAL a propósito: `.nav-groups { top: … }` (global, más arriba) tiene la misma especificidad
+   y, si estuviera después, daría `top` + `bottom` a la vez y estiraría la fila por toda la pantalla.
+   Fondo, borde y sombra van en .nav-sub-bar (que ya se oculta solo en Inicio), así que no hace falta :has().
+   El contenido deja sitio con body { padding-bottom } y --sub-h. */
+@media (max-width: 640px) {
+    .nav-groups {
+        position: fixed;
+        top: auto;
+        left: 0;
+        right: 0;
+        bottom: var(--bn-total, 60px);
+        z-index: 199;            /* bajo la barra inferior (200) y bajo el cajón «Más» (1050+) */
+        padding: 0;
+        background: transparent;
+    }
+    .nav-sub-bar {
+        max-width: none;
+        margin: 0;
+        padding: 0.25rem 0.5rem;
+        border: none;
+        border-top: 1px solid var(--border);
+        border-radius: 0;
+        background: var(--bg-surface);
+        box-shadow: 0 -2px 8px rgba(0,0,0,0.08);
+    }
+    [data-theme="dark"] .nav-sub-bar {
+        box-shadow: 0 -2px 10px rgba(0,0,0,0.45);
+    }
 }
