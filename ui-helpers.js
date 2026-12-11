@@ -89,7 +89,7 @@ RPETracker.prototype.deleteTemplate = function(templateId) {
 
 
 // Add template button to new session modal
-document.addEventListener('DOMContentLoaded', () => {
+AppReady.dom(() => {
     const sessionForm = document.getElementById('sessionForm');
     if (sessionForm && typeof rpeTracker !== 'undefined') {
         const templateBtn = document.createElement('button');

@@ -175,3 +175,14 @@ function getCurrentSeasonWindowStart(now) {
     return year + '-01-01';
 }
 window.getCurrentSeasonWindowStart = getCurrentSeasonWindowStart;
+
+// ── AppReady ─────────────────────────────────────────────────────────────────────────────────
+// Ejecuta una función cuando la página está lista, AUNQUE el script se cargue después del evento.
+// El código de staff va en un paquete que se descarga tras el login (auth.js, _loadStaffBundle): para entonces
+// DOMContentLoaded y load ya han pasado y un addEventListener normal no se ejecutaría nunca.
+// En la página sin compilar (scripts síncronos) se comporta igual que addEventListener.
+const AppReady = {
+    dom(fn)  { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn); else fn(); },
+    load(fn) { if (document.readyState === 'complete') fn(); else window.addEventListener('load', fn); }
+};
+window.AppReady = AppReady;

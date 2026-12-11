@@ -89,6 +89,33 @@ const AppAuth = {
     },
 
     // ==========================================
+    //  PAQUETE DE STAFF A DEMANDA
+    //  En la web compilada, el código de staff/fisio (app.js … team-load.js) va en app-staff.min.js, que NO está en
+    //  index.html: el login y las jugadoras no lo descargan ni lo ejecutan. La compilación declara su URL en
+    //  <meta name="staff-bundle">. En la página sin compilar no hay meta y los scripts ya están cargados.
+    // ==========================================
+    _staffPromise: null,
+    _loadStaffBundle() {
+        if (typeof RPETracker !== 'undefined') return Promise.resolve();
+        if (this._staffPromise) return this._staffPromise;
+        const meta = document.querySelector('meta[name="staff-bundle"]');
+        const src = meta && meta.getAttribute('content');
+        if (!src) return Promise.reject(new Error('No se encontró el paquete de staff'));
+        this._staffPromise = new Promise((resolve, reject) => {
+            const s = document.createElement('script');
+            s.src = src;
+            s.onload = () => resolve();
+            s.onerror = () => {
+                this._staffPromise = null;   // permite reintentar
+                s.remove();
+                reject(new Error('No se pudo cargar el paquete de staff'));
+            };
+            document.head.appendChild(s);
+        });
+        return this._staffPromise;
+    },
+
+    // ==========================================
     //  PANTALLA DE CARGA (el HTML y el CSS están en index.html)
     // ==========================================
     /** Retira #splash con un fundido. Se llama al empezar a mostrar la pantalla destino (login, app o jugadora):
@@ -258,7 +285,9 @@ const AppAuth = {
                 this._currentUser = null;
                 this._currentRole = null;
                 sessionStorage.removeItem('appRole');
-                this.showLoginScreen();
+                const notice = this._notice;   // aviso pendiente (p. ej. fallo al cargar el paquete de staff)
+                this._notice = null;
+                this.showLoginScreen(notice);
                 return;
             }
 
@@ -279,7 +308,19 @@ const AppAuth = {
             // Staff y fisio dibujan gráficas: Chart.js debe estar antes de crear RPETracker. Se espera ANTES de quitar el login
             // (o con la pantalla de carga aún visible) para no dejar la pantalla en blanco. Si falla, se arranca igual.
             if (role === 'staff' || role === 'fisio') {
+                const staffReady = this._loadStaffBundle();   // en paralelo con Chart.js
+                staffReady.catch(() => {});
                 await this._loadChart().catch(e => console.warn(e.message));
+                try {
+                    await staffReady;
+                } catch (e) {
+                    // Sin el paquete no se puede crear RPETracker: se vuelve al login con aviso (al entrar de nuevo se reintenta)
+                    const msg = 'No se pudo cargar la aplicación. Comprueba la conexión y vuelve a entrar.';
+                    this._notice = msg;
+                    await window.firebaseAuth.signOut().catch(() => {});
+                    this.showLoginScreen(msg);
+                    return;
+                }
             }
 
             // Eliminar pantalla de login si existe
@@ -290,6 +331,7 @@ const AppAuth = {
                 this._hideSplash();
                 document.getElementById('app').style.display = '';
                 if (role === 'staff') AppAuth.requestNotificationPermission();
+                if (!this._navInit && typeof BottomNav !== 'undefined') { this._navInit = true; BottomNav.init(); }
                 if (!window.rpeTracker) window.rpeTracker = new RPETracker();
                 if (role === 'staff' && window.WellnessReminder) WellnessReminder.start();
             } else if (role === 'player') {

@@ -59,7 +59,7 @@ const localScripts = h => [...h.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map(m 
 console.log('\nResultado de la compilación');
 
 test('se generan los paquetes, el CSS minificado y la copia sin compilar', () => {
-    ['app-core.min.js', 'app.min.js', 'styles.min.css', 'index-src.html'].forEach(f => assert.ok(fs.existsSync(path.join(OUT, f)), f));
+    ['app-core.min.js', 'app.min.js', 'app-staff.min.js', 'styles.min.css', 'index-src.html'].forEach(f => assert.ok(fs.existsSync(path.join(OUT, f)), f));
 });
 
 test('index-src.html es EXACTAMENTE la página original (salida de emergencia sin compilar)', () => {
@@ -135,14 +135,33 @@ test('el CSS apunta a la versión minificada con su versión, y no queda ninguna
 });
 
 test('ningún paquete empieza por \'use strict\' (forzaría el modo estricto a todo lo demás)', () => {
-    ['app-core.min.js', 'app.min.js'].forEach(f => assert.ok(!/^\s*['"]use strict['"]/.test(read(OUT, f)), f));
+    ['app-core.min.js', 'app.min.js', 'app-staff.min.js'].forEach(f => assert.ok(!/^\s*['"]use strict['"]/.test(read(OUT, f)), f));
 });
 
 test('los scripts conservan su ORDEN dentro de cada paquete (store → security → firebase-sync → push-client; …; auth al final)', () => {
-    const core = read(OUT, 'app-core.min.js'), app = read(OUT, 'app.min.js');
+    const core = read(OUT, 'app-core.min.js'), app = read(OUT, 'app.min.js'), staff = read(OUT, 'app-staff.min.js');
     assert.ok(core.indexOf('ACCache') < core.indexOf('FirebaseSync') , 'security.js antes que firebase-sync.js');
-    assert.ok(app.indexOf('NavMenu') < app.indexOf('AppAuth'), 'app.js antes que auth.js');
-    assert.ok(app.lastIndexOf('AppAuth') > app.lastIndexOf('RPETracker.prototype'), 'auth.js es lo último del paquete');
+    assert.ok(app.indexOf('PlayerI18n') < app.indexOf('PlayerView') && app.indexOf('PlayerView') < app.indexOf('const AppAuth'), 'player-i18n → player-view → auth');
+    assert.ok(staff.indexOf('class RPETracker') < staff.indexOf('NavMenu') + 1 || staff.indexOf('NavMenu') > 0, 'app.js va en el paquete de staff');
+});
+
+// ── arranque (login + jugadora) separado de staff ────────────────────────────────────────────
+test('el paquete de ARRANQUE solo lleva player-i18n, player-view y auth; el de STAFF lleva RPETracker y no lleva auth ni la vista de jugadora', () => {
+    const app = read(OUT, 'app.min.js'), staff = read(OUT, 'app-staff.min.js');
+    assert.ok(/const AppAuth=/.test(app) && /PlayerView/.test(app) && /PlayerI18n/.test(app));
+    assert.ok(!/class RPETracker/.test(app) && !/const NavMenu=/.test(app), 'el arranque no debe llevar código de staff');
+    assert.ok(/class RPETracker/.test(staff) && /const NavMenu=/.test(staff));
+    assert.ok(!/const AppAuth=/.test(staff) && !/const PlayerView=/.test(staff), 'staff no repite el arranque');
+});
+
+test('index.html declara el paquete de staff en una meta (con versión) y NO lo carga con <script>', () => {
+    assert.ok(/<meta name="staff-bundle" content="app-staff\.min\.js\?v=t1">/.test(html));
+    assert.ok(!localScripts(html).some(s => /app-staff/.test(s)), 'no debe ser un <script> de la página');
+    assert.ok(!/staff-bundle/.test(srcHtml), 'la página de origen no lleva la meta (en ella los scripts ya están cargados)');
+});
+
+test('menos peso: el arranque (login + jugadora) pesa menos de la quinta parte del JS total', () => {
+    assert.ok(stats.bootJs < stats.jsAfter * 0.2, `${stats.bootJs} de ${stats.jsAfter}`);
 });
 
 test('menos peso: el JS comprimido baja más de un 30 % y el CSS más de un 30 %', () => {
@@ -160,7 +179,7 @@ console.log('\nService worker');
 
 test('la lista de caché ya no incluye los scripts agrupados ni styles.css, y sí los archivos nuevos (con la versión)', () => {
     const e = B.swEntries(sw);
-    ['app-core.min.js?v=t1', 'app.min.js?v=t1', 'styles.min.css?v=t1', 'error-log.js', 'firebase-config.js', 'index.html', 'manifest.json'].forEach(x => assert.ok(e.includes(x), 'falta ' + x));
+    ['app-core.min.js?v=t1', 'app.min.js?v=t1', 'app-staff.min.js?v=t1', 'styles.min.css?v=t1', 'error-log.js', 'firebase-config.js', 'index.html', 'manifest.json'].forEach(x => assert.ok(e.includes(x), 'falta ' + x));
     ['security.js', 'app.js', 'styles.css', 'auth.js', 'wellness.js'].forEach(x => assert.ok(!e.includes(x), 'sobra ' + x));
 });
 
@@ -176,7 +195,7 @@ test('lo que NO es la lista de caché del service worker queda idéntico', () =>
 test('rewriteServiceWorker: inserta los nuevos UNA vez en el sitio del primero que quita, conserva el resto y avisa si cambia el formato', () => {
     const mini = "const CACHE_VERSION = 'v1';\nconst urlsToCache = [\n  'index.html',\n  'a.js',\n  'x.png',\n  'b.js',\n  'styles.css',\n];\nself.x = 1;";
     const out = B.rewriteServiceWorker(mini, ['a.js', 'b.js'], 'z9');
-    assert.deepStrictEqual(B.swEntries(out), ['index.html', 'app-core.min.js?v=z9', 'app.min.js?v=z9', 'styles.min.css?v=z9', 'x.png']);
+    assert.deepStrictEqual(B.swEntries(out), ['index.html', 'app-core.min.js?v=z9', 'app.min.js?v=z9', 'app-staff.min.js?v=z9', 'styles.min.css?v=z9', 'x.png']);
     assert.ok(out.endsWith('self.x = 1;') && out.startsWith("const CACHE_VERSION = 'v1';"));
     throwsBuild(() => B.rewriteServiceWorker('const otra = [];', [], 'z'), /urlsToCache/);
 });
@@ -241,7 +260,7 @@ function brokenCopy(name, mutate) {
 
 test('si en el paquete falta un método de RPETracker.prototype, la verificación falla', () => {
     const dir = brokenCopy('v1', d => {
-        const f = path.join(d, 'app.min.js'); const s = read(f);
+        const f = path.join(d, 'app-staff.min.js'); const s = read(f);
         assert.ok(s.includes('RPETracker.prototype.renderDashboard='));
         fs.writeFileSync(f, s.replace('RPETracker.prototype.renderDashboard=', 'RPETracker.prototype.renderDashboardX='));
     });
@@ -250,7 +269,7 @@ test('si en el paquete falta un método de RPETracker.prototype, la verificació
 
 test('si un nombre global cambia de tipo (p. ej. una constante que pasa a no existir), falla', () => {
     const dir = brokenCopy('v2', d => {
-        const f = path.join(d, 'app.min.js'); const s = read(f);
+        const f = path.join(d, 'app-staff.min.js'); const s = read(f);
         assert.ok(/const NavMenu=/.test(s));
         fs.writeFileSync(f, s.replace('const NavMenu=', 'const NavMenuX='));
     });
@@ -260,6 +279,31 @@ test('si un nombre global cambia de tipo (p. ej. una constante que pasa a no exi
 test('si el paquete lanza un error al cargar y el original no, falla', () => {
     const dir = brokenCopy('v3', d => fs.appendFileSync(path.join(d, 'app.min.js'), '\nnull.noExiste;\n'));
     throwsBuild(() => B.verifyEquivalence(dir), /falla al cargar distinto/);
+});
+
+test('si el paquete de staff registra un manejador de DOMContentLoaded o load (no se ejecutaría nunca), falla', () => {
+    ['document.addEventListener("DOMContentLoaded",()=>{});', 'window.addEventListener("load",()=>{});'].forEach((code, i) => {
+        const dir = brokenCopy('late' + i, d => fs.appendFileSync(path.join(d, 'app-staff.min.js'), '\n' + code + '\n'));
+        throwsBuild(() => B.verifyEquivalence(dir), /nunca se ejecutar/);
+    });
+});
+
+test('si el paquete de arranque necesita algo de staff al cargar, falla (login y jugadoras se romperían)', () => {
+    const dir = tmpProject('arranque', d => fs.appendFileSync(path.join(d, 'player-view.js'), '\nconst _usaStaff = NavMenu.groups;\n'));
+    throwsBuild(() => B.build({ root: dir, outDir: path.join(TMP, 'o7'), log() {} }), /falla al cargar distinto|SOLO/);
+});
+
+test('si el final de la página ya no termina en player-i18n, player-view, auth, falla', () => {
+    const dir = tmpProject('cola', d => {
+        const h = read(d, 'index.html');
+        fs.writeFileSync(path.join(d, 'index.html'), h.replace('<script src="team-load.js"></script>\n', '').replace('<script src="auth.js"></script>', '<script src="auth.js"></script>\n    <script src="team-load.js"></script>'));
+    });
+    throwsBuild(() => B.build({ root: dir, outDir: path.join(TMP, 'o8'), log() {} }), /debe terminar en/);
+});
+
+test('si falta la meta del paquete de staff en la página compilada, falla', () => {
+    const dir = brokenCopy('nometa', d => fs.writeFileSync(path.join(d, 'index.html'), read(d, 'index.html').replace(/<meta name="staff-bundle"[^>]*>\n?/, '')));
+    throwsBuild(() => B.verifyEquivalence(dir), /staff-bundle/);
 });
 
 test('si el CSS compilado pierde una clase que tiene reglas, falla; las clases que solo tienen reglas VACÍAS no cuentan', () => {

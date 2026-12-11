@@ -3,9 +3,11 @@
 // BasketballRPE-Web — scripts/build-web.js
 //
 // Compila la web para PUBLICAR (lo ejecuta la CI en el despliegue; el código del repositorio NO cambia):
-//   · agrupa los ~45 scripts locales en 2 archivos y los minifica:
+//   · agrupa los ~45 scripts locales en 3 archivos y los minifica:
 //       app-core.min.js  → los scripts de la CABECERA (store, security, firebase-sync, push-client)
-//       app.min.js       → los scripts del FINAL de la página (chart.js … auth.js)
+//       app.min.js       → ARRANQUE: lo único que necesitan el login y las jugadoras (player-i18n, player-view, auth)
+//       app-staff.min.js → STAFF/FISIO (chart.js … team-load.js): NO está en index.html; auth.js lo descarga tras el login
+//                          (la dirección va en <meta name="staff-bundle">)
 //   · minifica el CSS → styles.min.css
 //   · reescribe index.html (mismas posiciones y mismo orden, menos etiquetas) y la lista de caché de sw.js
 //   · pone `defer` a todos los scripts externos (Firebase, firebase-config, y los 2 paquetes) menos error-log.js:
@@ -42,6 +44,8 @@ const vm = require('vm');
 const KEEP_SEPARATE = ['error-log.js', 'firebase-config.js'];   // se quedan sueltos (el real de firebase-config.js lo inyecta la CI)
 const NOT_COPIED = new Set(['.git', '.github', 'node_modules', 'dist', 'scripts', 'test']);
 const BUILT_MARK = 'app.min.js';
+const BOOT_BODY = ['player-i18n.js', 'player-view.js', 'auth.js'];   // lo único del final que necesitan el login y las jugadoras (el resto es de staff/fisio)
+const STAFF_BUNDLE = 'app-staff.min.js';
 const SYNC_SCRIPTS = ['error-log.js'];   // los únicos que NO llevan defer: error-log.js tiene que ejecutarse el primero para no perder ningún error
 
 class BuildError extends Error {}
@@ -108,7 +112,14 @@ function planBundles(html, root) {
             }
         }
     }
-    return { tags, headGroup, bodyGroup, config };
+
+    // El grupo del final se parte en ARRANQUE (login + jugadora) y STAFF (el resto, que se descarga tras el login).
+    // El de arranque tiene que ser la COLA del grupo y en este orden: así auth.js sigue siendo lo último y nada se reordena entre ellos.
+    const bootGroup = bodyGroup.slice(-BOOT_BODY.length);
+    if (bootGroup.map(t => t.src).join() !== BOOT_BODY.join()) fail('el final de la página debe terminar en ' + BOOT_BODY.join(', ') + ' (en ese orden) y termina en ' + bootGroup.map(t => t.src).join(', '));
+    const staffGroup = bodyGroup.slice(0, -BOOT_BODY.length);
+    if (!staffGroup.length) fail('no quedan scripts de staff que separar');
+    return { tags, headGroup, bodyGroup, bootGroup, staffGroup, config };
 }
 
 // ── 2. Compilación ───────────────────────────────────────────────────────────────────────────
@@ -148,7 +159,7 @@ function deferScripts(html) {
 }
 
 function rewriteHtml(html, plan, version) {
-    const { headGroup, bodyGroup, config } = plan;
+    const { headGroup, bodyGroup, config } = plan;   // bodyGroup = arranque + staff: en el HTML solo queda el paquete de arranque
     const first = headGroup[0], firstBody = bodyGroup[0];
     const removed = [...headGroup.slice(1), config, ...bodyGroup.slice(1)];
     const edits = [
@@ -158,6 +169,9 @@ function rewriteHtml(html, plan, version) {
     ].sort((a, b) => b.at - a.at);
     let out = html;
     edits.forEach(e => { out = out.slice(0, e.at) + e.text + out.slice(e.end); });
+    // Dirección del paquete de staff: auth.js la lee de aquí y lo descarga tras el login (staff/fisio)
+    if (!out.includes('</head>')) fail('index.html no tiene </head>');
+    out = out.replace('</head>', `    <meta name="staff-bundle" content="${STAFF_BUNDLE}?v=${version}">\n</head>`);
     let n = 0;
     out = out.replace(/(<link\b[^>]*rel=["']stylesheet["'][^>]*href=["'])styles\.css(["'][^>]*>)/g, (m, a, b) => { n++; return `${a}styles.min.css?v=${version}${b}`; });
     if (n !== 1) fail('se esperaba exactamente 1 enlace a styles.css y hay ' + n);
@@ -171,7 +185,7 @@ function rewriteServiceWorker(sw, bundledNames, version) {
     const lines = m[1].split('\n');
     const entry = l => { const e = /^\s*'([^']+)'/.exec(l); return e ? e[1] : null; };
     const drop = new Set([...bundledNames, 'styles.css']);
-    const added = ["  'app-core.min.js?v=" + version + "',", "  'app.min.js?v=" + version + "',", "  'styles.min.css?v=" + version + "',"];
+    const added = ["  'app-core.min.js?v=" + version + "',", "  'app.min.js?v=" + version + "',", "  '" + STAFF_BUNDLE + "?v=" + version + "',", "  'styles.min.css?v=" + version + "',"];
     const out = [];
     let inserted = false;
     lines.forEach(l => {
@@ -205,7 +219,7 @@ function permissive() {
     return p;
 }
 
-function loadSurface(dir, htmlName) {
+function loadSurface(dir, htmlName, { skipStaff = false } = {}) {
     const html = fs.readFileSync(path.join(dir, htmlName), 'utf8');
     const store = {}, errors = [];
     const win = {
@@ -215,8 +229,13 @@ function loadSurface(dir, htmlName) {
         Chart: Object.assign(function () { return { destroy() {}, update() {} }; }, { register() {}, defaults: { font: {}, plugins: {} } }),
     };
     win.window = win;
+    // Espía: los scripts de staff se cargan DESPUÉS de DOMContentLoaded y load; si registraran un manejador de esos eventos, no se ejecutaría nunca
+    const lateListeners = { on: false, list: [] };
+    const spy = ev => { if (lateListeners.on && (ev === 'DOMContentLoaded' || ev === 'load')) lateListeners.list.push(ev); };
+    win.addEventListener = spy;
+    const doc = new Proxy(permissive(), { get: (t, k) => (k === 'addEventListener' ? spy : k === 'readyState' ? (lateListeners.on ? 'complete' : 'loading') : t[k]), apply: () => doc });
     const ctx = vm.createContext({
-        window: win, document: permissive(), navigator: { userAgent: 'build', serviceWorker: undefined, onLine: true }, location: { href: 'https://x/', search: '', hash: '', pathname: '/' },
+        window: win, document: doc, navigator: { userAgent: 'build', serviceWorker: undefined, onLine: true }, location: { href: 'https://x/', search: '', hash: '', pathname: '/' },
         localStorage: win.localStorage, firebase: win.firebase, Chart: win.Chart, console: { log() {}, warn() {}, error() {}, info() {} },
         setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {}, requestAnimationFrame() {},
         Date, Math, JSON, Promise, Set, Map, WeakMap, Object, Array, Number, String, RegExp, Error, parseInt, parseFloat, isNaN, Intl, URL,
@@ -233,7 +252,17 @@ function loadSurface(dir, htmlName) {
             } else new vm.Script(t.body, { filename: 'inline' }).runInContext(ctx);
         } catch (e) { errors.push((t.src || 'en línea') + ': ' + String(e.message).split('\n')[0]); }
     });
-    return { ctx, win, errors, names };
+    const staffMeta = /<meta name="staff-bundle" content="([^"]+)">/.exec(html);
+    if (staffMeta && !skipStaff) {
+        lateListeners.on = true;
+        try {
+            const code = fs.readFileSync(path.join(dir, staffMeta[1].split('?')[0]), 'utf8');
+            code.split('\n').forEach(l => topLevelNames(l).forEach(n => names.add(n)));
+            new vm.Script(code, { filename: staffMeta[1] }).runInContext(ctx);
+        } catch (e) { errors.push(staffMeta[1] + ': ' + String(e.message).split('\n')[0]); }
+        lateListeners.on = false;
+    }
+    return { ctx, win, errors, names, lateListeners: lateListeners.list, hasStaffMeta: !!staffMeta };
 }
 
 // Las reglas VACÍAS (`.clase { }`, marcadores sin declaraciones) no tienen efecto y el minificador las elimina con razón:
@@ -262,6 +291,10 @@ function verifyEquivalence(dir) {
     if (B.errors.length > A.errors.length || B.errors.join('|') !== A.errors.join('|')) {
         fail('la versión compilada falla al cargar distinto que la original. Original: [' + A.errors.join('; ') + '] · Compilada: [' + B.errors.join('; ') + ']');
     }
+    if (!B.hasStaffMeta) fail('index.html compilado sin <meta name="staff-bundle">: auth.js no sabría qué descargar tras el login');
+    if (B.lateListeners.length) fail('el paquete de staff registra manejadores de ' + [...new Set(B.lateListeners)].join(' y ') + ' que nunca se ejecutarían (se carga después). Usa AppReady.dom / AppReady.load');
+    const boot = loadSurface(dir, 'index.html', { skipStaff: true });
+    if (boot.errors.length) fail('el paquete de arranque (login + jugadora) no carga SOLO, sin el de staff: ' + boot.errors.join('; '));
     const run = (x, c) => new vm.Script(c).runInContext(x.ctx);
     if (!A.names.size) fail('no se detectaron nombres globales que comparar');
     const typeDiff = [...A.names].filter(n => run(A, `typeof ${n}`) !== run(B, `typeof ${n}`));
@@ -318,13 +351,15 @@ function build({ root, outDir, inPlace = false, version, log = console.log }) {
 
     const plan = planBundles(html, dir);
     const core = bundle(esbuild, dir, plan.headGroup, 'app-core.min.js');
-    const app = bundle(esbuild, dir, plan.bodyGroup, 'app.min.js');
+    const app = bundle(esbuild, dir, plan.bootGroup, 'app.min.js');
+    const staff = bundle(esbuild, dir, plan.staffGroup, STAFF_BUNDLE);
     const cssSrc = fs.readFileSync(path.join(dir, 'styles.css'), 'utf8');
     const css = minifyCss(esbuild, cssSrc);
 
     fs.writeFileSync(path.join(dir, 'index-src.html'), html);                  // copia SIN compilar (salida de emergencia)
     fs.writeFileSync(path.join(dir, 'app-core.min.js'), core);
     fs.writeFileSync(path.join(dir, 'app.min.js'), app);
+    fs.writeFileSync(path.join(dir, STAFF_BUNDLE), staff);
     fs.writeFileSync(path.join(dir, 'styles.min.css'), css);
     fs.writeFileSync(htmlPath, rewriteHtml(html, plan, v));
     const bundled = [...plan.headGroup, ...plan.bodyGroup].map(t => t.src);
@@ -335,24 +370,26 @@ function build({ root, outDir, inPlace = false, version, log = console.log }) {
     const eq = verifyEquivalence(dir);
     const cs = verifyCss(dir);
     const srcJs = bundled.reduce((s, f) => s + gz(fs.readFileSync(path.join(dir, f))), 0);
-    const newJs = gz(Buffer.from(core)) + gz(Buffer.from(app));
+    const newJs = gz(Buffer.from(core)) + gz(Buffer.from(app)) + gz(Buffer.from(staff));
+    const bootJs = gz(Buffer.from(core)) + gz(Buffer.from(app));
     if (newJs >= srcJs) fail('el JS compilado no es más pequeño que el original (' + kb(newJs) + ' ≥ ' + kb(srcJs) + ')');
     const srcCss = gz(Buffer.from(cssSrc)), newCss = gz(Buffer.from(css));
     if (newCss >= srcCss) fail('el CSS compilado no es más pequeño que el original');
 
     const stats = {
         version: v, files: bundled.length, dir,
-        jsBefore: srcJs, jsAfter: newJs, cssBefore: srcCss, cssAfter: newCss,
+        jsBefore: srcJs, jsAfter: newJs, bootJs, staffJs: gz(Buffer.from(staff)), cssBefore: srcCss, cssAfter: newCss,
         names: eq.names, methods: eq.methods, classes: cs.classes,
     };
     log(`Compilación correcta (versión ${v}) en ${dir}`);
-    log(`  JS : ${bundled.length} archivos → 2 paquetes · ${kb(srcJs)} → ${kb(newJs)} comprimido (${Math.round((1 - newJs / srcJs) * 100)} % menos)`);
+    log(`  JS : ${bundled.length} archivos → 3 paquetes · ${kb(srcJs)} → ${kb(newJs)} comprimido (${Math.round((1 - newJs / srcJs) * 100)} % menos)`);
     log(`  CSS: ${kb(srcCss)} → ${kb(newCss)} comprimido (${Math.round((1 - newCss / srcCss) * 100)} % menos)`);
+    log(`  Arranque (login + jugadora): ${kb(bootJs)} comprimido · Staff (tras el login): ${kb(stats.staffJs)}`);
     log(`  Verificado: ${eq.names} nombres globales y ${eq.methods} métodos iguales · ${cs.classes} clases y ${cs.vars} variables CSS iguales`);
     return stats;
 }
 
-module.exports = { build, planBundles, rewriteHtml, deferScripts, rewriteServiceWorker, stripFileDirective, copyProject, swEntries, cssFingerprint, withoutEmptyRules, verifyEquivalence, verifyCss, checkFilesExist, loadEsbuild, BuildError };
+module.exports = { build, STAFF_BUNDLE, BOOT_BODY, loadSurface, planBundles, rewriteHtml, deferScripts, rewriteServiceWorker, stripFileDirective, copyProject, swEntries, cssFingerprint, withoutEmptyRules, verifyEquivalence, verifyCss, checkFilesExist, loadEsbuild, BuildError };
 
 if (require.main === module) {
     const args = process.argv.slice(2);
