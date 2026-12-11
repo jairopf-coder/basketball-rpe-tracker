@@ -260,7 +260,7 @@
     }
 
     // ── Exponer en rpeTracker ────────────────────────────────────────────────
-    document.addEventListener('DOMContentLoaded', () => {
+    AppReady.dom(() => {
         if (window.rpeTracker) {
             window.rpeTracker.renderTeamLoad = renderTeamLoad;
         } else {

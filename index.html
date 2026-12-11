@@ -40,7 +40,7 @@
         @keyframes splashColor { from { color: #8a8a93; } }
         @keyframes splashPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
     </style>
-    <link rel="stylesheet" href="styles.min.css?v=v143-b295">
+    <link rel="stylesheet" href="styles.min.css?v=v143-b296">
 
     <!-- Dark mode aplicado inmediatamente para evitar flash blanco -->
     <script>
@@ -62,7 +62,8 @@
     <script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
     <script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
     <script defer src="firebase-config.js"></script>
-    <script defer src="app-core.min.js?v=v143-b295"></script>
+    <script defer src="app-core.min.js?v=v143-b296"></script>
+    <meta name="staff-bundle" content="app-staff.min.js?v=v143-b296">
 </head>
 <body>
     <!-- Pantalla de carga: primer hijo del body para pintarse en cuanto el parser llega aquí. La retira auth.js -->
@@ -645,7 +646,7 @@
         </div>
     </div>
 
-    <script defer src="app.min.js?v=v143-b295"></script>
+    <script defer src="app.min.js?v=v143-b296"></script>
     <script>
         function toggleAdvancedFilters() {
             const panel = document.getElementById('advancedFiltersPanel');
@@ -844,7 +845,7 @@
         }
     };
 
-    document.addEventListener('DOMContentLoaded', () => BottomNav.init());
+    // BottomNav.init() lo llama auth.js al arrancar staff/fisio: necesita NavMenu (app.js), que en la web compilada llega con el paquete de staff
     </script>
 
     <!-- Reubicación responsive de los botones de acción (Pre-sesión, Wellness, Nueva Sesión, Opciones):

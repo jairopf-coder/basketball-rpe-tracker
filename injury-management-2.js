@@ -718,7 +718,7 @@ RPETracker.prototype.updateMissedSessions = function() {
 };
 
 // Initialize on load
-document.addEventListener('DOMContentLoaded', () => {
+AppReady.dom(() => {
     if (typeof rpeTracker !== 'undefined' && rpeTracker.initializeInjuryManagement) {
         rpeTracker.initializeInjuryManagement();
     }

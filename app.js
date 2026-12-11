@@ -1424,7 +1424,7 @@ const WellnessReminder = {
 };
 
 // Start wellness reminder when staff is logged in
-window.addEventListener('load', () => {
+AppReady.load(() => {
     setTimeout(() => {
         if (AppAuth.isStaff()) WellnessReminder.start();
     }, 2000);
