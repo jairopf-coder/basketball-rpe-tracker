@@ -631,9 +631,11 @@ test('CSS: la píldora va fija, centrada SIN transform, justo sobre la barra, ba
     assert.ok(px(b, 'min-height') >= 44);
 });
 
-test('CSS: nombres largos ("Próximos objetivos") se recortan con puntos suspensivos, no desbordan', () => {
+test('CSS: el texto de la píldora no recorta con overflow (bug de WebKit: no se pintaba tras esconder/mostrar), lleva color explícito y no desborda', () => {
     const l = rule('.bn-pill-label').body;
-    assert.ok(/max-width:\s*60vw/.test(l) && /overflow:\s*hidden/.test(l) && /text-overflow:\s*ellipsis/.test(l) && /white-space:\s*nowrap/.test(l));
+    assert.ok(!/overflow|text-overflow/.test(l), 'sin overflow en el texto');
+    assert.ok(/color:\s*inherit/.test(l) && /-webkit-text-fill-color:\s*currentColor/.test(l) && /white-space:\s*nowrap/.test(l));
+    assert.ok(/max-width:\s*calc\(100vw - 24px\)/.test(rule('.bn-pill:not([hidden])').body), 'el ancho lo limita la píldora');
 });
 
 test('CSS: la lista queda sobre la píldora, cabe en pantallas bajas (scroll interno) y sus apartados miden ≥44px', () => {

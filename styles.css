@@ -6777,11 +6777,12 @@ details[open] .ewma-toggle-hint { display: none; }
     }
     .bn-pill[aria-expanded="true"] { border-color: var(--primary); }
     .bn-pill-icon { font-size: 1.15rem; line-height: 1; }
+    /* Sin overflow:hidden ni ellipsis en el texto y con el color fijado en el propio texto: en iPhone (WebKit) el texto
+       de este elemento dejaba de pintarse tras esconder y volver a mostrar la píldora (solo se veía el emoji).
+       El ancho lo limita la propia píldora (max-width: 100vw - 24px). */
     .bn-pill-label {
-        min-width: 0;
-        max-width: 60vw;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        color: inherit;
+        -webkit-text-fill-color: currentColor;
         white-space: nowrap;
     }
     .bn-pill-chevron { font-size: 0.8rem; color: var(--text-muted); transition: transform 0.18s ease; }
