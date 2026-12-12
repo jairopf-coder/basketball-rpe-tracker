@@ -6616,19 +6616,14 @@ details[open] .ewma-toggle-hint { display: none; }
         --bn-h: 56px;
         --bn-total: calc(var(--bn-h) + env(safe-area-inset-bottom, 0px));
     }
-    body { padding-bottom: calc(var(--bn-total) + var(--sub-h, 0px) + 8px); }   /* --sub-h: altura de la fila de subsecciones (la mide BottomNav.init; 0 en Inicio) */
+    body { padding-bottom: calc(var(--bn-total) + 8px); }
+    /* Con la píldora visible (Carga, Salud…) el contenido deja sitio debajo de ella: 44px de píldora + 10px de separación.
+       BottomNav activa la clase mientras la píldora se muestra y la quita en Inicio. */
+    body.has-pill { padding-bottom: calc(var(--bn-total) + 62px); }
 
-    /* Subsecciones del grupo activo (Carga, Salud…): la misma fila del PC, pero fija ENCIMA de la
-       barra inferior (al alcance del pulgar). La posición está al final del archivo, después de las
-       reglas globales de `.nav-groups { top }`, que si no la estirarían. La barra de grupos se
-       oculta porque en móvil los grupos están en la barra inferior. */
-    .nav-groups { display: block; padding: 0; }
-    .nav-group-bar { display: none; }
-    .nav-sub-bar {
-        margin: 0.4rem 0.75rem 0.3rem;
-        -webkit-overflow-scrolling: touch;
-        overscroll-behavior-x: contain;
-    }
+    /* En móvil los grupos van en la barra inferior y las subsecciones en la píldora (.bn-pill, al final del archivo).
+       display:none oculta también #navSubBar, aunque NavMenu.renderSubBar le ponga display:flex en línea. */
+    .nav-groups { display: none; }
 
     .bottom-nav {
         display: flex;
@@ -6728,6 +6723,104 @@ details[open] .ewma-toggle-hint { display: none; }
     [data-theme="dark"] .bottom-nav {
         box-shadow: 0 -2px 16px rgba(0,0,0,0.40);
     }
+}
+
+/* ===== MÓVIL: píldora de subsecciones sobre la barra inferior (fase 1: sin animación) =====
+   La construye BottomNav (index.html) desde NavMenu.groups: la píldora muestra el apartado activo del grupo
+   y, al tocarla, abre una lista vertical con todos los apartados. En PC e iPad (≥641px) no existen.
+   Centrada con left/right:0 + margin auto + width:max-content (y no con left:50% + translateX) para dejar
+   `transform` libre: las fases 2 y 3 lo usan para animar y para esconderla al bajar. */
+.bn-pill,
+.bn-panel { display: none; }
+
+@media (max-width: 640px) {
+    .bn-pill:not([hidden]) {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: calc(var(--bn-total, 60px) + 10px);
+        z-index: 199;            /* bajo la barra inferior (200), el cajón «Más» (1050+) y los modales (1000) */
+        box-sizing: border-box;
+        width: max-content;
+        max-width: calc(100vw - 24px);
+        min-height: 44px;
+        margin: 0 auto;
+        padding: 0 0.95rem;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: var(--bg-surface);
+        color: var(--text-primary);
+        font: inherit;
+        font-size: 0.92rem;
+        font-weight: 600;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.18);
+        cursor: pointer;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .bn-pill[aria-expanded="true"] { border-color: var(--primary); }
+    .bn-pill-icon { font-size: 1.15rem; line-height: 1; }
+    .bn-pill-label {
+        min-width: 0;
+        max-width: 60vw;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .bn-pill-chevron { font-size: 0.8rem; color: var(--text-muted); }
+    .bn-pill[aria-expanded="true"] .bn-pill-chevron { transform: rotate(180deg); }
+
+    .bn-panel:not([hidden]) {
+        display: flex;
+        flex-direction: column;
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: calc(var(--bn-total, 60px) + 10px + 44px + 8px);   /* sobre la píldora */
+        z-index: 199;
+        box-sizing: border-box;
+        width: max-content;
+        min-width: 220px;
+        max-width: calc(100vw - 24px);
+        max-height: calc(100vh - var(--bn-total, 60px) - 150px);
+        max-height: calc(100dvh - var(--bn-total, 60px) - 150px);
+        margin: 0 auto;
+        padding: 0.35rem;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        background: var(--bg-surface);
+        box-shadow: 0 4px 18px rgba(0,0,0,0.22);
+    }
+    .bn-panel-item {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        flex: 0 0 auto;
+        min-height: 44px;
+        padding: 0 0.8rem;
+        border: none;
+        border-radius: 12px;
+        background: transparent;
+        color: var(--text-primary);
+        font: inherit;
+        font-size: 0.95rem;
+        text-align: left;
+        cursor: pointer;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .bn-panel-item:active { background: var(--border); }
+    .bn-panel-item.active { color: var(--primary); font-weight: 700; }
+    .bn-panel-icon { width: 1.6rem; font-size: 1.3rem; line-height: 1; text-align: center; }
+    .bn-panel-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    [data-theme="dark"] .bn-pill { box-shadow: 0 2px 14px rgba(0,0,0,0.55); }
+    [data-theme="dark"] .bn-panel { box-shadow: 0 4px 22px rgba(0,0,0,0.60); }
 }
 
 /* ============================================================
@@ -11139,39 +11232,8 @@ header .header-ecg {
     header .header-ecg { height: 14px; }
 }
 
-/* Navegación: sin emojis en PC (≥641px). En móvil se dejan como estaban (BottomNav y la fila de subsecciones). */
+/* Navegación: sin emojis en PC (≥641px). En móvil se dejan como estaban (BottomNav y la píldora de subsecciones). */
 @media (min-width: 641px) {
     .nav-group-btn .nav-ico,
     .nav-sub-btn .nav-ico { display: none; }
-}
-
-/* ===== MÓVIL: subsecciones fijas sobre la barra inferior =====
-   Va AL FINAL a propósito: `.nav-groups { top: … }` (global, más arriba) tiene la misma especificidad
-   y, si estuviera después, daría `top` + `bottom` a la vez y estiraría la fila por toda la pantalla.
-   Fondo, borde y sombra van en .nav-sub-bar (que ya se oculta solo en Inicio), así que no hace falta :has().
-   El contenido deja sitio con body { padding-bottom } y --sub-h. */
-@media (max-width: 640px) {
-    .nav-groups {
-        position: fixed;
-        top: auto;
-        left: 0;
-        right: 0;
-        bottom: var(--bn-total, 60px);
-        z-index: 199;            /* bajo la barra inferior (200) y bajo el cajón «Más» (1050+) */
-        padding: 0;
-        background: transparent;
-    }
-    .nav-sub-bar {
-        max-width: none;
-        margin: 0;
-        padding: 0.25rem 0.5rem;
-        border: none;
-        border-top: 1px solid var(--border);
-        border-radius: 0;
-        background: var(--bg-surface);
-        box-shadow: 0 -2px 8px rgba(0,0,0,0.08);
-    }
-    [data-theme="dark"] .nav-sub-bar {
-        box-shadow: 0 -2px 10px rgba(0,0,0,0.45);
-    }
 }

@@ -722,9 +722,22 @@
 
     <!-- ===== BOTTOM NAV BAR (móvil ≤640px) — Inicio · Carga · Salud · Más =====
          · Carga y Salud llevan a la última pantalla usada en ese grupo; al entrar aparece la
-           fila de subsecciones (#navSubBar), la misma que se ve en el PC.
+           píldora (#bnPill) con la subsección activa; al tocarla se abre la lista (#bnPanel) con
+           los apartados del grupo. La construye BottomNav; #navSubBar solo se usa en PC.
          · El cajón "Más" se GENERA desde NavMenu.groups (app.js): todo grupo que no tenga
            pestaña propia aparece allí solo. No hay ninguna lista que mantener a mano. -->
+    <!-- Píldora de subsecciones (solo ≤640px): muestra el apartado activo del grupo y abre la lista.
+         Nace oculta; BottomNav._syncPill() la muestra en los grupos con items y la oculta en Inicio.
+         La lista (#bnPanel) la genera BottomNav._renderPanel() desde NavMenu.groups. -->
+    <button type="button" class="bn-pill" id="bnPill" hidden
+            onclick="BottomNav.togglePanel()"
+            aria-haspopup="true" aria-expanded="false" aria-controls="bnPanel">
+        <span class="bn-pill-icon" id="bnPillIcon" aria-hidden="true"></span>
+        <span class="bn-pill-label" id="bnPillLabel"></span>
+        <span class="bn-pill-chevron" aria-hidden="true">▾</span>
+    </button>
+    <div class="bn-panel" id="bnPanel" role="group" aria-label="Subsecciones" hidden></div>
+
     <nav class="bottom-nav" id="bottomNav" aria-label="Navegación principal">
         <button class="bottom-nav-btn active" data-bn-group="dashboard"
                 onclick="BottomNav.select(this)" aria-label="Inicio — Dashboard principal" aria-current="page">
@@ -769,6 +782,7 @@
 
     const BottomNav = {
         _lastView: {},   // última pantalla vista en cada grupo (solo durante la sesión)
+        _pillGroup: null, // grupo cuya píldora se está mostrando (null = oculta, p. ej. en Inicio)
 
         // ── Lectura de NavMenu.groups (única fuente de verdad) ─────────────
         _groupOf(viewKey) {
@@ -797,10 +811,15 @@
         // ── Navegación ─────────────────────────────────────────────────────
         select(btn) {
             BottomNav.closeMore();
+            BottomNav.closePanel();
             BottomNav._go(BottomNav.targetFor(btn.dataset.bnGroup));
         },
         selectMore(view) {
             BottomNav.closeMore();
+            BottomNav._go(view);
+        },
+        selectPanel(view) {
+            BottomNav.closePanel(true);
             BottomNav._go(view);
         },
         _go(view) {
@@ -819,10 +838,71 @@
                     b.classList.toggle('active', on);
                     if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
                 });
+                this._syncPill(group);
             }
             // Show/hide the in-view FAB (only on dashboard/Hoy)
             const fab = document.getElementById('dashboardFab');
             if (fab) fab.style.display = (viewKey === 'dashboard') ? 'flex' : 'none';
+        },
+
+        // ── Píldora de subsecciones ────────────────────────────────────────
+        // Pantalla activa de un grupo: la última vista en él, o la de por defecto
+        _activeItem(groupKey) {
+            const g = NavMenu.groups[groupKey];
+            const view = this._lastView[groupKey] || g.default;
+            return g.items.find(i => i.view === view) || g.items[0];
+        },
+        // Lista del grupo, generada desde NavMenu.groups (única fuente de verdad)
+        _renderPanel(groupKey) {
+            const panel = document.getElementById('bnPanel');
+            const g = NavMenu.groups[groupKey];
+            if (!panel || !g || !g.items) return;
+            const active = this._activeItem(groupKey).view;
+            panel.setAttribute('aria-label', this._splitLabel(g.label).text);
+            panel.innerHTML = g.items.map(item => {
+                const { icon, text } = this._splitLabel(item.label);
+                const on = item.view === active;
+                return `<button type="button" class="bn-panel-item${on ? ' active' : ''}"${on ? ' aria-current="page"' : ''} onclick="BottomNav.selectPanel('${item.view}')">
+                    <span class="bn-panel-icon" aria-hidden="true">${icon}</span>
+                    <span class="bn-panel-label">${text}</span>
+                </button>`;
+            }).join('');
+        },
+        // Muestra la píldora en los grupos con items (Carga, Salud, Equipo, Rendimiento) y la oculta en
+        // Inicio (grupo "direct"). body.has-pill hace que el contenido deje sitio debajo de ella.
+        _syncPill(groupKey) {
+            const pill = document.getElementById('bnPill');
+            if (!pill) return;
+            this.closePanel();
+            const g = NavMenu.groups[groupKey];
+            const show = !!(g && g.items && g.items.length);
+            this._pillGroup = show ? groupKey : null;
+            pill.hidden = !show;
+            document.body.classList.toggle('has-pill', show);
+            if (!show) return;
+            const { icon, text } = this._splitLabel(this._activeItem(groupKey).label);
+            document.getElementById('bnPillIcon').textContent = icon;
+            document.getElementById('bnPillLabel').textContent = text;
+            this._renderPanel(groupKey);
+        },
+        isPanelOpen() {
+            const panel = document.getElementById('bnPanel');
+            return !!panel && !panel.hidden;
+        },
+        togglePanel() {
+            this._setPanel(!this.isPanelOpen());
+        },
+        // returnFocus: al cerrar con Escape o al elegir apartado, el foco vuelve a la píldora
+        closePanel(returnFocus = false) {
+            if (!this.isPanelOpen()) return;
+            this._setPanel(false);
+            if (returnFocus) document.getElementById('bnPill')?.focus({ preventScroll: true });
+        },
+        _setPanel(open) {
+            const panel = document.getElementById('bnPanel'), pill = document.getElementById('bnPill');
+            if (!panel || !pill) return;
+            panel.hidden = !open;
+            pill.setAttribute('aria-expanded', open ? 'true' : 'false');
         },
 
         // ── Cajón "Más" ────────────────────────────────────────────────────
@@ -859,6 +939,7 @@
         // Abrir/cerrar solo cambia clases (CSS se ocupa de mostrar/ocultar): no se espera a
         // ninguna animación, así que el fondo oscuro nunca se queda "pegado" tapando la pantalla.
         _setMore(open) {
+            if (open) this.closePanel();
             document.getElementById('bnMoreMenu').classList.toggle('bn-more-open', open);
             document.getElementById('bnMoreMenu').setAttribute('aria-hidden', open ? 'false' : 'true');
             document.getElementById('bnMoreOverlay').classList.toggle('bn-more-open', open);
@@ -872,7 +953,7 @@
             // Arrastrar sobre el fondo oscuro no debe desplazar la pantalla de detrás (iOS)
             const overlay = document.getElementById('bnMoreOverlay');
             if (overlay) overlay.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
-            // La fila de subsecciones se pega justo debajo de la cabecera, cuya altura varía
+            // En PC la barra de grupos (.nav-groups) se pega justo debajo de la cabecera, cuya altura varía
             // (zona segura del iPhone, botones de acción que aparecen/desaparecen según la pantalla)
             const header = document.querySelector('header');
             if (header && typeof ResizeObserver !== 'undefined') {
@@ -883,13 +964,17 @@
                 new ResizeObserver(setHeaderH).observe(header);
                 setHeaderH();
             }
-            // La fila de subsecciones va fija sobre la barra inferior: el contenido necesita su altura
-            // como relleno (--sub-h). Vale 0 cuando está oculta (Inicio) y se actualiza sola al mostrarse.
-            const subBar = document.getElementById('navSubBar');
-            if (subBar && typeof ResizeObserver !== 'undefined') {
-                const setSubH = () => document.documentElement.style.setProperty('--sub-h', subBar.offsetHeight + 'px');
-                new ResizeObserver(setSubH).observe(subBar);
-                setSubH();
+            // Cerrar la lista de la píldora: tocar fuera o pulsar Escape (una sola vez aunque init se repita).
+            // pointerdown y no click: iOS no siempre entrega "click" al document desde elementos no pulsables.
+            if (!this._listening) {
+                this._listening = true;
+                document.addEventListener('pointerdown', e => {
+                    const t = e.target;
+                    if (this.isPanelOpen() && !(t && t.closest && t.closest('#bnPill, #bnPanel'))) this.closePanel();
+                });
+                document.addEventListener('keydown', e => {
+                    if (e.key === 'Escape' && this.isPanelOpen()) this.closePanel(true);
+                });
             }
         }
     };
