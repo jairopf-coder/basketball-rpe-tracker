@@ -61,17 +61,24 @@ function loadBottomNav() {
     // La lista se abre/cierra con la clase bn-open: `hidden` es solo una lectura cómoda para los tests
     Object.defineProperty(els.bnPanel, 'hidden', { get() { return !this.classList.contains('bn-open'); } });
     const body = makeEl(), listeners = {};
+    const page = { height: 3000, modal: false };   // alto del documento y si hay un modal abierto
     const document = {
         getElementById: id => els[id] || null,
         querySelectorAll: sel => (sel === '.bottom-nav-btn' ? btns : []),
-        querySelector: () => null,
+        querySelector: sel => (sel === '.modal.active' && page.modal ? {} : null),
         addEventListener: (type, fn) => { (listeners[type] = listeners[type] || []).push(fn); },
-        documentElement: { style: { setProperty() {} } },
+        documentElement: { style: { setProperty() {} }, get scrollHeight() { return page.height; } },
         body,
     };
     const visited = [];
     // Igual que app.js: switchView() termina avisando a BottomNav.syncToView()
-    const window = { rpeTracker: { switchView: v => { visited.push(v); ctx.__BN.syncToView(v); } } };
+    const winListeners = {}, rafQueue = [];
+    const window = {
+        rpeTracker: { switchView: v => { visited.push(v); ctx.__BN.syncToView(v); } },
+        scrollY: 0, innerHeight: 800,
+        addEventListener: (type, fn, opts) => { (winListeners[type] = winListeners[type] || []).push({ fn, opts }); },
+        requestAnimationFrame: fn => { rafQueue.push(fn); },
+    };
     const ctx = vm.createContext({ document, window, console });
     vm.runInContext(
         NAV_CODE + '\n' + BN_CODE + '\nglobalThis.__BN = BottomNav; globalThis.__NM = NavMenu; globalThis.__TABS = BN_TAB_GROUPS;', ctx);
@@ -81,7 +88,14 @@ function loadBottomNav() {
     const tap = group => BN.select(btns.find(b => b.dataset.bnGroup === group));
     // Dispara los listeners que BottomNav.init() registró en document (keydown)
     const fire = (type, ev) => (listeners[type] || []).forEach(f => f(ev));
-    return { BN, NM, els, body, btns, visited, activeGroups, ariaCurrent, tap, fire, listeners, tabs: J(ctx.__TABS) };
+    // Scroll: fija window.scrollY, dispara los listeners de 'scroll' y deja pasar un fotograma (rAF)
+    const scroll = y => {
+        window.scrollY = y;
+        (winListeners.scroll || []).forEach(l => l.fn());
+        while (rafQueue.length) rafQueue.shift()();
+    };
+    const away = () => els.bnPill.classList.contains('bn-pill--away');
+    return { BN, NM, els, body, btns, visited, activeGroups, ariaCurrent, tap, fire, listeners, winListeners, rafQueue, window, page, scroll, away, tabs: J(ctx.__TABS) };
 }
 
 const allViews = NM => Object.values(NM.groups).flatMap(g => g.direct ? [g.direct] : g.items.map(i => i.view));
@@ -375,6 +389,93 @@ test('init(): los listeners de cierre se registran UNA sola vez aunque se llame 
     assert.strictEqual((e.listeners.keydown || []).length, 1);
 });
 
+// ── Fase 3: esconder la píldora al bajar y mostrarla al subir ────────
+const scrolling = () => { const e = loadBottomNav(); e.BN.init(); e.BN.syncToView('teamload'); return e; };
+
+test('scroll: bajar esconde la píldora y subir la vuelve a mostrar', () => {
+    const e = scrolling();
+    e.scroll(200); assert.ok(e.away(), 'al bajar se esconde');
+    e.scroll(150); assert.ok(!e.away(), 'al subir se muestra');
+    e.scroll(400); assert.ok(e.away());
+});
+
+test('scroll: el umbral es de 8px y el desplazamiento pequeño se acumula (no parpadea)', () => {
+    const e = scrolling();
+    e.scroll(100); assert.ok(e.away());
+    e.scroll(95); assert.ok(e.away(), '5px hacia arriba: por debajo del umbral, sigue escondida');
+    e.scroll(92); assert.ok(!e.away(), '8px acumulados hacia arriba: se muestra');
+    e.scroll(95); e.scroll(98); assert.ok(!e.away(), '6px hacia abajo: aún no');
+    e.scroll(100); assert.ok(e.away(), '8px acumulados hacia abajo: se esconde');
+});
+
+test('scroll: arriba del todo (≤8px) la píldora siempre se ve', () => {
+    const e = scrolling();
+    e.scroll(300); assert.ok(e.away());
+    e.scroll(8); assert.ok(!e.away());
+    e.scroll(0); assert.ok(!e.away());
+    e.scroll(40); e.scroll(70); assert.ok(e.away(), 'al volver a bajar desde arriba se esconde');
+});
+
+test('scroll: sin scroll real (contenido que cabe en pantalla) la píldora nunca se esconde', () => {
+    const e = scrolling(); e.page.height = 800;
+    e.scroll(50); e.scroll(120);
+    assert.ok(!e.away());
+});
+
+test('scroll: con la lista abierta no se esconde, y abrirla muestra la píldora', () => {
+    const e = scrolling();
+    e.scroll(300); assert.ok(e.away());
+    e.scroll(280); assert.ok(!e.away());
+    e.BN.togglePanel();
+    e.scroll(500); assert.ok(!e.away(), 'lista abierta: siempre visible');
+    e.BN.closePanel(); e.scroll(600); assert.ok(e.away(), 'cerrada: vuelve a esconderse');
+});
+
+test('scroll: con un modal abierto la píldora se ve y no se esconde', () => {
+    const e = scrolling();
+    e.scroll(300); assert.ok(e.away());
+    e.page.modal = true;
+    e.scroll(400); assert.ok(!e.away(), 'con modal: se muestra');
+    e.scroll(500); assert.ok(!e.away(), 'con modal: no se esconde');
+    e.page.modal = false;
+    e.scroll(560); assert.ok(e.away(), 'cerrado el modal: funciona como siempre');
+});
+
+test('scroll: cambiar de pantalla devuelve la píldora y reinicia la referencia', () => {
+    const e = scrolling();
+    e.scroll(300); assert.ok(e.away());
+    e.BN.syncToView('calendar');
+    assert.ok(!e.away());
+    e.window.scrollY = 0; e.scroll(0);
+    assert.ok(!e.away());
+});
+
+test('scroll: el rebote elástico de iOS (fuera del rango del documento) no esconde ni muestra', () => {
+    const e = scrolling(); e.page.height = 1800;           // máximo = 1000
+    e.scroll(1000); assert.ok(e.away());
+    e.scroll(1040); assert.ok(e.away(), 'rebote por debajo del final: sigue igual');
+    e.scroll(1012); e.scroll(1000); assert.ok(e.away(), 'vuelta del rebote: no cuenta como subir');
+    e.scroll(-30);  assert.ok(!e.away(), 'rebote por arriba = arriba del todo');
+});
+
+test('scroll: un solo listener pasivo en window y un solo procesado por fotograma (aunque init se llame dos veces)', () => {
+    const e = loadBottomNav(); e.BN.init(); e.BN.init();
+    assert.strictEqual((e.winListeners.scroll || []).length, 1);
+    assert.strictEqual(e.winListeners.scroll[0].opts.passive, true);
+    e.BN.syncToView('teamload');
+    e.window.scrollY = 300;
+    e.winListeners.scroll[0].fn(); e.winListeners.scroll[0].fn(); e.winListeners.scroll[0].fn();
+    assert.strictEqual(e.rafQueue.length, 1, 'tres eventos en el mismo fotograma → una sola tarea');
+});
+
+test('scroll: en Inicio (sin píldora) el scroll no rompe nada y al entrar en Carga la píldora está visible', () => {
+    const e = loadBottomNav(); e.BN.init();
+    e.scroll(300); e.scroll(500);
+    e.BN.syncToView('teamload');
+    assert.strictEqual(e.els.bnPill.hidden, false);
+    assert.ok(!e.away());
+});
+
 // ════════════════════════════════════════════════════════════════════
 // B) Estructura
 // ════════════════════════════════════════════════════════════════════
@@ -525,7 +626,7 @@ test('CSS: la píldora va fija, centrada SIN transform, justo sobre la barra, ba
     assert.ok(/position:\s*fixed/.test(b) && /z-index:\s*199/.test(b));
     assert.ok(/bottom:\s*calc\(var\(--bn-total, 60px\)\s*\+\s*10px\)/.test(b), 'debe apoyarse en --bn-total + 10px');
     assert.ok(/left:\s*0/.test(b) && /right:\s*0/.test(b) && /margin:\s*0 auto/.test(b) && /width:\s*max-content/.test(b), 'centrada con margin auto');
-    assert.ok(!/transform/.test(b), 'transform libre para las fases 2 y 3');
+    assert.ok(!/translateX/.test(b) && !/(^|[;\s])transform:/.test(b), 'sin transform fijo: la fase 3 lo usa para esconderla');
     assert.ok(/max-width:\s*calc\(100vw - 24px\)/.test(b));
     assert.ok(px(b, 'min-height') >= 44);
 });
@@ -560,7 +661,7 @@ test('CSS: lista y fondo CERRADOS son inertes (visibility + pointer-events) y ab
 });
 
 test('CSS: la animación de la lista usa SOLO opacity y transform (nada que fuerce layout)', () => {
-    for (const sel of ['.bn-panel', '.bn-panel.bn-open', '.bn-panel-overlay', '.bn-panel-overlay.bn-open', '.bn-pill-chevron']) {
+    for (const sel of ['.bn-panel', '.bn-panel.bn-open', '.bn-panel-overlay', '.bn-panel-overlay.bn-open', '.bn-pill-chevron', '.bn-pill:not([hidden])', '.bn-pill--away:not([hidden])']) {
         const tr = /transition:\s*([^;]+);/.exec(rule(sel).body); assert.ok(tr, `${sel} sin transition`);
         const props = tr[1].split(',').map(s => s.trim().split(/\s+/)[0]);
         assert.ok(props.every(p => ['opacity', 'transform', 'visibility'].includes(p)), `${sel} anima ${props}`);
@@ -581,6 +682,21 @@ test('CSS/HTML: el fondo de la lista NO cubre la barra ni la píldora (z-index 1
     assert.ok(!/inset:\s*0/.test(o));
     assert.ok(/<div[^>]*id="bnPanelOverlay"[^>]*onclick="BottomNav\.closePanel\(\)"/.test(html));
     assert.ok(/getElementById\('bnPanelOverlay'\)/.test(BN_CODE) && /touchmove/.test(BN_CODE.slice(BN_CODE.indexOf('init() {'))));
+});
+
+test('CSS: la píldora escondida baja hacia la barra, se desvanece y queda inerte (sin teclado ni toques)', () => {
+    const a = rule('.bn-pill--away:not([hidden])').body;
+    assert.ok(/transform:\s*translateY\(calc\(100% \+ 10px\)\)/.test(a), 'se desliza hasta quedar bajo la barra');
+    assert.ok(/opacity:\s*0/.test(a) && /visibility:\s*hidden/.test(a) && /pointer-events:\s*none/.test(a));
+    assert.ok(/visibility 0s linear 0\.2s/.test(a), 'visibility espera al final del deslizamiento');
+    assert.ok(/transition:[^;]*transform[^;]*opacity/.test(rule('.bn-pill:not([hidden])').body));
+    assert.ok(/z-index:\s*199/.test(rule('.bn-pill:not([hidden])').body), 'por debajo de la barra (200), que la tapa al esconderse');
+});
+
+test('CSS: prefers-reduced-motion también quita las transiciones de la píldora', () => {
+    const idx = clean.lastIndexOf('.bn-panel, .bn-panel-overlay, .bn-pill-chevron');
+    const blk = clean.slice(idx, clean.indexOf('}', idx));
+    assert.ok(blk.includes('.bn-pill:not([hidden])') && blk.includes('.bn-pill--away:not([hidden])'));
 });
 
 test('CSS: con la píldora visible el contenido deja sitio (has-pill ≥ píldora 44px + 10px de separación)', () => {
