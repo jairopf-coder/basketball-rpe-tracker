@@ -48,7 +48,7 @@ function loadBottomNav() {
     const els = {
         bnMoreMenu: makeEl({ attrs: { 'aria-hidden': 'true' } }), bnMoreOverlay: makeEl(), bottomNav: makeEl(),
         bnMoreBody: makeEl(), dashboardFab: makeEl(),
-        bnPill: makeEl({ hidden: true, attrs: { 'aria-expanded': 'false' } }), bnPanel: makeEl(), bnPanelOverlay: makeEl(),
+        bnPill: makeEl({ hidden: true, attrs: { 'aria-expanded': 'false' } }), bnPanel: makeEl(), bnPanelList: makeEl(), bnPanelOverlay: makeEl(),
         bnPillIcon: makeEl(), bnPillLabel: makeEl(),
         bnMoreBtn: makeEl({ dataset: { bnGroup: 'more' }, attrs: { 'aria-expanded': 'false' } }),
     };
@@ -259,7 +259,7 @@ test('lista: se genera desde NavMenu.groups, un botón por apartado, y marca SOL
     const e = loadBottomNav();
     for (const [key, g] of groupsWithItems(e.NM)) for (const item of g.items) {
         e.BN.syncToView(item.view);
-        const h = e.els.bnPanel.innerHTML;
+        const h = e.els.bnPanelList.innerHTML;
         assert.strictEqual(itemsIn(e, h), g.items.length, `${key}: nº de apartados`);
         for (const i of g.items) assert.ok(h.includes(`BottomNav.selectPanel('${i.view}')`), `${i.view} falta en la lista de ${key}`);
         assert.strictEqual((h.match(/aria-current="page"/g) || []).length, 1, `${key}/${item.view}: un solo aria-current`);
@@ -271,7 +271,7 @@ test('lista: se genera desde NavMenu.groups, un botón por apartado, y marca SOL
 
 test('lista: icono y texto van separados, y "Próximos objetivos" llega entero (el recorte es cosa del CSS)', () => {
     const e = loadBottomNav(); e.BN.syncToView('objectives');
-    const h = e.els.bnPanel.innerHTML;
+    const h = e.els.bnPanelList.innerHTML;
     assert.ok(/bn-panel-icon" aria-hidden="true">🎯</.test(h) && />Próximos objetivos</.test(h));
 });
 
@@ -281,7 +281,7 @@ test('un grupo nuevo en NavMenu.groups tiene píldora y lista sin tocar BottomNa
     e.BN.syncToView('otra');
     assert.strictEqual(e.els.bnPill.hidden, false);
     assert.strictEqual(e.els.bnPillLabel.textContent, 'Otra');
-    assert.ok(e.els.bnPanel.innerHTML.includes("selectPanel('probando')"));
+    assert.ok(e.els.bnPanelList.innerHTML.includes("selectPanel('probando')"));
 });
 
 test('píldora: una pantalla suelta fuera del menú ("medical") deja la píldora como estaba', () => {
@@ -517,7 +517,7 @@ test('index.html: la lista no tiene apartados escritos a mano (salen de NavMenu.
     const htmlSinScript = html.replace(BN_CODE, '');
     assert.ok(!htmlSinScript.includes('class="bn-panel-item'), 'apartados a mano');
     assert.ok(!htmlSinScript.includes('selectPanel('), 'llamadas a selectPanel a mano');
-    assert.ok(/<div[^>]*id="bnPanel"[^>]*><\/div>/.test(html), 'la lista debe nacer vacía');
+    assert.ok(/<div[^>]*id="bnPanelList"[^>]*><\/div>/.test(html), 'la lista debe nacer vacía');
 });
 
 test('CSS: la píldora va fija, centrada SIN transform, justo sobre la barra, bajo ella (z-index 199) y con ≥44px', () => {
@@ -537,7 +537,10 @@ test('CSS: nombres largos ("Próximos objetivos") se recortan con puntos suspens
 
 test('CSS: la lista queda sobre la píldora, cabe en pantallas bajas (scroll interno) y sus apartados miden ≥44px', () => {
     const b = rule('.bn-panel').body;
-    assert.ok(/position:\s*fixed/.test(b) && /z-index:\s*199/.test(b) && /overflow-y:\s*auto/.test(b) && /max-height:/.test(b));
+    assert.ok(/position:\s*fixed/.test(b) && /z-index:\s*199/.test(b));
+    assert.ok(!/overflow/.test(b), 'el elemento animado no debe recortar ni hacer scroll (WebKit)');
+    const l = rule('.bn-panel-list').body;
+    assert.ok(/overflow-y:\s*auto/.test(l) && /max-height:/.test(l), 'el scroll vive en .bn-panel-list');
     assert.ok(/bottom:\s*calc\(var\(--bn-total, 60px\)\s*\+\s*10px\s*\+\s*44px/.test(b), 'debe empezar justo encima de la píldora');
     assert.ok(/left:\s*0/.test(b) && /right:\s*0/.test(b) && /margin:\s*0 auto/.test(b) && !/translateX/.test(b), 'centrada con margin auto, sin translateX');
     assert.ok(px(rule('.bn-panel-item').body, 'min-height') >= 44);
