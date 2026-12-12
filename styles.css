@@ -6725,13 +6725,17 @@ details[open] .ewma-toggle-hint { display: none; }
     }
 }
 
-/* ===== MÓVIL: píldora de subsecciones sobre la barra inferior (fase 1: sin animación) =====
+/* ===== MÓVIL: píldora de subsecciones sobre la barra inferior =====
+   Fase 2: la lista se anima con opacity + transform (nada que fuerce layout) y detrás lleva un fondo oscuro.
+   Abierta/cerrada = clase .bn-open; cerrada es inerte (visibility + pointer-events) sin esperar a ninguna
+   animación, igual que el cajón «Más». prefers-reduced-motion la deja sin transiciones.
    La construye BottomNav (index.html) desde NavMenu.groups: la píldora muestra el apartado activo del grupo
    y, al tocarla, abre una lista vertical con todos los apartados. En PC e iPad (≥641px) no existen.
    Centrada con left/right:0 + margin auto + width:max-content (y no con left:50% + translateX) para dejar
    `transform` libre: las fases 2 y 3 lo usan para animar y para esconderla al bajar. */
 .bn-pill,
-.bn-panel { display: none; }
+.bn-panel,
+.bn-panel-overlay { display: none; }
 
 @media (max-width: 640px) {
     .bn-pill:not([hidden]) {
@@ -6770,10 +6774,34 @@ details[open] .ewma-toggle-hint { display: none; }
         text-overflow: ellipsis;
         white-space: nowrap;
     }
-    .bn-pill-chevron { font-size: 0.8rem; color: var(--text-muted); }
+    .bn-pill-chevron { font-size: 0.8rem; color: var(--text-muted); transition: transform 0.18s ease; }
     .bn-pill[aria-expanded="true"] .bn-pill-chevron { transform: rotate(180deg); }
 
-    .bn-panel:not([hidden]) {
+    /* Fondo oscuro: cubre la pantalla SOBRE la barra (la barra y la píldora, z-index mayor, siguen pulsables) */
+    .bn-panel-overlay {
+        display: block;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: var(--bn-total, 60px);
+        z-index: 198;            /* bajo la píldora y la lista (199) */
+        background: rgba(0,0,0,0.40);
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        touch-action: none;
+        overscroll-behavior: contain;
+        transition: opacity 0.18s ease, visibility 0s linear 0.18s;
+    }
+    .bn-panel-overlay.bn-open {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transition: opacity 0.18s ease, visibility 0s;
+    }
+
+    .bn-panel {
         display: flex;
         flex-direction: column;
         position: fixed;
@@ -6795,6 +6823,20 @@ details[open] .ewma-toggle-hint { display: none; }
         border-radius: 16px;
         background: var(--bg-surface);
         box-shadow: 0 4px 18px rgba(0,0,0,0.22);
+        /* cerrada: invisible e inerte; sube 8px desde la píldora al abrirse */
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transform: translateY(8px);
+        transform-origin: 50% 100%;
+        transition: opacity 0.16s ease, transform 0.16s ease, visibility 0s linear 0.16s;
+    }
+    .bn-panel.bn-open {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transform: none;
+        transition: opacity 0.16s ease, transform 0.16s ease, visibility 0s;
     }
     .bn-panel-item {
         display: flex;
@@ -6821,6 +6863,12 @@ details[open] .ewma-toggle-hint { display: none; }
 
     [data-theme="dark"] .bn-pill { box-shadow: 0 2px 14px rgba(0,0,0,0.55); }
     [data-theme="dark"] .bn-panel { box-shadow: 0 4px 22px rgba(0,0,0,0.60); }
+    [data-theme="dark"] .bn-panel-overlay { background: rgba(0,0,0,0.55); }
+
+    @media (prefers-reduced-motion: reduce) {
+        .bn-panel, .bn-panel-overlay, .bn-pill-chevron,
+        .bn-panel.bn-open, .bn-panel-overlay.bn-open { transition: none; }
+    }
 }
 
 /* ============================================================

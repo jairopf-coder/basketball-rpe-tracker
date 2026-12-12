@@ -728,7 +728,8 @@
            pestaña propia aparece allí solo. No hay ninguna lista que mantener a mano. -->
     <!-- Píldora de subsecciones (solo ≤640px): muestra el apartado activo del grupo y abre la lista.
          Nace oculta; BottomNav._syncPill() la muestra en los grupos con items y la oculta en Inicio.
-         La lista (#bnPanel) la genera BottomNav._renderPanel() desde NavMenu.groups. -->
+         La lista (#bnPanel) la genera BottomNav._renderPanel() desde NavMenu.groups; se abre/cierra con la
+         clase bn-open (el CSS anima opacity/transform y la deja inerte cuando está cerrada). -->
     <button type="button" class="bn-pill" id="bnPill" hidden
             onclick="BottomNav.togglePanel()"
             aria-haspopup="true" aria-expanded="false" aria-controls="bnPanel">
@@ -736,7 +737,10 @@
         <span class="bn-pill-label" id="bnPillLabel"></span>
         <span class="bn-pill-chevron" aria-hidden="true">▾</span>
     </button>
-    <div class="bn-panel" id="bnPanel" role="group" aria-label="Subsecciones" hidden></div>
+    <div class="bn-panel" id="bnPanel" role="group" aria-label="Subsecciones"></div>
+    <!-- Fondo oscuro tras la lista: cubre la pantalla SOBRE la barra (la barra y la píldora siguen pulsables)
+         y recoge el toque para cerrar, de modo que ese toque ya no llega al contenido de debajo. -->
+    <div class="bn-panel-overlay" id="bnPanelOverlay" onclick="BottomNav.closePanel()"></div>
 
     <nav class="bottom-nav" id="bottomNav" aria-label="Navegación principal">
         <button class="bottom-nav-btn active" data-bn-group="dashboard"
@@ -887,7 +891,7 @@
         },
         isPanelOpen() {
             const panel = document.getElementById('bnPanel');
-            return !!panel && !panel.hidden;
+            return !!panel && panel.classList.contains('bn-open');
         },
         togglePanel() {
             this._setPanel(!this.isPanelOpen());
@@ -898,10 +902,13 @@
             this._setPanel(false);
             if (returnFocus) document.getElementById('bnPill')?.focus({ preventScroll: true });
         },
+        // Solo cambia clases: el CSS se ocupa de animar y de dejar la lista inerte al cerrarse
+        // (visibility + pointer-events); no se espera a ninguna animación.
         _setPanel(open) {
             const panel = document.getElementById('bnPanel'), pill = document.getElementById('bnPill');
             if (!panel || !pill) return;
-            panel.hidden = !open;
+            panel.classList.toggle('bn-open', open);
+            document.getElementById('bnPanelOverlay')?.classList.toggle('bn-open', open);
             pill.setAttribute('aria-expanded', open ? 'true' : 'false');
         },
 
@@ -964,14 +971,12 @@
                 new ResizeObserver(setHeaderH).observe(header);
                 setHeaderH();
             }
-            // Cerrar la lista de la píldora: tocar fuera o pulsar Escape (una sola vez aunque init se repita).
-            // pointerdown y no click: iOS no siempre entrega "click" al document desde elementos no pulsables.
+            // Arrastrar sobre el fondo oscuro de la lista no debe desplazar la pantalla de detrás (iOS)
+            const panelOverlay = document.getElementById('bnPanelOverlay');
+            if (panelOverlay) panelOverlay.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+            // Escape cierra la lista (tocar fuera lo resuelve el fondo oscuro). Una sola vez aunque init se repita.
             if (!this._listening) {
                 this._listening = true;
-                document.addEventListener('pointerdown', e => {
-                    const t = e.target;
-                    if (this.isPanelOpen() && !(t && t.closest && t.closest('#bnPill, #bnPanel'))) this.closePanel();
-                });
                 document.addEventListener('keydown', e => {
                     if (e.key === 'Escape' && this.isPanelOpen()) this.closePanel(true);
                 });
