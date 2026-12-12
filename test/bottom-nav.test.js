@@ -48,7 +48,7 @@ function loadBottomNav() {
     const els = {
         bnMoreMenu: makeEl({ attrs: { 'aria-hidden': 'true' } }), bnMoreOverlay: makeEl(), bottomNav: makeEl(),
         bnMoreBody: makeEl(), dashboardFab: makeEl(),
-        bnPill: makeEl({ hidden: true, attrs: { 'aria-expanded': 'false' } }), bnPanel: makeEl({ hidden: true }),
+        bnPill: makeEl({ hidden: true, attrs: { 'aria-expanded': 'false' } }), bnPanel: makeEl(), bnPanelOverlay: makeEl(),
         bnPillIcon: makeEl(), bnPillLabel: makeEl(),
         bnMoreBtn: makeEl({ dataset: { bnGroup: 'more' }, attrs: { 'aria-expanded': 'false' } }),
     };
@@ -58,6 +58,8 @@ function loadBottomNav() {
         makeEl({ dataset: { bnGroup: 'salud' } }),
         els.bnMoreBtn,
     ];
+    // La lista se abre/cierra con la clase bn-open: `hidden` es solo una lectura cómoda para los tests
+    Object.defineProperty(els.bnPanel, 'hidden', { get() { return !this.classList.contains('bn-open'); } });
     const body = makeEl(), listeners = {};
     const document = {
         getElementById: id => els[id] || null,
@@ -77,7 +79,7 @@ function loadBottomNav() {
     const activeGroups = () => btns.filter(b => b.classList.contains('active')).map(b => b.dataset.bnGroup);
     const ariaCurrent = () => btns.filter(b => b.attrs['aria-current'] === 'page').map(b => b.dataset.bnGroup);
     const tap = group => BN.select(btns.find(b => b.dataset.bnGroup === group));
-    // Dispara los listeners que BottomNav.init() registró en document (pointerdown, keydown)
+    // Dispara los listeners que BottomNav.init() registró en document (keydown)
     const fire = (type, ev) => (listeners[type] || []).forEach(f => f(ev));
     return { BN, NM, els, body, btns, visited, activeGroups, ariaCurrent, tap, fire, listeners, tabs: J(ctx.__TABS) };
 }
@@ -338,13 +340,14 @@ test('lista: Escape la cierra y devuelve el foco a la píldora; con la lista cer
     assert.strictEqual(e.els.bnPill.focused, 1);
 });
 
-test('lista: tocar fuera la cierra; tocar dentro de la píldora o de la lista NO', () => {
-    const e = loadBottomNav(); e.BN.init(); e.BN.syncToView('wellness'); e.BN.togglePanel();
-    e.fire('pointerdown', { target: { closest: sel => (/#bnPill/.test(sel) ? {} : null) } });   // el toque cae dentro
-    assert.strictEqual(e.els.bnPanel.hidden, false);
-    e.fire('pointerdown', { target: { closest: () => null } });                                   // el toque cae fuera
-    assert.strictEqual(e.els.bnPanel.hidden, true);
-    assert.strictEqual(e.els.bnPill.focused, 0, 'tocar fuera no roba el foco');
+test('lista: abrir y cerrar mueve también el fondo oscuro; tocarlo (onclick closePanel) la cierra sin robar el foco', () => {
+    const e = loadBottomNav(); e.BN.syncToView('wellness');
+    assert.ok(!e.els.bnPanelOverlay.classList.contains('bn-open'));
+    e.BN.togglePanel();
+    assert.ok(e.els.bnPanelOverlay.classList.contains('bn-open') && e.els.bnPanel.classList.contains('bn-open'));
+    e.BN.closePanel();   // lo que ejecuta el onclick del fondo
+    assert.ok(!e.els.bnPanelOverlay.classList.contains('bn-open') && e.els.bnPanel.hidden);
+    assert.strictEqual(e.els.bnPill.focused, 0);
 });
 
 test('lista: abrir "Más" la cierra', () => {
@@ -368,7 +371,7 @@ test('lista: cambiar de pestaña, o navegar sin la barra (widget, notificación)
 
 test('init(): los listeners de cierre se registran UNA sola vez aunque se llame dos veces', () => {
     const e = loadBottomNav(); e.BN.init(); e.BN.init();
-    assert.strictEqual((e.listeners.pointerdown || []).length, 1);
+    assert.strictEqual((e.listeners.pointerdown || []).length, 0, 'tocar fuera lo resuelve el fondo, no un listener global');
     assert.strictEqual((e.listeners.keydown || []).length, 1);
 });
 
@@ -467,13 +470,13 @@ test('CSS: con el cajón abierto solo "Más" aparece resaltado', () => {
 });
 
 test('CSS: PC e iPad (≥641px) intactos — barra, píldora y lista viven SOLO en @media (max-width: 640px)', () => {
-    for (const needle of ['.nav-groups { display: none; }', '.bottom-nav {', '--bn-h: 56px', '.bn-pill:not([hidden]) {', '.bn-panel:not([hidden]) {', 'body.has-pill {']) {
+    for (const needle of ['.nav-groups { display: none; }', '.bottom-nav {', '--bn-h: 56px', '.bn-pill:not([hidden]) {', '.bn-panel.bn-open {', '.bn-panel-overlay.bn-open {', 'body.has-pill {']) {
         const idx = clean.lastIndexOf(needle); assert.ok(idx >= 0, needle);
         assert.ok(enclosingAtRules(idx).some(h => /^@media\s*\(max-width:\s*640px\)/.test(h)), `${needle} fuera de @media (max-width: 640px)`);
     }
     // fuera de la media query la píldora y la lista NO existen (PC, iPad horizontal)
-    const base = clean.indexOf('.bn-pill,\n.bn-panel { display: none; }');
-    assert.ok(base >= 0 && enclosingAtRules(base).length === 0, 'falta .bn-pill, .bn-panel { display: none } a nivel global');
+    const base = clean.indexOf('.bn-pill,\n.bn-panel,\n.bn-panel-overlay { display: none; }');
+    assert.ok(base >= 0 && enclosingAtRules(base).length === 0, 'falta .bn-pill, .bn-panel, .bn-panel-overlay { display: none } a nivel global');
     // y en escritorio el cajón sigue oculto
     const hide = clean.indexOf('#bnMoreBtn, #bnMoreMenu, #bnMoreOverlay');
     assert.ok(hide >= 0 && enclosingAtRules(hide).some(h => /min-width:\s*641px/.test(h)));
@@ -504,7 +507,8 @@ test('index.html: píldora y lista nacen ocultas, antes de la barra, con aria-ex
     assert.ok(/\bhidden\b/.test(pill.split('>')[0]), 'la píldora debe nacer con hidden');
     assert.ok(/type="button"/.test(pill) && /aria-expanded="false"/.test(pill) && /aria-controls="bnPanel"/.test(pill));
     assert.ok(/onclick="BottomNav\.togglePanel\(\)"/.test(pill));
-    assert.ok(/<div[^>]*id="bnPanel"[^>]*\bhidden\b/.test(html), 'la lista debe nacer con hidden');
+    assert.ok(/<div[^>]*id="bnPanel"/.test(html) && !/<div[^>]*id="bnPanel"[^>]*\bhidden\b/.test(html), 'la lista se abre con la clase bn-open, no con hidden');
+    assert.ok(!/<div[^>]*id="bnPanel"[^>]*bn-open/.test(html), 'la lista nace cerrada');
     assert.ok(html.indexOf('id="bnPill"') < html.indexOf('<nav class="bottom-nav"') && html.indexOf('id="bnPanel"') < html.indexOf('<nav class="bottom-nav"'));
     assert.ok(!/id="navSubBar"[^>]*id="bnPill"/.test(html) && !pill.includes('navSubBar'), 'la píldora NO se construye con #navSubBar');
 });
@@ -532,16 +536,48 @@ test('CSS: nombres largos ("Próximos objetivos") se recortan con puntos suspens
 });
 
 test('CSS: la lista queda sobre la píldora, cabe en pantallas bajas (scroll interno) y sus apartados miden ≥44px', () => {
-    const b = rule('.bn-panel:not([hidden])').body;
+    const b = rule('.bn-panel').body;
     assert.ok(/position:\s*fixed/.test(b) && /z-index:\s*199/.test(b) && /overflow-y:\s*auto/.test(b) && /max-height:/.test(b));
     assert.ok(/bottom:\s*calc\(var\(--bn-total, 60px\)\s*\+\s*10px\s*\+\s*44px/.test(b), 'debe empezar justo encima de la píldora');
-    assert.ok(/left:\s*0/.test(b) && /right:\s*0/.test(b) && /margin:\s*0 auto/.test(b) && !/transform/.test(b));
+    assert.ok(/left:\s*0/.test(b) && /right:\s*0/.test(b) && /margin:\s*0 auto/.test(b) && !/translateX/.test(b), 'centrada con margin auto, sin translateX');
     assert.ok(px(rule('.bn-panel-item').body, 'min-height') >= 44);
 });
 
-test('CSS: los atributos hidden mandan — la píldora y la lista solo se muestran con :not([hidden])', () => {
+test('CSS: la píldora solo se muestra con :not([hidden]) (el atributo hidden manda)', () => {
     assert.ok(!/(^|[}{;])\s*\.bn-pill\s*\{[^}]*display:\s*(flex|block)/.test(clean), '.bn-pill con display visible anularía hidden');
-    assert.ok(!/(^|[}{;])\s*\.bn-panel\s*\{[^}]*display:\s*(flex|block)/.test(clean));
+});
+
+test('CSS: lista y fondo CERRADOS son inertes (visibility + pointer-events) y abiertos se ven y reciben toques', () => {
+    for (const sel of ['.bn-panel', '.bn-panel-overlay']) {
+        const closed = rule(sel).body, open = rule(sel + '.bn-open').body;
+        assert.ok(/opacity:\s*0/.test(closed) && /visibility:\s*hidden/.test(closed) && /pointer-events:\s*none/.test(closed), `${sel} cerrado`);
+        assert.ok(/opacity:\s*1/.test(open) && /visibility:\s*visible/.test(open) && /pointer-events:\s*auto/.test(open), `${sel} abierto`);
+        assert.ok(/visibility 0s linear/.test(closed), `${sel}: al cerrar, visibility espera a que acabe el fundido`);
+    }
+});
+
+test('CSS: la animación de la lista usa SOLO opacity y transform (nada que fuerce layout)', () => {
+    for (const sel of ['.bn-panel', '.bn-panel.bn-open', '.bn-panel-overlay', '.bn-panel-overlay.bn-open', '.bn-pill-chevron']) {
+        const tr = /transition:\s*([^;]+);/.exec(rule(sel).body); assert.ok(tr, `${sel} sin transition`);
+        const props = tr[1].split(',').map(s => s.trim().split(/\s+/)[0]);
+        assert.ok(props.every(p => ['opacity', 'transform', 'visibility'].includes(p)), `${sel} anima ${props}`);
+    }
+});
+
+test('CSS: prefers-reduced-motion quita las transiciones de la lista, el fondo y el chevron', () => {
+    const idx = clean.lastIndexOf('.bn-panel, .bn-panel-overlay, .bn-pill-chevron');
+    assert.ok(idx >= 0);
+    const at = enclosingAtRules(idx);
+    assert.ok(at.some(h => /prefers-reduced-motion:\s*reduce/.test(h)) && at.some(h => /max-width:\s*640px/.test(h)));
+    assert.ok(/transition:\s*none/.test(clean.slice(idx, clean.indexOf('}', idx))));
+});
+
+test('CSS/HTML: el fondo de la lista NO cubre la barra ni la píldora (z-index 198 < 199 < 200), bloquea el arrastre y cierra al tocarlo', () => {
+    const o = rule('.bn-panel-overlay').body;
+    assert.ok(/bottom:\s*var\(--bn-total/.test(o) && /z-index:\s*198/.test(o) && /touch-action:\s*none/.test(o));
+    assert.ok(!/inset:\s*0/.test(o));
+    assert.ok(/<div[^>]*id="bnPanelOverlay"[^>]*onclick="BottomNav\.closePanel\(\)"/.test(html));
+    assert.ok(/getElementById\('bnPanelOverlay'\)/.test(BN_CODE) && /touchmove/.test(BN_CODE.slice(BN_CODE.indexOf('init() {'))));
 });
 
 test('CSS: con la píldora visible el contenido deja sitio (has-pill ≥ píldora 44px + 10px de separación)', () => {
