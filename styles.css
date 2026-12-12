@@ -6813,12 +6813,8 @@ details[open] .ewma-toggle-hint { display: none; }
         width: max-content;
         min-width: 220px;
         max-width: calc(100vw - 24px);
-        max-height: calc(100vh - var(--bn-total, 60px) - 150px);
-        max-height: calc(100dvh - var(--bn-total, 60px) - 150px);
         margin: 0 auto;
         padding: 0.35rem;
-        overflow-y: auto;
-        overscroll-behavior: contain;
         border: 1px solid var(--border);
         border-radius: 16px;
         background: var(--bg-surface);
@@ -6837,6 +6833,16 @@ details[open] .ewma-toggle-hint { display: none; }
         pointer-events: auto;
         transform: none;
         transition: opacity 0.16s ease, transform 0.16s ease, visibility 0s;
+    }
+    /* El scroll vive en un contenedor interior: el elemento que anima opacity/transform no recorta ni hace scroll
+       (WebKit puede dejar sin pintar el texto de un contenedor animado que además hace scroll). */
+    .bn-panel-list {
+        display: flex;
+        flex-direction: column;
+        max-height: calc(100vh - var(--bn-total, 60px) - 150px);
+        max-height: calc(100dvh - var(--bn-total, 60px) - 150px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
     }
     .bn-panel-item {
         display: flex;
@@ -6859,7 +6865,8 @@ details[open] .ewma-toggle-hint { display: none; }
     .bn-panel-item:active { background: var(--border); }
     .bn-panel-item.active { color: var(--primary); font-weight: 700; }
     .bn-panel-icon { width: 1.6rem; font-size: 1.3rem; line-height: 1; text-align: center; }
-    .bn-panel-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* color explícito en el propio texto (los iconos son emoji y no dependen del color); sin overflow:hidden */
+    .bn-panel-label { color: inherit; -webkit-text-fill-color: currentColor; white-space: nowrap; }
 
     [data-theme="dark"] .bn-pill { box-shadow: 0 2px 14px rgba(0,0,0,0.55); }
     [data-theme="dark"] .bn-panel { box-shadow: 0 4px 22px rgba(0,0,0,0.60); }

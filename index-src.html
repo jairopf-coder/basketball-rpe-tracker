@@ -737,7 +737,7 @@
         <span class="bn-pill-label" id="bnPillLabel"></span>
         <span class="bn-pill-chevron" aria-hidden="true">▾</span>
     </button>
-    <div class="bn-panel" id="bnPanel" role="group" aria-label="Subsecciones"></div>
+    <div class="bn-panel" id="bnPanel" role="group" aria-label="Subsecciones"><div class="bn-panel-list" id="bnPanelList"></div></div>
     <!-- Fondo oscuro tras la lista: cubre la pantalla SOBRE la barra (la barra y la píldora siguen pulsables)
          y recoge el toque para cerrar, de modo que ese toque ya no llega al contenido de debajo. -->
     <div class="bn-panel-overlay" id="bnPanelOverlay" onclick="BottomNav.closePanel()"></div>
@@ -858,12 +858,12 @@
         },
         // Lista del grupo, generada desde NavMenu.groups (única fuente de verdad)
         _renderPanel(groupKey) {
-            const panel = document.getElementById('bnPanel');
+            const panel = document.getElementById('bnPanel'), list = document.getElementById('bnPanelList');
             const g = NavMenu.groups[groupKey];
-            if (!panel || !g || !g.items) return;
+            if (!panel || !list || !g || !g.items) return;
             const active = this._activeItem(groupKey).view;
             panel.setAttribute('aria-label', this._splitLabel(g.label).text);
-            panel.innerHTML = g.items.map(item => {
+            list.innerHTML = g.items.map(item => {
                 const { icon, text } = this._splitLabel(item.label);
                 const on = item.view === active;
                 return `<button type="button" class="bn-panel-item${on ? ' active' : ''}"${on ? ' aria-current="page"' : ''} onclick="BottomNav.selectPanel('${item.view}')">
