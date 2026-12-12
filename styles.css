@@ -6764,6 +6764,16 @@ details[open] .ewma-toggle-hint { display: none; }
         cursor: pointer;
         touch-action: manipulation;
         -webkit-tap-highlight-color: transparent;
+        transition: transform 0.2s ease, opacity 0.2s ease, visibility 0s;
+    }
+    /* Fase 3: al bajar, la píldora se desliza hacia la barra (que la tapa, z-index 200) y se desvanece; al subir vuelve.
+       Escondida es inerte (visibility con retardo + pointer-events) y sale del orden de tabulación. */
+    .bn-pill--away:not([hidden]) {
+        transform: translateY(calc(100% + 10px));
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition: transform 0.2s ease, opacity 0.2s ease, visibility 0s linear 0.2s;
     }
     .bn-pill[aria-expanded="true"] { border-color: var(--primary); }
     .bn-pill-icon { font-size: 1.15rem; line-height: 1; }
@@ -6874,7 +6884,8 @@ details[open] .ewma-toggle-hint { display: none; }
 
     @media (prefers-reduced-motion: reduce) {
         .bn-panel, .bn-panel-overlay, .bn-pill-chevron,
-        .bn-panel.bn-open, .bn-panel-overlay.bn-open { transition: none; }
+        .bn-panel.bn-open, .bn-panel-overlay.bn-open,
+        .bn-pill:not([hidden]), .bn-pill--away:not([hidden]) { transition: none; }
     }
 }
 

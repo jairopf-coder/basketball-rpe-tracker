@@ -787,6 +787,11 @@
     const BottomNav = {
         _lastView: {},   // última pantalla vista en cada grupo (solo durante la sesión)
         _pillGroup: null, // grupo cuya píldora se está mostrando (null = oculta, p. ej. en Inicio)
+        _pillAway: false, // true = la píldora está escondida por scroll hacia abajo (clase bn-pill--away)
+        _lastY: 0,        // scroll de referencia para medir el desplazamiento (se actualiza al superar el umbral)
+        _scrollTick: false,
+        _PILL_DELTA: 8,   // px de desplazamiento mínimos para esconder/mostrar
+        _PILL_TOP: 8,     // por encima de esto (arriba del todo) la píldora siempre se ve
 
         // ── Lectura de NavMenu.groups (única fuente de verdad) ─────────────
         _groupOf(viewKey) {
@@ -883,11 +888,41 @@
             this._pillGroup = show ? groupKey : null;
             pill.hidden = !show;
             document.body.classList.toggle('has-pill', show);
+            this._setPillAway(false);   // al cambiar de pantalla la píldora vuelve a verse
+            this._lastY = this._scrollY();
             if (!show) return;
             const { icon, text } = this._splitLabel(this._activeItem(groupKey).label);
             document.getElementById('bnPillIcon').textContent = icon;
             document.getElementById('bnPillLabel').textContent = text;
             this._renderPanel(groupKey);
+        },
+        // ── Esconder al bajar, mostrar al subir ────────────────────────────
+        // Scroll de la página acotado a [0, máximo]: el rebote elástico de iOS se sale de ese rango
+        _scrollY() {
+            const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+            return Math.min(Math.max(window.scrollY || 0, 0), max);
+        },
+        // Solo se esconde con scroll real y sin lista ni modal abiertos
+        _canHidePill() {
+            if (this.isPanelOpen() || document.querySelector('.modal.active')) return false;
+            return document.documentElement.scrollHeight - window.innerHeight > 1;
+        },
+        _setPillAway(away) {
+            if (this._pillAway === away) return;
+            this._pillAway = away;
+            document.getElementById('bnPill')?.classList.toggle('bn-pill--away', away);
+        },
+        _onScroll() {
+            const y = this._scrollY();
+            if (y <= this._PILL_TOP || !this._canHidePill()) {   // arriba del todo, sin scroll, lista o modal abiertos
+                this._setPillAway(false);
+                this._lastY = y;
+                return;
+            }
+            const delta = y - this._lastY;
+            if (Math.abs(delta) < this._PILL_DELTA) return;      // el desplazamiento pequeño se acumula hasta el umbral
+            this._lastY = y;
+            this._setPillAway(delta > 0);
         },
         isPanelOpen() {
             const panel = document.getElementById('bnPanel');
@@ -907,6 +942,7 @@
         _setPanel(open) {
             const panel = document.getElementById('bnPanel'), pill = document.getElementById('bnPill');
             if (!panel || !pill) return;
+            if (open) this._setPillAway(false);
             panel.classList.toggle('bn-open', open);
             document.getElementById('bnPanelOverlay')?.classList.toggle('bn-open', open);
             pill.setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -977,6 +1013,12 @@
             // Escape cierra la lista (tocar fuera lo resuelve el fondo oscuro). Una sola vez aunque init se repita.
             if (!this._listening) {
                 this._listening = true;
+                // Un evento de scroll por fotograma como mucho; pasivo para no frenar el desplazamiento
+                window.addEventListener('scroll', () => {
+                    if (this._scrollTick) return;
+                    this._scrollTick = true;
+                    window.requestAnimationFrame(() => { this._scrollTick = false; this._onScroll(); });
+                }, { passive: true });
                 document.addEventListener('keydown', e => {
                     if (e.key === 'Escape' && this.isPanelOpen()) this.closePanel(true);
                 });
