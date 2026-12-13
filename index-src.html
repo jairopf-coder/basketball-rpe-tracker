@@ -991,9 +991,9 @@
             body.innerHTML = this.moreGroups().map(key => {
                 const g = NavMenu.groups[key];
                 const items = g.items.map(item => {
-                    const { icon, text } = this._splitLabel(item.label);
+                    const { icon: emoji, text } = this._splitLabel(item.label);
                     return `<button class="bn-more-item" onclick="BottomNav.selectMore('${item.view}')">
-                        <span class="bn-more-icon" aria-hidden="true">${icon}</span>
+                        <span class="bn-more-icon" aria-hidden="true">${this._iconHtml(item.icon, emoji)}</span>
                         <span class="bn-more-label">${text}</span>
                     </button>`;
                 }).join('');
