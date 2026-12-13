@@ -86,3 +86,7 @@ Creado con ❤️ para equipos de baloncesto que quieren optimizar sus cargas de
 ---
 
 **¿Te gusta este proyecto?*** Dale una ⭐ en GitHub!
+
+## 🎨 Créditos
+
+- **Iconos de la navegación móvil:** [Tabler Icons](https://tabler.io/icons) 3.57.0 (estilo outline), licencia MIT, © Paweł Kuna. Van incrustados como sprite SVG en `index.html` (sin CDN). Texto de la licencia en `licencias/tabler-icons-LICENSE.txt`.
