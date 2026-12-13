@@ -619,12 +619,29 @@ test('index.html: el cajón nace cerrado y accesible; el botón "Más" declara a
     assert.ok(!/id="bnMoreMenu"[^>]*style="display:none"/.test(html), 'ya no depende de style inline');
 });
 
-test('CSS: la zona de botones mide ≥44px y la zona segura es un margen APARTE (no se resta a los botones)', () => {
+test('CSS: la cápsula mide ≥44px, flota sobre el borde (con la zona segura del iPhone aparte) y --bn-total es su borde superior', () => {
     const root = /--bn-h:\s*(\d+)px/.exec(clean); assert.ok(root);
     assert.ok(+root[1] >= 44, `--bn-h=${root[1]}px < 44px (mínimo recomendado para pulsar en iOS)`);
-    assert.ok(/--bn-total:\s*calc\(var\(--bn-h\)\s*\+\s*env\(safe-area-inset-bottom/.test(clean));
+    assert.ok(/--bn-bottom:\s*max\(8px,\s*calc\(env\(safe-area-inset-bottom, 0px\)\s*-\s*10px\)\)/.test(clean), 'separación inferior con zona segura');
+    assert.ok(/--bn-total:\s*calc\(var\(--bn-h\)\s*\+\s*var\(--bn-bottom\)\)/.test(clean), '--bn-total = alto + separación = borde superior');
     const bar = rule('.bottom-nav').body;
-    assert.ok(/height:\s*var\(--bn-total\)/.test(bar) && /padding-bottom:\s*env\(safe-area-inset-bottom/.test(bar));
+    assert.ok(/height:\s*var\(--bn-h\)/.test(bar) && /bottom:\s*var\(--bn-bottom\)/.test(bar));
+    assert.ok(!/padding-bottom/.test(bar), 'la zona segura ya no se rellena dentro de la barra');
+});
+
+test('CSS: la barra es una cápsula flotante — márgenes laterales ≥12px, esquinas ≥24px, borde, sombra, sin desenfoque ni overflow', () => {
+    const bar = rule('.bottom-nav').body;
+    assert.ok(/left:\s*max\(12px,\s*env\(safe-area-inset-left/.test(bar) && /right:\s*max\(12px,\s*env\(safe-area-inset-right/.test(bar));
+    assert.ok(px(bar, 'border-radius') >= 24, 'esquinas redondeadas');
+    assert.ok(/border:\s*1px solid var\(--border\)/.test(bar) && /box-shadow:/.test(bar) && /z-index:\s*200/.test(bar));
+    assert.ok(!/backdrop-filter|overflow/.test(bar), 'sin backdrop-filter ni overflow (WebKit)');
+    assert.ok(!/border-top/.test(bar) && !/left:\s*0\b/.test(bar), 'ya no es una banda a todo el ancho');
+});
+
+test('CSS: con el cajón «Más» abierto la cápsula sube sobre su fondo oscuro (1060 > 1050) y bajo el cajón (1100)', () => {
+    const z = +/z-index:\s*(\d+)/.exec(rule('.bottom-nav.bn-more-open').body)[1];
+    const ov = +/z-index:\s*(\d+)/.exec(rule('.bn-more-overlay').body)[1], menu = +/z-index:\s*(\d+)/.exec(rule('.bn-more-menu').body)[1];
+    assert.ok(z > ov && z < menu, `${ov} < ${z} < ${menu}`);
 });
 
 test('CSS: icono + gap + etiqueta CABEN dentro del botón (antes sobresalían de la barra)', () => {
@@ -632,15 +649,15 @@ test('CSS: icono + gap + etiqueta CABEN dentro del botón (antes sobresalían de
     const icon = px(rule('.bottom-nav-btn .bn-icon').body, 'height');
     const btn = rule('.bottom-nav-btn').body;
     const gap = px(btn, 'gap'), labelLine = px(btn, 'font-size') * 1.1;
-    const content = icon + gap + labelLine, available = h - 1;   // 1px = borde superior de la barra
+    const content = icon + gap + labelLine, available = h - 2;   // 2px = bordes superior e inferior de la cápsula
     assert.ok(content + 8 <= available, `contenido ${content.toFixed(1)}px no cabe con margen en ${available}px`);
 });
 
-test('CSS: el fondo oscuro NO cubre la barra y el cajón queda pegado a ella (sin hueco)', () => {
+test('CSS: el fondo oscuro del cajón cubre toda la pantalla y el cajón es una tarjeta flotante apoyada sobre la cápsula', () => {
     const ov = rule('.bn-more-overlay').body, menu = rule('.bn-more-menu').body;
-    assert.ok(/bottom:\s*var\(--bn-total/.test(ov), 'el fondo debe terminar donde empieza la barra');
-    assert.ok(!/inset:\s*0/.test(ov));
-    assert.ok(/bottom:\s*var\(--bn-total/.test(menu), 'el cajón debe apoyarse en la barra');
+    assert.ok(/bottom:\s*0\s*;/.test(ov) && /top:\s*0\s*;/.test(ov), 'el fondo llega al borde inferior (la cápsula va por encima)');
+    assert.ok(/bottom:\s*calc\(var\(--bn-total, 60px\)\s*\+\s*8px\)/.test(menu), 'el cajón queda 8px sobre el borde superior de la cápsula');
+    assert.ok(/left:\s*12px/.test(menu) && /right:\s*12px/.test(menu) && px(menu, 'border-radius') >= 16);
 });
 
 test('CSS: cajón y fondo CERRADOS no recogen toques (visibility + pointer-events, sin esperar a ninguna animación)', () => {
@@ -765,10 +782,9 @@ test('CSS: prefers-reduced-motion quita las transiciones de la lista, el fondo y
     assert.ok(/transition:\s*none/.test(clean.slice(idx, clean.indexOf('}', idx))));
 });
 
-test('CSS/HTML: el fondo de la lista NO cubre la barra ni la píldora (z-index 198 < 199 < 200), bloquea el arrastre y cierra al tocarlo', () => {
+test('CSS/HTML: el fondo de la lista queda bajo la píldora y la cápsula (z-index 198 < 199 < 200), bloquea el arrastre y cierra al tocarlo', () => {
     const o = rule('.bn-panel-overlay').body;
-    assert.ok(/bottom:\s*var\(--bn-total/.test(o) && /z-index:\s*198/.test(o) && /touch-action:\s*none/.test(o));
-    assert.ok(!/inset:\s*0/.test(o));
+    assert.ok(/bottom:\s*0\s*;/.test(o) && /z-index:\s*198/.test(o) && /touch-action:\s*none/.test(o), 'cubre toda la pantalla; la cápsula (200) queda por encima');
     assert.ok(/<div[^>]*id="bnPanelOverlay"[^>]*onclick="BottomNav\.closePanel\(\)"/.test(html));
     assert.ok(/getElementById\('bnPanelOverlay'\)/.test(BN_CODE) && /touchmove/.test(BN_CODE.slice(BN_CODE.indexOf('init() {'))));
 });
@@ -858,11 +874,15 @@ test('index.html: el indicador es el primer hijo de la barra, decorativo (aria-h
 test('CSS: el indicador es un único elemento absoluto que solo anima transform; la línea estática por pestaña ya no existe', () => {
     const b = rule('.bn-indicator').body;
     assert.ok(/position:\s*absolute/.test(b) && /top:\s*0/.test(b) && /pointer-events:\s*none/.test(b));
+    assert.ok(/\.bottom-nav-btn \{[^}]*position:\s*relative/.test(clean), 'los botones (relative, después en el DOM) quedan sobre la pastilla');
     const tr = /transition:\s*([^;]+);/.exec(rule('.bn-indicator.bn-ind-ready').body);
     assert.ok(tr && /^transform\s/.test(tr[1].trim()) && !/,/.test(tr[1].replace(/\([^)]*\)/g, '')), 'solo transform');
     assert.ok(!/transition/.test(b), 'sin transición hasta que BottomNav la activa');
     assert.ok(!/\.bottom-nav-btn(\.active|\[aria-expanded="true"\])::before/.test(clean), 'queda la línea estática antigua');
-    assert.ok(/\.bn-indicator::after\s*\{[^}]*background:\s*var\(--primary\)/.test(clean), 'la raya naranja va en ::after');
+    const pill = /\.bn-indicator::after\s*\{([^}]*)\}/.exec(clean);
+    assert.ok(pill && /border-radius:\s*24px/.test(pill[1]) && /background:\s*color-mix\(in srgb, var\(--primary\)/.test(pill[1]) && /background:\s*rgba\(245, 90, 0/.test(pill[1]), 'pastilla con el naranja del tema y reserva rgba');
+    assert.ok(/top:\s*4px/.test(pill[1]) && /bottom:\s*4px/.test(pill[1]) && /left:\s*4px/.test(pill[1]) && /right:\s*4px/.test(pill[1]), 'la pastilla deja 4px de margen en su casilla');
+    assert.ok(/bottom:\s*0/.test(b) && !/height:/.test(b), 'el indicador ocupa el alto de la cápsula');
 });
 
 test('CSS: el rebote del icono usa solo transform y solo tras la primera colocación (.bn-ready)', () => {

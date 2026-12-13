@@ -6609,12 +6609,15 @@ details[open] .ewma-toggle-hint { display: none; }
 
 @media (max-width: 640px) {
     :root {
-        /* --bn-h: zona de botones (≥44px = tamaño mínimo recomendado para pulsar en iOS).
-           --bn-total: barra completa = botones + zona segura del iPhone (indicador de inicio).
-           La zona segura es un margen APARTE: antes se restaba de los 60px y los botones
-           quedaban en 25px de alto, con los iconos sobresaliendo por arriba. */
+        /* La barra es una cápsula flotante:
+           --bn-h: alto de la cápsula (≥44px = tamaño mínimo recomendado para pulsar en iOS).
+           --bn-bottom: separación entre la cápsula y el borde inferior de la pantalla; en iPhone con indicador de
+           inicio se queda 10px por encima de la zona segura para no tapar el gesto (mínimo 8px).
+           --bn-total: distancia del borde inferior de la pantalla hasta el BORDE SUPERIOR de la cápsula; de ahí
+           cuelga todo lo que va encima (píldora, lista, cajón «Más», fondos y relleno del contenido). */
         --bn-h: 56px;
-        --bn-total: calc(var(--bn-h) + env(safe-area-inset-bottom, 0px));
+        --bn-bottom: max(8px, calc(env(safe-area-inset-bottom, 0px) - 10px));
+        --bn-total: calc(var(--bn-h) + var(--bn-bottom));
     }
     body { padding-bottom: calc(var(--bn-total) + 8px); }
     /* Con la píldora visible (Carga, Salud…) el contenido deja sitio debajo de ella: 44px de píldora + 10px de separación.
@@ -6625,20 +6628,25 @@ details[open] .ewma-toggle-hint { display: none; }
        display:none oculta también #navSubBar, aunque NavMenu.renderSubBar le ponga display:flex en línea. */
     .nav-groups { display: none; }
 
+    /* Cápsula flotante: separada del borde, con esquinas redondeadas, borde y sombra suave. Sin backdrop-filter ni
+       overflow:hidden (WebKit ya nos dejó el texto sin pintar con combinaciones así). */
     .bottom-nav {
         display: flex;
         position: fixed;
-        bottom: 0;
-        left: 0;
-        right: 0;
+        bottom: var(--bn-bottom);
+        left: max(12px, env(safe-area-inset-left, 0px));
+        right: max(12px, env(safe-area-inset-right, 0px));
         z-index: 200;
+        box-sizing: border-box;
+        height: var(--bn-h);
         background: var(--bg-surface);
-        border-top: 1px solid var(--border);
-        box-shadow: 0 -2px 12px rgba(0,0,0,0.10);
-        height: var(--bn-total);
-        padding-bottom: env(safe-area-inset-bottom, 0px);
+        border: 1px solid var(--border);
+        border-radius: 28px;
+        box-shadow: 0 4px 16px rgba(0,0,0,0.14);
         align-items: stretch;
     }
+    /* Con el cajón «Más» abierto la cápsula sube sobre su fondo oscuro (1050) para seguir viéndose y pulsándose */
+    .bottom-nav.bn-more-open { z-index: 1060; }
 
     .bottom-nav-btn {
         flex: 1 1 0;
@@ -6684,26 +6692,28 @@ details[open] .ewma-toggle-hint { display: none; }
     .bottom-nav-btn.active,
     .bottom-nav-btn[aria-expanded="true"] { color: var(--primary); }
 
-    /* Línea naranja de la pestaña resaltada: UN solo elemento (#bnIndicator) que BottomNav desliza con transform
-       (translateX = índice × 100%); su ancho es una pestaña (lo fija BottomNav, 25% por defecto) y la raya va dentro.
+    /* Pastilla naranja suave tras la pestaña resaltada: UN solo elemento (#bnIndicator) que BottomNav desliza con
+       transform (translateX = índice × 100%). Su ancho es el de una pestaña (lo fija BottomNav, 25% por defecto) y la
+       pastilla va dentro, con margen. Los botones (position: relative, más tarde en el DOM) quedan por encima.
        Sin transición hasta la segunda colocación (bn-ind-ready), para que al abrir la app no se deslice. */
     .bn-indicator {
         position: absolute;
         top: 0;
+        bottom: 0;
         left: 0;
         width: 25%;
-        height: 2px;
         pointer-events: none;
     }
     .bn-indicator::after {
         content: '';
         position: absolute;
-        top: 0;
-        bottom: 0;
-        left: 25%;
-        right: 25%;
-        border-radius: 0 0 3px 3px;
-        background: var(--primary);
+        top: 4px;
+        bottom: 4px;
+        left: 4px;
+        right: 4px;
+        border-radius: 24px;
+        background: rgba(245, 90, 0, 0.14);
+        background: color-mix(in srgb, var(--primary) 14%, transparent);
     }
     .bn-indicator.bn-ind-ready { transition: transform 0.28s cubic-bezier(0.3, 0.8, 0.3, 1); }
 
@@ -6745,7 +6755,7 @@ details[open] .ewma-toggle-hint { display: none; }
     }
 
     [data-theme="dark"] .bottom-nav {
-        box-shadow: 0 -2px 16px rgba(0,0,0,0.40);
+        box-shadow: 0 4px 20px rgba(0,0,0,0.55);
     }
 }
 
@@ -6825,15 +6835,15 @@ details[open] .ewma-toggle-hint { display: none; }
     .bn-pill-chevron { font-size: 0.8rem; color: var(--text-muted); transition: transform 0.18s ease; }
     .bn-pill[aria-expanded="true"] .bn-pill-chevron { transform: rotate(180deg); }
 
-    /* Fondo oscuro: cubre la pantalla SOBRE la barra (la barra y la píldora, z-index mayor, siguen pulsables) */
+    /* Fondo oscuro: cubre toda la pantalla (la cápsula y la píldora, con z-index mayor, no se oscurecen y siguen pulsables) */
     .bn-panel-overlay {
         display: block;
         position: fixed;
         top: 0;
         left: 0;
         right: 0;
-        bottom: var(--bn-total, 60px);
-        z-index: 198;            /* bajo la píldora y la lista (199) */
+        bottom: 0;
+        z-index: 198;            /* bajo la píldora y la lista (199) y bajo la cápsula (200), que no se oscurece */
         background: rgba(0,0,0,0.40);
         opacity: 0;
         visibility: hidden;
@@ -9854,7 +9864,7 @@ details[open] .ewma-toggle-hint { display: none; }
     top: 0;
     left: 0;
     right: 0;
-    bottom: var(--bn-total, 60px);
+    bottom: 0;               /* toda la pantalla: la cápsula sube por encima (1060) mientras el cajón está abierto */
     z-index: 1050;
     background: rgba(0,0,0,0.35);
     backdrop-filter: blur(2px);
@@ -9875,17 +9885,17 @@ details[open] .ewma-toggle-hint { display: none; }
 
 .bn-more-menu {
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: var(--bn-total, 60px);
+    left: 12px;
+    right: 12px;
+    bottom: calc(var(--bn-total, 60px) + 8px);   /* tarjeta flotante sobre la cápsula */
     z-index: 1100;
     background: var(--bg-surface);
-    border-top: 1px solid var(--border);
-    border-radius: 16px 16px 0 0;
+    border: 1px solid var(--border);
+    border-radius: 20px;
     box-shadow: 0 -4px 24px rgba(0,0,0,0.18);
     display: flex;
     flex-direction: column;
-    max-height: calc(100vh - var(--bn-total, 60px) - 72px);
+    max-height: calc(100vh - var(--bn-total, 60px) - 80px);
     overflow-y: auto;
     overscroll-behavior: contain;
     opacity: 0;
