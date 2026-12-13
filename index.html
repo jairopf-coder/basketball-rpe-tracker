@@ -40,7 +40,7 @@
         @keyframes splashColor { from { color: #8a8a93; } }
         @keyframes splashPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
     </style>
-    <link rel="stylesheet" href="styles.min.css?v=v143-b302">
+    <link rel="stylesheet" href="styles.min.css?v=v143-b303">
 
     <!-- Dark mode aplicado inmediatamente para evitar flash blanco -->
     <script>
@@ -62,14 +62,38 @@
     <script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
     <script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
     <script defer src="firebase-config.js"></script>
-    <script defer src="app-core.min.js?v=v143-b302"></script>
-    <meta name="staff-bundle" content="app-staff.min.js?v=v143-b302">
+    <script defer src="app-core.min.js?v=v143-b303"></script>
+    <meta name="staff-bundle" content="app-staff.min.js?v=v143-b303">
 </head>
 <body>
     <!-- Pantalla de carga: primer hijo del body para pintarse en cuanto el parser llega aquí. La retira auth.js -->
     <div id="splash" role="progressbar" aria-label="Cargando" aria-busy="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="10" y1="1.5" x2="14" y2="1.5" stroke-width="1.8"/><line x1="12" y1="1.5" x2="12" y2="4" stroke-width="1.8"/><line x1="18.5" y1="4.5" x2="20" y2="3" stroke-width="1.6"/><circle cx="12" cy="13" r="9.5" stroke-width="1.6"/><polyline points="6,13 8.3,13 9.5,9.5 11,16.5 12.3,11 13.3,13 18,13" stroke-width="1.6"/></svg>
     </div>
+<!-- Iconos de la navegación: Tabler Icons 3.57.0 (https://tabler.io/icons), licencia MIT, © Paweł Kuna.
+     Sprite incrustado (sin CDN ni red). Se usa con <svg class="ti"><use href="#ti-NOMBRE"/></svg>; los dibuja BottomNav._iconHtml().
+     Licencia completa en licencias/tabler-icons-LICENSE.txt. Solo navegación: el contenido de las pantallas sigue con emoji. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<symbol id="ti-home" viewBox="0 0 24 24"><path d="M5 12l-2 0l9 -9l9 9l-2 0"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"/><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6"/></symbol>
+<symbol id="ti-chart-line" viewBox="0 0 24 24"><path d="M4 19l16 0"/><path d="M4 15l4 -6l4 2l4 -5l4 4"/></symbol>
+<symbol id="ti-heartbeat" viewBox="0 0 24 24"><path d="M19.5 13.572l-7.5 7.428l-2.896 -2.868m-6.117 -8.104a5 5 0 0 1 9.013 -3.022a5 5 0 1 1 7.5 6.572"/><path d="M3 13h2l2 3l2 -6l1 3h3"/></symbol>
+<symbol id="ti-dots" viewBox="0 0 24 24"><path d="M4 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M18 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/></symbol>
+<symbol id="ti-flame" viewBox="0 0 24 24"><path d="M12 10.941c2.333 -3.308 .167 -7.823 -1 -8.941c0 3.395 -2.235 5.299 -3.667 6.706c-1.43 1.408 -2.333 3.294 -2.333 5.588c0 3.704 3.134 6.706 7 6.706c3.866 0 7 -3.002 7 -6.706c0 -1.712 -1.232 -4.403 -2.333 -5.588c-2.084 3.353 -3.257 3.353 -4.667 2.235"/></symbol>
+<symbol id="ti-chart-bar" viewBox="0 0 24 24"><path d="M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -6"/><path d="M15 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -10"/><path d="M9 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -14"/><path d="M4 20h14"/></symbol>
+<symbol id="ti-antenna" viewBox="0 0 24 24"><path d="M20 4v8"/><path d="M16 4.5v7"/><path d="M12 5v16"/><path d="M8 5.5v5"/><path d="M4 6v4"/><path d="M20 8h-16"/></symbol>
+<symbol id="ti-calendar-week" viewBox="0 0 24 24"><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/><path d="M7 14h.013"/><path d="M10.01 14h.005"/><path d="M13.01 14h.005"/><path d="M16.015 14h.005"/><path d="M13.015 17h.005"/><path d="M7.01 17h.005"/><path d="M10.01 17h.005"/></symbol>
+<symbol id="ti-clipboard-list" viewBox="0 0 24 24"><path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2"/><path d="M9 5a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2"/><path d="M9 12l.01 0"/><path d="M13 12l2 0"/><path d="M9 16l.01 0"/><path d="M13 16l2 0"/></symbol>
+<symbol id="ti-calendar" viewBox="0 0 24 24"><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/></symbol>
+<symbol id="ti-heart" viewBox="0 0 24 24"><path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></symbol>
+<symbol id="ti-first-aid-kit" viewBox="0 0 24 24"><path d="M8 8v-2a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v2"/><path d="M4 10a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -8"/><path d="M10 14h4"/><path d="M12 12v4"/></symbol>
+<symbol id="ti-activity-heartbeat" viewBox="0 0 24 24"><path d="M3 12h4.5l1.5 -6l4 12l2 -9l1.5 3h4.5"/></symbol>
+<symbol id="ti-crystal-ball" viewBox="0 0 24 24"><path d="M6.73 17.018a8 8 0 1 1 10.54 0"/><path d="M5 19a2 2 0 0 0 2 2h10a2 2 0 1 0 0 -4h-10a2 2 0 0 0 -2 2"/><path d="M11 7a3 3 0 0 0 -3 3"/></symbol>
+<symbol id="ti-users" viewBox="0 0 24 24"><path d="M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0 -3 -3.85"/></symbol>
+<symbol id="ti-traffic-lights" viewBox="0 0 24 24"><path d="M7 7a5 5 0 0 1 5 -5a5 5 0 0 1 5 5v10a5 5 0 0 1 -5 5a5 5 0 0 1 -5 -5l0 -10"/><path d="M11 7a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M11 17a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/></symbol>
+<symbol id="ti-target" viewBox="0 0 24 24"><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M7 12a5 5 0 1 0 10 0a5 5 0 1 0 -10 0"/><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/></symbol>
+<symbol id="ti-barbell" viewBox="0 0 24 24"><path d="M2 12h1"/><path d="M6 8h-2a1 1 0 0 0 -1 1v6a1 1 0 0 0 1 1h2"/><path d="M6 7v10a1 1 0 0 0 1 1h1a1 1 0 0 0 1 -1v-10a1 1 0 0 0 -1 -1h-1a1 1 0 0 0 -1 1"/><path d="M9 12h6"/><path d="M15 7v10a1 1 0 0 0 1 1h1a1 1 0 0 0 1 -1v-10a1 1 0 0 0 -1 -1h-1a1 1 0 0 0 -1 1"/><path d="M18 8h2a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-2"/><path d="M22 12h-1"/></symbol>
+<symbol id="ti-report-analytics" viewBox="0 0 24 24"><path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2"/><path d="M9 5a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2"/><path d="M9 17v-5"/><path d="M12 17v-1"/><path d="M15 17v-3"/></symbol>
+</defs></svg>
     <div id="app" style="display:none">
         <!-- Header -->
         <header>
@@ -646,7 +670,7 @@
         </div>
     </div>
 
-    <script defer src="app.min.js?v=v143-b302"></script>
+    <script defer src="app.min.js?v=v143-b303"></script>
     <script>
         function toggleAdvancedFilters() {
             const panel = document.getElementById('advancedFiltersPanel');
@@ -704,25 +728,25 @@
     <nav class="bottom-nav" id="bottomNav" aria-label="Navegación principal">
         <button class="bottom-nav-btn active" data-bn-group="dashboard"
                 onclick="BottomNav.select(this)" aria-label="Inicio — Dashboard principal" aria-current="page">
-            <span class="bn-icon" aria-hidden="true">🏠</span>
+            <span class="bn-icon" aria-hidden="true"><svg class="ti"><use href="#ti-home"/></svg></span>
             <span class="bn-label">Inicio</span>
         </button>
         <button class="bottom-nav-btn" data-bn-group="carga"
                 onclick="BottomNav.select(this)" aria-label="Carga y análisis">
-            <span class="bn-icon" aria-hidden="true">📈</span>
+            <span class="bn-icon" aria-hidden="true"><svg class="ti"><use href="#ti-chart-line"/></svg></span>
             <span class="bn-label">Carga</span>
             <span class="bn-badge" id="bnAlertBadge" style="display:none">0</span>
         </button>
         <button class="bottom-nav-btn" data-bn-group="salud"
                 onclick="BottomNav.select(this)" aria-label="Salud y lesiones">
-            <span class="bn-icon" aria-hidden="true">❤️</span>
+            <span class="bn-icon" aria-hidden="true"><svg class="ti"><use href="#ti-heartbeat"/></svg></span>
             <span class="bn-label">Salud</span>
             <span class="bn-badge" id="bnInjuryBadge" style="display:none">0</span>
         </button>
         <button class="bottom-nav-btn" id="bnMoreBtn" data-bn-group="more"
                 onclick="BottomNav.toggleMore()" aria-label="Más secciones"
                 aria-haspopup="dialog" aria-expanded="false" aria-controls="bnMoreMenu">
-            <span class="bn-icon bn-icon-dots" aria-hidden="true">⋯</span>
+            <span class="bn-icon" aria-hidden="true"><svg class="ti"><use href="#ti-dots"/></svg></span>
             <span class="bn-label">Más</span>
         </button>
     </nav>
@@ -820,6 +844,14 @@
             const view = this._lastView[groupKey] || g.default;
             return g.items.find(i => i.view === view) || g.items[0];
         },
+        // Icono de un apartado: el SVG Tabler del sprite (campo `icon` de NavMenu.groups) o, si falta el campo
+        // o el símbolo, el emoji del label (nunca queda un hueco vacío). `emoji` viene de NavMenu (texto propio, no del usuario).
+        _iconHtml(icon, emoji) {
+            if (icon && document.getElementById('ti-' + icon)) {
+                return `<svg class="ti" aria-hidden="true" focusable="false"><use href="#ti-${icon}"/></svg>`;
+            }
+            return emoji;
+        },
         // Lista del grupo, generada desde NavMenu.groups (única fuente de verdad)
         _renderPanel(groupKey) {
             const panel = document.getElementById('bnPanel'), list = document.getElementById('bnPanelList');
@@ -828,10 +860,10 @@
             const active = this._activeItem(groupKey).view;
             panel.setAttribute('aria-label', this._splitLabel(g.label).text);
             list.innerHTML = g.items.map(item => {
-                const { icon, text } = this._splitLabel(item.label);
+                const { icon: emoji, text } = this._splitLabel(item.label);
                 const on = item.view === active;
                 return `<button type="button" class="bn-panel-item${on ? ' active' : ''}"${on ? ' aria-current="page"' : ''} onclick="BottomNav.selectPanel('${item.view}')">
-                    <span class="bn-panel-icon" aria-hidden="true">${icon}</span>
+                    <span class="bn-panel-icon" aria-hidden="true">${this._iconHtml(item.icon, emoji)}</span>
                     <span class="bn-panel-label">${text}</span>
                 </button>`;
             }).join('');
@@ -850,8 +882,9 @@
             this._setPillAway(false);   // al cambiar de pantalla la píldora vuelve a verse
             this._lastY = this._scrollY();
             if (!show) return;
-            const { icon, text } = this._splitLabel(this._activeItem(groupKey).label);
-            document.getElementById('bnPillIcon').textContent = icon;
+            const item = this._activeItem(groupKey);
+            const { icon: emoji, text } = this._splitLabel(item.label);
+            document.getElementById('bnPillIcon').innerHTML = this._iconHtml(item.icon, emoji);
             document.getElementById('bnPillLabel').textContent = text;
             this._renderPanel(groupKey);
         },
