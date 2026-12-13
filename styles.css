@@ -6684,21 +6684,46 @@ details[open] .ewma-toggle-hint { display: none; }
     .bottom-nav-btn.active,
     .bottom-nav-btn[aria-expanded="true"] { color: var(--primary); }
 
-    .bottom-nav-btn.active::before,
-    .bottom-nav-btn[aria-expanded="true"]::before {
+    /* Línea naranja de la pestaña resaltada: UN solo elemento (#bnIndicator) que BottomNav desliza con transform
+       (translateX = índice × 100%); su ancho es una pestaña (lo fija BottomNav, 25% por defecto) y la raya va dentro.
+       Sin transición hasta la segunda colocación (bn-ind-ready), para que al abrir la app no se deslice. */
+    .bn-indicator {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 25%;
+        height: 2px;
+        pointer-events: none;
+    }
+    .bn-indicator::after {
         content: '';
         position: absolute;
         top: 0;
+        bottom: 0;
         left: 25%;
         right: 25%;
-        height: 2px;
         border-radius: 0 0 3px 3px;
         background: var(--primary);
     }
+    .bn-indicator.bn-ind-ready { transition: transform 0.28s cubic-bezier(0.3, 0.8, 0.3, 1); }
 
-    /* Con el cajón "Más" abierto solo "Más" aparece resaltado (nunca dos a la vez) */
+    /* Rebote del icono al activarse su pestaña (solo transform; BottomNav activa bn-ready tras la primera colocación) */
+    @keyframes bn-pop {
+        0% { transform: scale(1); }
+        40% { transform: scale(1.2); }
+        100% { transform: scale(1); }
+    }
+    .bottom-nav.bn-ready .bottom-nav-btn.active .bn-icon,
+    .bottom-nav.bn-ready .bottom-nav-btn[aria-expanded="true"] .bn-icon { animation: bn-pop 0.3s ease; }
+
+    /* Con el cajón "Más" abierto solo "Más" aparece resaltado (nunca dos a la vez; la línea ya se ha ido a «Más») */
     .bottom-nav.bn-more-open .bottom-nav-btn.active:not([aria-expanded="true"]) { color: var(--text-muted); }
-    .bottom-nav.bn-more-open .bottom-nav-btn.active:not([aria-expanded="true"])::before { display: none; }
+
+    @media (prefers-reduced-motion: reduce) {
+        .bn-indicator.bn-ind-ready { transition: none; }
+        .bottom-nav.bn-ready .bottom-nav-btn.active .bn-icon,
+        .bottom-nav.bn-ready .bottom-nav-btn[aria-expanded="true"] .bn-icon { animation: none; }
+    }
 
     .bottom-nav-btn .bn-badge {
         position: absolute;

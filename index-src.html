@@ -767,6 +767,7 @@
     <div class="bn-panel-overlay" id="bnPanelOverlay" onclick="BottomNav.closePanel()"></div>
 
     <nav class="bottom-nav" id="bottomNav" aria-label="Navegación principal">
+        <span class="bn-indicator" id="bnIndicator" aria-hidden="true"></span>
         <button class="bottom-nav-btn active" data-bn-group="dashboard"
                 onclick="BottomNav.select(this)" aria-label="Inicio — Dashboard principal" aria-current="page">
             <span class="bn-icon" aria-hidden="true"><svg class="ti"><use href="#ti-home"/></svg></span>
@@ -872,6 +873,7 @@
                     if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
                 });
                 this._syncPill(group);
+                this._moveIndicator();
             }
             // Show/hide the in-view FAB (only on dashboard/Hoy)
             const fab = document.getElementById('dashboardFab');
@@ -1021,8 +1023,26 @@
             document.getElementById('bnMoreOverlay').classList.toggle('bn-more-open', open);
             document.getElementById('bottomNav').classList.toggle('bn-more-open', open);
             document.getElementById('bnMoreBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+            this._moveIndicator();
         },
 
+        // Línea naranja de la barra: se desliza bajo la pestaña resaltada (la de «Más» mientras el cajón está abierto).
+        // Solo cambia transform; la primera colocación es sin transición (al abrir la app no debe deslizarse desde la izquierda)
+        // y a partir de la segunda se activan el deslizamiento (bn-ind-ready) y el rebote del icono (bn-ready).
+        _moveIndicator() {
+            const ind = document.getElementById('bnIndicator'), nav = document.getElementById('bottomNav');
+            if (!ind || !nav) return;
+            const btns = Array.from(document.querySelectorAll('.bottom-nav-btn'));
+            const target = nav.classList.contains('bn-more-open')
+                ? document.getElementById('bnMoreBtn')
+                : btns.find(b => b.classList.contains('active'));
+            const i = btns.indexOf(target);
+            if (i < 0) return;
+            if (this._indPlaced) { ind.classList.add('bn-ind-ready'); nav.classList.add('bn-ready'); }
+            this._indPlaced = true;
+            ind.style.width = (100 / btns.length) + '%';
+            ind.style.transform = 'translateX(' + (i * 100) + '%)';
+        },
         init() {
             this.renderMore();
             this.syncToView('dashboard');
