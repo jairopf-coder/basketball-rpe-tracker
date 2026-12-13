@@ -9943,7 +9943,7 @@ details[open] .ewma-toggle-hint { display: none; }
 }
 .bn-more-item:active { background: var(--border); }
 
-.bn-more-icon { font-size: 1.6rem; line-height: 1; }
+.bn-more-icon { display: flex; font-size: 1.6rem; line-height: 1; }   /* el SVG Tabler mide 1em */
 
 .bn-more-label {
     font-size: 0.72rem;

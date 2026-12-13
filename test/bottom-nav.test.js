@@ -136,7 +136,8 @@ test('"Más" pasa de 14 a solo Equipo y Rendimiento, cada uno con su título', (
     const h = e.els.bnMoreBody.innerHTML;
     assert.ok(/bn-more-title">Equipo</.test(h) && /bn-more-title">Rendimiento</.test(h));
     assert.strictEqual((h.match(/class="bn-more-item"/g) || []).length, 5);
-    assert.ok(/bn-more-icon" aria-hidden="true">🏋️</.test(h) && />Gimnasio</.test(h), 'icono y texto separados del label');
+    assert.ok(/bn-more-icon" aria-hidden="true"><svg class="ti"[^>]*><use href="#ti-barbell"\/><\/svg><\/span>/.test(h) && />Gimnasio</.test(h), 'icono Tabler y texto separados del label');
+    assert.ok(!/🏋️/.test(h), 'el emoji no se duplica');
 });
 
 test('un grupo nuevo en NavMenu.groups aparece solo en "Más" (ya no hay lista a mano)', () => {
@@ -401,6 +402,20 @@ test('iconos: la píldora y la lista usan el SVG Tabler de CADA apartado (campo 
         assert.ok(e.els.bnPanelList.innerHTML.includes(`<use href="#ti-${item.icon}"/>`), `${key}/${item.view}: lista`);
         assert.ok(!/<svg[^>]*>.*<\/svg>.*<svg/s.test(e.els.bnPillIcon.innerHTML), 'un solo icono en la píldora');
     }
+});
+
+test('iconos: el cajón «Más» dibuja el SVG Tabler de CADA apartado de los grupos que no están en la barra', () => {
+    const e = loadBottomNav(); e.BN.renderMore();
+    const h = e.els.bnMoreBody.innerHTML;
+    for (const key of e.BN.moreGroups()) for (const item of e.NM.groups[key].items) {
+        assert.ok(h.includes(`<use href="#ti-${item.icon}"/>`), `${key}/${item.view} sin icono Tabler en el cajón`);
+    }
+    assert.strictEqual((h.match(/bn-more-icon"[^>]*><svg/g) || []).length, e.BN.moreGroups().reduce((n, k) => n + e.NM.groups[k].items.length, 0));
+});
+
+test('iconos: el cajón «Más» usa el emoji si falta el símbolo', () => {
+    const e = loadBottomNav(); delete e.els['ti-barbell']; e.BN.renderMore();
+    assert.ok(/bn-more-icon" aria-hidden="true">🏋️</.test(e.els.bnMoreBody.innerHTML));
 });
 
 test('iconos: si falta el campo icon o el símbolo del sprite, se usa el emoji del label (nunca un hueco)', () => {
