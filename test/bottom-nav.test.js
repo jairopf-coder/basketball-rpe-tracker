@@ -49,7 +49,7 @@ function loadBottomNav() {
         bnMoreMenu: makeEl({ attrs: { 'aria-hidden': 'true' } }), bnMoreOverlay: makeEl(), bottomNav: makeEl(),
         bnMoreBody: makeEl(), dashboardFab: makeEl(),
         bnPill: makeEl({ hidden: true, attrs: { 'aria-expanded': 'false' } }), bnPanel: makeEl(), bnPanelList: makeEl(), bnPanelOverlay: makeEl(),
-        bnPillIcon: makeEl(), bnPillLabel: makeEl(),
+        bnPillIcon: makeEl(), bnPillLabel: makeEl(), bnIndicator: makeEl(),
         bnMoreBtn: makeEl({ dataset: { bnGroup: 'more' }, attrs: { 'aria-expanded': 'false' } }),
     };
     const btns = [
@@ -436,6 +436,46 @@ test('iconos: el HTML de las etiquetas lleva el emoji de siempre (PC y fallback)
     }
 });
 
+// ── Indicador deslizante de la barra ─────────────────────────────────
+const indX = e => e.els.bnIndicator.style.transform;
+
+test('indicador: init lo coloca bajo Inicio, a ancho de pestaña y SIN transición (no se desliza al abrir la app)', () => {
+    const e = loadBottomNav(); e.BN.init();
+    assert.strictEqual(indX(e), 'translateX(0%)');
+    assert.strictEqual(e.els.bnIndicator.style.width, '25%');
+    assert.ok(!e.els.bnIndicator.classList.contains('bn-ind-ready') && !e.els.bottomNav.classList.contains('bn-ready'));
+});
+
+test('indicador: sigue a la pestaña resaltada (Carga 100%, Salud 200%) y desde la 2ª colocación activa deslizamiento y rebote', () => {
+    const e = loadBottomNav(); e.BN.init();
+    e.tap('carga'); assert.strictEqual(indX(e), 'translateX(100%)');
+    assert.ok(e.els.bnIndicator.classList.contains('bn-ind-ready') && e.els.bottomNav.classList.contains('bn-ready'));
+    e.tap('salud'); assert.strictEqual(indX(e), 'translateX(200%)');
+    e.tap('dashboard'); assert.strictEqual(indX(e), 'translateX(0%)');
+});
+
+test('indicador: una pantalla de Equipo/Rendimiento lo lleva a «Más» (300%) y una navegación sin la barra también lo mueve', () => {
+    const e = loadBottomNav(); e.BN.init();
+    e.BN.syncToView('objectives'); assert.strictEqual(indX(e), 'translateX(300%)');
+    e.BN.syncToView('wellness'); assert.strictEqual(indX(e), 'translateX(200%)');
+});
+
+test('indicador: con el cajón «Más» abierto va a «Más» y al cerrarlo vuelve a la pestaña activa', () => {
+    const e = loadBottomNav(); e.BN.init(); e.tap('carga');
+    e.BN.toggleMore(); assert.strictEqual(indX(e), 'translateX(300%)');
+    e.BN.closeMore(); assert.strictEqual(indX(e), 'translateX(100%)');
+});
+
+test('indicador: una pantalla suelta fuera del menú (\"medical\") lo deja donde estaba', () => {
+    const e = loadBottomNav(); e.BN.init(); e.tap('salud');
+    e.BN.syncToView('medical'); assert.strictEqual(indX(e), 'translateX(200%)');
+});
+
+test('indicador: si la barra no está en el DOM, BottomNav no falla', () => {
+    const e = loadBottomNav(); delete e.els.bnIndicator;
+    assert.doesNotThrow(() => { e.BN.init(); e.tap('carga'); });
+});
+
 // ── Fase 3: esconder la píldora al bajar y mostrarla al subir ────────
 const scrolling = () => { const e = loadBottomNav(); e.BN.init(); e.BN.syncToView('teamload'); return e; };
 
@@ -618,7 +658,7 @@ test('CSS: con el cajón abierto solo "Más" aparece resaltado', () => {
 });
 
 test('CSS: PC e iPad (≥641px) intactos — barra, píldora y lista viven SOLO en @media (max-width: 640px)', () => {
-    for (const needle of ['.nav-groups { display: none; }', '.bottom-nav {', '--bn-h: 56px', '.bn-pill:not([hidden]) {', '.bn-panel.bn-open {', '.bn-panel-overlay.bn-open {', 'body.has-pill {']) {
+    for (const needle of ['.nav-groups { display: none; }', '.bottom-nav {', '.bn-indicator {', '--bn-h: 56px', '.bn-pill:not([hidden]) {', '.bn-panel.bn-open {', '.bn-panel-overlay.bn-open {', 'body.has-pill {']) {
         const idx = clean.lastIndexOf(needle); assert.ok(idx >= 0, needle);
         assert.ok(enclosingAtRules(idx).some(h => /^@media\s*\(max-width:\s*640px\)/.test(h)), `${needle} fuera de @media (max-width: 640px)`);
     }
@@ -807,6 +847,36 @@ test('atribución: README y licencia MIT de Tabler (© Paweł Kuna) y comentario
     const lic = read('licencias/tabler-icons-LICENSE.txt');
     assert.ok(/MIT License/.test(lic) && /Paweł Kuna/.test(lic) && /Permission is hereby granted/.test(lic));
     assert.ok(/Tabler Icons[^]*MIT[^]*Paweł Kuna/.test(html.slice(html.indexOf('id="splash"'), html.indexOf('<div id="app"'))));
+});
+
+test('index.html: el indicador es el primer hijo de la barra, decorativo (aria-hidden) y no ocupa sitio entre los botones', () => {
+    const nav = html.slice(html.indexOf('<nav class="bottom-nav"'));
+    assert.ok(/^<nav class="bottom-nav" id="bottomNav"[^>]*>\s*<span class="bn-indicator" id="bnIndicator" aria-hidden="true"><\/span>/.test(nav));
+    assert.strictEqual((nav.slice(0, nav.indexOf('</nav>')).match(/<button class="bottom-nav-btn/g) || []).length, 4);
+});
+
+test('CSS: el indicador es un único elemento absoluto que solo anima transform; la línea estática por pestaña ya no existe', () => {
+    const b = rule('.bn-indicator').body;
+    assert.ok(/position:\s*absolute/.test(b) && /top:\s*0/.test(b) && /pointer-events:\s*none/.test(b));
+    const tr = /transition:\s*([^;]+);/.exec(rule('.bn-indicator.bn-ind-ready').body);
+    assert.ok(tr && /^transform\s/.test(tr[1].trim()) && !/,/.test(tr[1].replace(/\([^)]*\)/g, '')), 'solo transform');
+    assert.ok(!/transition/.test(b), 'sin transición hasta que BottomNav la activa');
+    assert.ok(!/\.bottom-nav-btn(\.active|\[aria-expanded="true"\])::before/.test(clean), 'queda la línea estática antigua');
+    assert.ok(/\.bn-indicator::after\s*\{[^}]*background:\s*var\(--primary\)/.test(clean), 'la raya naranja va en ::after');
+});
+
+test('CSS: el rebote del icono usa solo transform y solo tras la primera colocación (.bn-ready)', () => {
+    const kf = /@keyframes bn-pop\s*\{([\s\S]*?)\n    \}/.exec(clean);
+    assert.ok(kf && /transform:\s*scale\(1\.2\)/.test(kf[1]) && !/opacity|width|height|top|left/.test(kf[1]));
+    assert.ok(/\.bottom-nav\.bn-ready \.bottom-nav-btn\.active \.bn-icon[^{]*\{\s*animation:\s*bn-pop/.test(clean));
+});
+
+test('CSS: prefers-reduced-motion quita el deslizamiento del indicador y el rebote', () => {
+    const idx = clean.indexOf('.bn-indicator.bn-ind-ready { transition: none; }');
+    assert.ok(idx >= 0);
+    const at = enclosingAtRules(idx);
+    assert.ok(at.some(h => /prefers-reduced-motion:\s*reduce/.test(h)) && at.some(h => /max-width:\s*640px/.test(h)));
+    assert.ok(/animation:\s*none/.test(clean.slice(idx, clean.indexOf('}\n    }', idx) + 1)));
 });
 
 test('CSS: llaves equilibradas', () => {
