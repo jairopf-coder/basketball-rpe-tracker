@@ -2,46 +2,50 @@
 
 const NavMenu = {
     groups: {
-        dashboard: { label: '📊 Inicio', direct: 'dashboard' },
+        dashboard: { label: '📊 Inicio', icon: 'home', direct: 'dashboard' },
         carga: {
             label: '🏋️ Carga',
+            icon: 'chart-line',
             // Los items de TODOS los grupos salen solos en el móvil (BottomNav, index.html):
             // la fila de subsecciones para Carga/Salud y el cajón "Más" para el resto.
             // Formato del label: "<emoji> <texto>" (el emoji se separa por el primer espacio).
+            // `icon` = nombre del icono Tabler (símbolo #ti-<icon> del sprite de index.html) para la navegación móvil;
+            // si falta, BottomNav usa el emoji del label.
             items: [
-                { view: 'teamload',  label: '🔥 Carga equipo' },   // incluye el Dashboard Microciclo debajo del mapa de calor
-                { view: 'analytics', label: '📈 Análisis A:C' },
-                { view: 'gpsanalytics', label: '📡 GPS' },
-                { view: 'weekplan',  label: '📅 Planificación' },
-                { view: 'sessions',  label: '📋 Historial' },
-                { view: 'calendar',  label: '🗓️ Calendario' },
+                { view: 'teamload',  icon: 'flame', label: '🔥 Carga equipo' },   // incluye el Dashboard Microciclo debajo del mapa de calor
+                { view: 'analytics', icon: 'chart-bar', label: '📈 Análisis A:C' },
+                { view: 'gpsanalytics', icon: 'antenna', label: '📡 GPS' },
+                { view: 'weekplan',  icon: 'calendar-week', label: '📅 Planificación' },
+                { view: 'sessions',  icon: 'clipboard-list', label: '📋 Historial' },
+                { view: 'calendar',  icon: 'calendar', label: '🗓️ Calendario' },
             ],
             default: 'teamload'
         },
         salud: {
             label: '❤️ Salud',
+            icon: 'heartbeat',
             items: [
-                { view: 'wellness',    label: '❤️ Wellness' },
-                { view: 'injury',      label: '🏥 Lesiones' },
-                { view: 'rehab',       label: '💪 Readaptación' },
-                { view: 'prediction',  label: '🔮 Predicción' },
+                { view: 'wellness',    icon: 'heart', label: '❤️ Wellness' },
+                { view: 'injury',      icon: 'first-aid-kit', label: '🏥 Lesiones' },
+                { view: 'rehab',       icon: 'activity-heartbeat', label: '💪 Readaptación' },
+                { view: 'prediction',  icon: 'crystal-ball', label: '🔮 Predicción' },
             ],
             default: 'wellness'
         },
         equipo: {
             label: '👥 Equipo',
             items: [
-                { view: 'players',    label: '👥 Jugadoras' },
-                { view: 'teamstatus', label: '🚦 Estado equipo' },
-                { view: 'objectives', label: '🎯 Próximos objetivos' },
+                { view: 'players',    icon: 'users', label: '👥 Jugadoras' },
+                { view: 'teamstatus', icon: 'traffic-lights', label: '🚦 Estado equipo' },
+                { view: 'objectives', icon: 'target', label: '🎯 Próximos objetivos' },
             ],
             default: 'players'
         },
         rendimiento: {
             label: '💪 Rendimiento',
             items: [
-                { view: 'gym',   label: '🏋️ Gimnasio' },
-                { view: 'tests', label: '📊 Tests' },
+                { view: 'gym',   icon: 'barbell', label: '🏋️ Gimnasio' },
+                { view: 'tests', icon: 'report-analytics', label: '📊 Tests' },
             ],
             default: 'gym'
         }

@@ -6672,7 +6672,6 @@ details[open] .ewma-toggle-hint { display: none; }
         line-height: 1;
         transition: transform 0.15s ease;
     }
-    .bottom-nav-btn .bn-icon-dots { font-size: 1.9rem; font-weight: 700; }
 
     .bottom-nav-btn span.bn-label {
         line-height: 1.1;
@@ -6723,6 +6722,19 @@ details[open] .ewma-toggle-hint { display: none; }
     [data-theme="dark"] .bottom-nav {
         box-shadow: 0 -2px 16px rgba(0,0,0,0.40);
     }
+}
+
+/* Iconos Tabler de la navegación (sprite en index.html): trazo con el color del texto, así el activo se ve naranja.
+   El tamaño lo da el font-size del contenedor (1em). */
+.ti {
+    width: 1em;
+    height: 1em;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 /* ===== MÓVIL: píldora de subsecciones sobre la barra inferior =====
@@ -6776,7 +6788,7 @@ details[open] .ewma-toggle-hint { display: none; }
         transition: transform 0.2s ease, opacity 0.2s ease, visibility 0s linear 0.2s;
     }
     .bn-pill[aria-expanded="true"] { border-color: var(--primary); }
-    .bn-pill-icon { font-size: 1.15rem; line-height: 1; }
+    .bn-pill-icon { display: flex; font-size: 1.3rem; line-height: 1; }
     /* Sin overflow:hidden ni ellipsis en el texto y con el color fijado en el propio texto: en iPhone (WebKit) el texto
        de este elemento dejaba de pintarse tras esconder y volver a mostrar la píldora (solo se veía el emoji).
        El ancho lo limita la propia píldora (max-width: 100vw - 24px). */
@@ -6875,7 +6887,7 @@ details[open] .ewma-toggle-hint { display: none; }
     }
     .bn-panel-item:active { background: var(--border); }
     .bn-panel-item.active { color: var(--primary); font-weight: 700; }
-    .bn-panel-icon { width: 1.6rem; font-size: 1.3rem; line-height: 1; text-align: center; }
+    .bn-panel-icon { display: flex; align-items: center; justify-content: center; width: 1.6rem; font-size: 1.45rem; line-height: 1; }
     /* color explícito en el propio texto (los iconos son emoji y no dependen del color); sin overflow:hidden */
     .bn-panel-label { color: inherit; -webkit-text-fill-color: currentColor; white-space: nowrap; }
 

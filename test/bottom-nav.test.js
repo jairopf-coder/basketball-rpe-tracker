@@ -58,6 +58,8 @@ function loadBottomNav() {
         makeEl({ dataset: { bnGroup: 'salud' } }),
         els.bnMoreBtn,
     ];
+    // Símbolos del sprite Tabler de index.html: _iconHtml solo dibuja el SVG si el símbolo existe
+    for (const m of html.matchAll(/<symbol id="(ti-[a-z0-9-]+)"/g)) els[m[1]] = makeEl();
     // La lista se abre/cierra con la clase bn-open: `hidden` es solo una lectura cómoda para los tests
     Object.defineProperty(els.bnPanel, 'hidden', { get() { return !this.classList.contains('bn-open'); } });
     const body = makeEl(), listeners = {};
@@ -263,7 +265,7 @@ test('píldora: aparece en CADA pantalla de un grupo con items (Carga, Salud, Eq
 test('píldora: muestra icono y nombre del apartado activo (label "<emoji> <texto>" separado por el primer espacio)', () => {
     const e = loadBottomNav();
     e.BN.syncToView('objectives');
-    assert.strictEqual(e.els.bnPillIcon.textContent, '🎯');
+    assert.ok(e.els.bnPillIcon.innerHTML.includes('<use href="#ti-target"/>'), 'icono Tabler en la píldora');
     assert.strictEqual(e.els.bnPillLabel.textContent, 'Próximos objetivos');
     e.BN.syncToView('gpsanalytics');
     assert.strictEqual(e.els.bnPillLabel.textContent, 'GPS');
@@ -286,7 +288,8 @@ test('lista: se genera desde NavMenu.groups, un botón por apartado, y marca SOL
 test('lista: icono y texto van separados, y "Próximos objetivos" llega entero (el recorte es cosa del CSS)', () => {
     const e = loadBottomNav(); e.BN.syncToView('objectives');
     const h = e.els.bnPanelList.innerHTML;
-    assert.ok(/bn-panel-icon" aria-hidden="true">🎯</.test(h) && />Próximos objetivos</.test(h));
+    assert.ok(/bn-panel-icon" aria-hidden="true"><svg class="ti"[^>]*><use href="#ti-target"\/><\/svg><\/span>/.test(h) && />Próximos objetivos</.test(h));
+    assert.ok(!/🎯/.test(h), 'el emoji no se duplica');
 });
 
 test('un grupo nuevo en NavMenu.groups tiene píldora y lista sin tocar BottomNav', () => {
@@ -387,6 +390,35 @@ test('init(): los listeners de cierre se registran UNA sola vez aunque se llame 
     const e = loadBottomNav(); e.BN.init(); e.BN.init();
     assert.strictEqual((e.listeners.pointerdown || []).length, 0, 'tocar fuera lo resuelve el fondo, no un listener global');
     assert.strictEqual((e.listeners.keydown || []).length, 1);
+});
+
+// ── Iconos Tabler ────────────────────────────────────────────────────
+test('iconos: la píldora y la lista usan el SVG Tabler de CADA apartado (campo icon de NavMenu.groups)', () => {
+    const e = loadBottomNav();
+    for (const [key, g] of groupsWithItems(e.NM)) for (const item of g.items) {
+        e.BN.syncToView(item.view);
+        assert.ok(e.els.bnPillIcon.innerHTML.includes(`<use href="#ti-${item.icon}"/>`), `${key}/${item.view}: píldora`);
+        assert.ok(e.els.bnPanelList.innerHTML.includes(`<use href="#ti-${item.icon}"/>`), `${key}/${item.view}: lista`);
+        assert.ok(!/<svg[^>]*>.*<\/svg>.*<svg/s.test(e.els.bnPillIcon.innerHTML), 'un solo icono en la píldora');
+    }
+});
+
+test('iconos: si falta el campo icon o el símbolo del sprite, se usa el emoji del label (nunca un hueco)', () => {
+    const e = loadBottomNav();
+    delete e.els['ti-target'];                       // símbolo que falta
+    e.BN.syncToView('objectives');
+    assert.ok(e.els.bnPillIcon.innerHTML === '🎯' && e.els.bnPanelList.innerHTML.includes('>🎯<'));
+    e.NM.groups.carga.items[0].icon = undefined;     // campo que falta
+    e.BN.syncToView('teamload');
+    assert.strictEqual(e.els.bnPillIcon.innerHTML, '🔥');
+});
+
+test('iconos: el HTML de las etiquetas lleva el emoji de siempre (PC y fallback) y todo item tiene icon', () => {
+    const e = loadBottomNav();
+    for (const [key, g] of groupsWithItems(e.NM)) for (const item of g.items) {
+        assert.ok(item.icon && /^[a-z0-9-]+$/.test(item.icon), `${key}/${item.view} sin icon válido`);
+        assert.ok(/^\S+ \S/.test(item.label), `${item.view}: el label conserva "<emoji> <texto>"`);
+    }
 });
 
 // ── Fase 3: esconder la píldora al bajar y mostrarla al subir ────────
@@ -706,6 +738,60 @@ test('CSS: con la píldora visible el contenido deja sitio (has-pill ≥ píldor
     assert.ok(idx >= 0 && enclosingAtRules(idx).some(h => /^@media\s*\(max-width:\s*640px\)/.test(h)));
     const extra = +/body\.has-pill\s*\{\s*padding-bottom:\s*calc\(var\(--bn-total\)\s*\+\s*(\d+)px\)/.exec(clean)[1];
     assert.ok(extra >= 44 + 10 + 8, `has-pill deja ${extra}px (<62px)`);
+});
+
+test('iconos: el sprite está incrustado, no se dibuja y va tras #splash y antes de #app (sin red, sin CDN)', () => {
+    const m = /<svg width="0" height="0"[^>]*>(?:(?!<\/svg>)[\s\S])*<defs>([\s\S]*?)<\/defs><\/svg>/.exec(html);
+    assert.ok(m, 'falta el sprite');
+    const tag = m[0].slice(0, m[0].indexOf('>') + 1);
+    assert.ok(/position:\s*absolute/.test(tag) && /aria-hidden="true"/.test(tag), 'el sprite no se pinta ni se anuncia');
+    assert.ok(html.indexOf('id="splash"') < html.indexOf(m[0]) && html.indexOf(m[0]) < html.indexOf('<div id="app"'));
+    assert.ok(!/https?:|<script|<image|<foreignObject|xlink:href/i.test(m[0].replace(/<!--[\s\S]*?-->/g, '')), 'el sprite no referencia nada externo');
+    assert.ok(!/<link[^>]*(tabler|cdn)|cdn\.jsdelivr|unpkg|tabler-icons\.min\.css/i.test(html), 'sin CDN de Tabler');
+});
+
+test('iconos: cada icon de NavMenu.groups tiene su <symbol> y no sobra ningún símbolo', () => {
+    const symbols = [...html.matchAll(/<symbol id="ti-([a-z0-9-]+)" viewBox="0 0 24 24">/g)].map(x => x[1]);
+    assert.strictEqual(new Set(symbols).size, symbols.length, 'símbolos repetidos');
+    const NM = loadBottomNav().NM;
+    const used = new Set(['dots']);   // "Más" no es un grupo de NavMenu
+    for (const g of Object.values(NM.groups)) { if (g.icon) used.add(g.icon); (g.items || []).forEach(i => used.add(i.icon)); }
+    for (const u of used) assert.ok(symbols.includes(u), `falta el símbolo ti-${u}`);
+    for (const s of symbols) assert.ok(used.has(s), `símbolo sin usar: ti-${s}`);
+});
+
+test('iconos: cada símbolo trae solo trazos (path) del paquete Tabler, sin colores fijos', () => {
+    const body = html.match(/<symbol id="ti-[\s\S]*?<\/symbol>/g);
+    assert.ok(body && body.length >= 19);
+    for (const s of body) {
+        assert.ok(/<path d="[^"]+"\/>/.test(s) && !/fill=|stroke=|style=|<g[ >]/.test(s), s.slice(0, 40));
+    }
+});
+
+test('iconos: la barra inferior usa los iconos de NavMenu.groups (Inicio, Carga, Salud) y puntos para Más, sin emoji', () => {
+    const NM = loadBottomNav().NM;
+    const bar = html.slice(html.indexOf('<nav class="bottom-nav"'), html.indexOf('</nav>', html.indexOf('<nav class="bottom-nav"')));
+    for (const key of ['dashboard', 'carga', 'salud']) {
+        const btn = new RegExp(`data-bn-group="${key}"[\\s\\S]*?</button>`).exec(bar)[0];
+        assert.ok(btn.includes(`<use href="#ti-${NM.groups[key].icon}"/>`), `${key}: icono de la barra distinto del de NavMenu`);
+    }
+    assert.ok(/id="bnMoreBtn"[\s\S]*?<use href="#ti-dots"\/>/.test(bar));
+    const icons = [...bar.matchAll(/<span class="bn-icon"[^>]*>([\s\S]*?)<\/span>/g)].map(x => x[1]);
+    assert.strictEqual(icons.length, 4);
+    for (const i of icons) assert.ok(/^<svg class="ti"><use href="#ti-[a-z-]+"\/><\/svg>$/.test(i) && !/[^\x00-\x7F]/.test(i), i);
+});
+
+test('CSS: .ti dibuja con el color del texto (activo = naranja), sin relleno, y mide 1em', () => {
+    const b = rule('.ti').body;
+    assert.ok(/stroke:\s*currentColor/.test(b) && /fill:\s*none/.test(b) && /width:\s*1em/.test(b) && /height:\s*1em/.test(b));
+    assert.ok(/stroke-linecap:\s*round/.test(b) && /stroke-linejoin:\s*round/.test(b));
+});
+
+test('atribución: README y licencia MIT de Tabler (© Paweł Kuna) y comentario junto al sprite', () => {
+    assert.ok(/Tabler Icons/.test(read('README.md')) && /MIT/.test(read('README.md')) && /Paweł Kuna/.test(read('README.md')));
+    const lic = read('licencias/tabler-icons-LICENSE.txt');
+    assert.ok(/MIT License/.test(lic) && /Paweł Kuna/.test(lic) && /Permission is hereby granted/.test(lic));
+    assert.ok(/Tabler Icons[^]*MIT[^]*Paweł Kuna/.test(html.slice(html.indexOf('id="splash"'), html.indexOf('<div id="app"'))));
 });
 
 test('CSS: llaves equilibradas', () => {
