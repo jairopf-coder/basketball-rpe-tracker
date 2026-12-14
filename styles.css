@@ -1440,7 +1440,9 @@ header h1 {
 /* Agenda vertical del calendario (móvil): una fila por día en vez de
    la rejilla de 7 columnas, para evitar celdas de alto desigual y el
    ancho excesivo en pantallas estrechas. Reutiliza .session-count,
-   .cal-rpe-avg, .cal-slot-line y .ratio-badge tal cual. */
+   .cal-rpe-avg, .cal-slot-line y .ratio-badge tal cual. Los datos del
+   día van en una sola línea (flex con salto si no caben) para acortar
+   el scroll del mes. */
 .calendar-agenda {
     display: flex;
     flex-direction: column;
@@ -1453,10 +1455,12 @@ header h1 {
 .cal-agenda-row {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: 0.6rem;
+    box-sizing: border-box;
+    min-height: 44px; /* mínimo recomendado para pulsar en iOS */
     background: var(--bg-surface);
     border-radius: 8px;
-    padding: 0.6rem 0.75rem;
+    padding: 0.3rem 0.75rem;
     cursor: pointer;
     transition: background 0.15s;
 }
@@ -1472,7 +1476,7 @@ header h1 {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    min-width: 42px;
+    min-width: 36px;
     flex-shrink: 0;
 }
 
@@ -1495,12 +1499,20 @@ header h1 {
     min-width: 0;
     font-size: 0.8rem;
     color: var(--gray);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.15rem 0.6rem;
 }
 
-.cal-agenda-sessions .cal-slot-line {
-    white-space: normal;
-    overflow: visible;
-    text-overflow: initial;
+/* Dentro de la fila, los datos van en línea: se quitan los márgenes
+   verticales que tienen en la rejilla de escritorio. */
+.cal-agenda-sessions .session-count,
+.cal-agenda-sessions .cal-rpe-avg,
+.cal-agenda-sessions .cal-slot-line,
+.cal-agenda-sessions .ratio-badge,
+.cal-agenda-sessions .cal-individual {
+    margin: 0;
 }
 
 .cal-agenda-empty {
