@@ -619,26 +619,26 @@ test('index.html: el cajón nace cerrado y accesible; el botón "Más" declara a
     assert.ok(!/id="bnMoreMenu"[^>]*style="display:none"/.test(html), 'ya no depende de style inline');
 });
 
-test('CSS: la cápsula mide ≥44px, flota sobre el borde (con la zona segura del iPhone aparte) y --bn-total es su borde superior', () => {
+test('CSS: la zona de botones mide ≥44px y la zona segura es un relleno interior aparte (--bn-total = botones + zona segura)', () => {
     const root = /--bn-h:\s*(\d+)px/.exec(clean); assert.ok(root);
     assert.ok(+root[1] >= 44, `--bn-h=${root[1]}px < 44px (mínimo recomendado para pulsar en iOS)`);
-    assert.ok(/--bn-bottom:\s*max\(8px,\s*calc\(env\(safe-area-inset-bottom, 0px\)\s*-\s*10px\)\)/.test(clean), 'separación inferior con zona segura');
-    assert.ok(/--bn-total:\s*calc\(var\(--bn-h\)\s*\+\s*var\(--bn-bottom\)\)/.test(clean), '--bn-total = alto + separación = borde superior');
+    assert.ok(/--bn-total:\s*calc\(var\(--bn-h\)\s*\+\s*env\(safe-area-inset-bottom/.test(clean));
+    assert.ok(!/--bn-bottom/.test(clean), 'ya no hay separación inferior: la barra va pegada al borde');
     const bar = rule('.bottom-nav').body;
-    assert.ok(/height:\s*var\(--bn-h\)/.test(bar) && /bottom:\s*var\(--bn-bottom\)/.test(bar));
-    assert.ok(!/padding-bottom/.test(bar), 'la zona segura ya no se rellena dentro de la barra');
+    assert.ok(/height:\s*var\(--bn-total\)/.test(bar) && /padding-bottom:\s*env\(safe-area-inset-bottom/.test(bar));
 });
 
-test('CSS: la barra es una cápsula flotante — márgenes laterales ≥12px, esquinas ≥24px, borde, sombra, sin desenfoque ni overflow', () => {
+test('CSS: la barra va acoplada — todo el ancho, pegada al borde inferior, esquinas superiores redondeadas, sin huecos ni zócalo', () => {
     const bar = rule('.bottom-nav').body;
-    assert.ok(/left:\s*max\(12px,\s*env\(safe-area-inset-left/.test(bar) && /right:\s*max\(12px,\s*env\(safe-area-inset-right/.test(bar));
-    assert.ok(px(bar, 'border-radius') >= 24, 'esquinas redondeadas');
-    assert.ok(/border:\s*1px solid var\(--border\)/.test(bar) && /box-shadow:/.test(bar) && /z-index:\s*200/.test(bar));
+    assert.ok(/bottom:\s*0\s*;/.test(bar) && /left:\s*0\s*;/.test(bar) && /right:\s*0\s*;/.test(bar), 'pegada a los tres bordes');
+    const r = /border-radius:\s*(\d+)px (\d+)px 0 0/.exec(bar);
+    assert.ok(r && +r[1] >= 16 && r[1] === r[2], 'esquinas superiores redondeadas y abajo rectas');
+    assert.ok(/border-top:\s*1px solid var\(--border\)/.test(bar) && /box-shadow:/.test(bar) && /z-index:\s*200/.test(bar));
     assert.ok(!/backdrop-filter|overflow/.test(bar), 'sin backdrop-filter ni overflow (WebKit)');
-    assert.ok(!/border-top/.test(bar) && !/left:\s*0\b/.test(bar), 'ya no es una banda a todo el ancho');
+    assert.ok(!/bn-dock/.test(css + html), 'ya no existe el zócalo');
 });
 
-test('CSS: con el cajón «Más» abierto la cápsula sube sobre su fondo oscuro (1060 > 1050) y bajo el cajón (1100)', () => {
+test('CSS: con el cajón «Más» abierto la barra sube sobre su fondo oscuro (1060 > 1050) y bajo el cajón (1100)', () => {
     const z = +/z-index:\s*(\d+)/.exec(rule('.bottom-nav.bn-more-open').body)[1];
     const ov = +/z-index:\s*(\d+)/.exec(rule('.bn-more-overlay').body)[1], menu = +/z-index:\s*(\d+)/.exec(rule('.bn-more-menu').body)[1];
     assert.ok(z > ov && z < menu, `${ov} < ${z} < ${menu}`);
@@ -649,14 +649,14 @@ test('CSS: icono + gap + etiqueta CABEN dentro del botón (antes sobresalían de
     const icon = px(rule('.bottom-nav-btn .bn-icon').body, 'height');
     const btn = rule('.bottom-nav-btn').body;
     const gap = px(btn, 'gap'), labelLine = px(btn, 'font-size') * 1.1;
-    const content = icon + gap + labelLine, available = h - 2;   // 2px = bordes superior e inferior de la cápsula
+    const content = icon + gap + labelLine, available = h - 1;   // 1px = borde superior de la barra
     assert.ok(content + 8 <= available, `contenido ${content.toFixed(1)}px no cabe con margen en ${available}px`);
 });
 
-test('CSS: el fondo oscuro del cajón cubre toda la pantalla y el cajón es una tarjeta flotante apoyada sobre la cápsula', () => {
+test('CSS: el fondo oscuro del cajón cubre toda la pantalla y el cajón es una tarjeta flotante apoyada sobre la barra', () => {
     const ov = rule('.bn-more-overlay').body, menu = rule('.bn-more-menu').body;
-    assert.ok(/bottom:\s*0\s*;/.test(ov) && /top:\s*0\s*;/.test(ov), 'el fondo llega al borde inferior (la cápsula va por encima)');
-    assert.ok(/bottom:\s*calc\(var\(--bn-total, 60px\)\s*\+\s*8px\)/.test(menu), 'el cajón queda 8px sobre el borde superior de la cápsula');
+    assert.ok(/bottom:\s*0\s*;/.test(ov) && /top:\s*0\s*;/.test(ov), 'el fondo llega al borde inferior (la barra va por encima)');
+    assert.ok(/bottom:\s*calc\(var\(--bn-total, 60px\)\s*\+\s*8px\)/.test(menu), 'el cajón queda 8px sobre el borde superior de la barra');
     assert.ok(/left:\s*12px/.test(menu) && /right:\s*12px/.test(menu) && px(menu, 'border-radius') >= 16);
 });
 
@@ -675,12 +675,12 @@ test('CSS: con el cajón abierto solo "Más" aparece resaltado', () => {
 });
 
 test('CSS: PC e iPad (≥641px) intactos — barra, píldora y lista viven SOLO en @media (max-width: 640px)', () => {
-    for (const needle of ['.nav-groups { display: none; }', '.bottom-nav {', '.bn-indicator {', '.bn-dock {\n        display: block;', '--bn-h: 56px', '.bn-pill:not([hidden]) {', '.bn-panel.bn-open {', '.bn-panel-overlay.bn-open {', 'body.has-pill {']) {
+    for (const needle of ['.nav-groups { display: none; }', '.bottom-nav {', '.bn-indicator {', '--bn-h: 56px', '.bn-pill:not([hidden]) {', '.bn-panel.bn-open {', '.bn-panel-overlay.bn-open {', 'body.has-pill {']) {
         const idx = clean.lastIndexOf(needle); assert.ok(idx >= 0, needle);
         assert.ok(enclosingAtRules(idx).some(h => /^@media\s*\(max-width:\s*640px\)/.test(h)), `${needle} fuera de @media (max-width: 640px)`);
     }
     // fuera de la media query la píldora y la lista NO existen (PC, iPad horizontal)
-    const base = clean.indexOf('.bn-pill,\n.bn-panel,\n.bn-panel-overlay,\n.bn-dock { display: none; }');
+    const base = clean.indexOf('.bn-pill,\n.bn-panel,\n.bn-panel-overlay { display: none; }');
     assert.ok(base >= 0 && enclosingAtRules(base).length === 0, 'falta .bn-pill, .bn-panel, .bn-panel-overlay { display: none } a nivel global');
     // y en escritorio el cajón sigue oculto
     const hide = clean.indexOf('#bnMoreBtn, #bnMoreMenu, #bnMoreOverlay');
@@ -782,9 +782,9 @@ test('CSS: prefers-reduced-motion quita las transiciones de la lista, el fondo y
     assert.ok(/transition:\s*none/.test(clean.slice(idx, clean.indexOf('}', idx))));
 });
 
-test('CSS/HTML: el fondo de la lista queda bajo la píldora y la cápsula (z-index 198 < 199 < 200), bloquea el arrastre y cierra al tocarlo', () => {
+test('CSS/HTML: el fondo de la lista queda bajo la píldora y la barra (z-index 198 < 199 < 200), bloquea el arrastre y cierra al tocarlo', () => {
     const o = rule('.bn-panel-overlay').body;
-    assert.ok(/bottom:\s*0\s*;/.test(o) && /z-index:\s*198/.test(o) && /touch-action:\s*none/.test(o), 'cubre toda la pantalla; la cápsula (200) queda por encima');
+    assert.ok(/bottom:\s*0\s*;/.test(o) && /z-index:\s*198/.test(o) && /touch-action:\s*none/.test(o), 'cubre toda la pantalla; la barra (200) queda por encima');
     assert.ok(/<div[^>]*id="bnPanelOverlay"[^>]*onclick="BottomNav\.closePanel\(\)"/.test(html));
     assert.ok(/getElementById\('bnPanelOverlay'\)/.test(BN_CODE) && /touchmove/.test(BN_CODE.slice(BN_CODE.indexOf('init() {'))));
 });
@@ -882,7 +882,7 @@ test('CSS: el indicador es un único elemento absoluto que solo anima transform;
     const pill = /\.bn-indicator::after\s*\{([^}]*)\}/.exec(clean);
     assert.ok(pill && /border-radius:\s*24px/.test(pill[1]) && /background:\s*color-mix\(in srgb, var\(--primary\)/.test(pill[1]) && /background:\s*rgba\(245, 90, 0/.test(pill[1]), 'pastilla con el naranja del tema y reserva rgba');
     assert.ok(/top:\s*4px/.test(pill[1]) && /bottom:\s*4px/.test(pill[1]) && /left:\s*4px/.test(pill[1]) && /right:\s*4px/.test(pill[1]), 'la pastilla deja 4px de margen en su casilla');
-    assert.ok(/bottom:\s*0/.test(b) && !/height:/.test(b), 'el indicador ocupa el alto de la cápsula');
+    assert.ok(/bottom:\s*env\(safe-area-inset-bottom/.test(b) && !/height:/.test(b), 'el indicador ocupa la zona de botones, sin el relleno de la zona segura');
 });
 
 test('CSS: el rebote del icono usa solo transform y solo tras la primera colocación (.bn-ready)', () => {
@@ -897,34 +897,6 @@ test('CSS: prefers-reduced-motion quita el deslizamiento del indicador y el rebo
     const at = enclosingAtRules(idx);
     assert.ok(at.some(h => /prefers-reduced-motion:\s*reduce/.test(h)) && at.some(h => /max-width:\s*640px/.test(h)));
     assert.ok(/animation:\s*none/.test(clean.slice(idx, clean.indexOf('}\n    }', idx) + 1)));
-});
-
-test('zócalo: hay un elemento decorativo justo antes de la barra y no se usa para nada más', () => {
-    assert.ok(/<div class="bn-dock" aria-hidden="true"><\/div>\s*<nav class="bottom-nav"/.test(html));
-    assert.strictEqual((html.match(/class="bn-dock"/g) || []).length, 1);
-});
-
-test('CSS: el zócalo tapa de lado a lado desde el borde de la pantalla hasta el borde superior de la cápsula (--bn-total), opaco y del color de la página', () => {
-    const b = rule('.bn-dock').body;
-    assert.ok(/position:\s*fixed/.test(b) && /left:\s*0/.test(b) && /right:\s*0/.test(b) && /bottom:\s*0/.test(b));
-    assert.ok(/height:\s*var\(--bn-total\)/.test(b), 'llega hasta el borde superior de la cápsula');
-    assert.ok(/background:\s*var\(--bg-app\)/.test(b), 'mismo color que el fondo de la página, opaco');
-    assert.ok(/border-top:\s*1px solid var\(--border\)/.test(b));
-    assert.ok(!/backdrop-filter|opacity|overflow|rgba/.test(b), 'sin transparencia, desenfoque ni overflow');
-});
-
-test('CSS: la regla del zócalo en móvil va DESPUÉS del display:none de la base (misma especificidad: si va antes, el zócalo no se vería)', () => {
-    const base = clean.indexOf('.bn-pill,\n.bn-panel,\n.bn-panel-overlay,\n.bn-dock { display: none; }');
-    const media = clean.indexOf('.bn-dock {\n        display: block;');
-    assert.ok(base >= 0 && media > base);
-});
-
-test('CSS: capas del zócalo — sobre el contenido, bajo los fondos oscuros (198/1050, que lo oscurecen) y bajo la cápsula (200)', () => {
-    const dock = +/z-index:\s*(\d+)/.exec(rule('.bn-dock').body)[1];
-    const lista = +/z-index:\s*(\d+)/.exec(rule('.bn-panel-overlay').body)[1];
-    const mas = +/z-index:\s*(\d+)/.exec(rule('.bn-more-overlay').body)[1];
-    const bar = +/z-index:\s*(\d+)/.exec(rule('.bottom-nav').body)[1];
-    assert.ok(dock > 190 && dock < lista && lista < bar && bar < mas, `${dock} < ${lista} < ${bar} < ${mas}`);
 });
 
 test('CSS: llaves equilibradas', () => {
