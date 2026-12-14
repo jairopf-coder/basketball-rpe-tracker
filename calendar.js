@@ -160,8 +160,8 @@ RPETracker.prototype._renderCalendarGrid = function(year, month, dayData, slotLa
 // columnas en pantallas estrechas.
 RPETracker.prototype._renderCalendarAgenda = function(year, month, dayData, slotLabel) {
     const dowNames = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
-
-    let html = '<div class="calendar-agenda">';
+    const FIRST_COL_DAYS = 15; // columna izquierda: días 1-15; la derecha: del 16 al final
+    const rows = [];
 
     dayData.forEach(({ day, isToday, slots, avgRatio, ratioColor, individualCount }) => {
         const dow = (new Date(year, month, day).getDay() + 6) % 7;
@@ -193,7 +193,7 @@ RPETracker.prototype._renderCalendarAgenda = function(year, month, dayData, slot
         }
         sessionHTML += this._calIndividualBadge(individualCount);
 
-        html += `
+        rows.push(`
             <div class="${rowClass}" onclick="window.rpeTracker?.showDaySessions(${year},${month},${day})"
                  style="background:${avgRatio > 0 ? ratioColor + '18' : 'transparent'};">
                 <div class="cal-agenda-daycol">
@@ -202,11 +202,15 @@ RPETracker.prototype._renderCalendarAgenda = function(year, month, dayData, slot
                 </div>
                 <div class="cal-agenda-sessions">${sessionHTML}</div>
             </div>
-        `;
+        `);
     });
 
-    html += '</div>';
-    return html;
+    // Dos columnas independientes (así un día de varias líneas solo estira la suya).
+    // En pantallas estrechas el CSS las apila en una sola columna, con el mismo orden.
+    return '<div class="calendar-agenda">'
+        + '<div class="cal-agenda-col">' + rows.slice(0, FIRST_COL_DAYS).join('') + '</div>'
+        + '<div class="cal-agenda-col">' + rows.slice(FIRST_COL_DAYS).join('') + '</div>'
+        + '</div>';
 };
 
 // Marca pequeña en un día con sesiones INDIVIDUALES (jugadoras lesionadas o no disponibles ese
