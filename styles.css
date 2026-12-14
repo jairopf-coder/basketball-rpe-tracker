@@ -1444,12 +1444,21 @@ header h1 {
    día van en una sola línea (flex con salto si no caben) para acortar
    el scroll del mes. */
 .calendar-agenda {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: 1fr;
     gap: 2px;
     background: var(--bg-app);
     padding: 4px;
     border-radius: 8px;
+}
+
+/* Cada columna es independiente: un día de varias líneas solo estira la suya.
+   Con una sola columna (pantallas estrechas) se apilan: días 1-15 y luego 16-fin. */
+.cal-agenda-col {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
 }
 
 .cal-agenda-row {
@@ -1518,6 +1527,25 @@ header h1 {
 .cal-agenda-empty {
     color: var(--text-faint);
     font-size: 0.85rem;
+}
+
+/* Desde 375 px (iPhone mini/SE en adelante): dos columnas (1-15 | 16-fin) y fila más apretada.
+   Por debajo se queda una sola columna, porque casi todas las filas saldrían a dos líneas. */
+@media (min-width: 375px) {
+    .calendar-agenda {
+        grid-template-columns: 1fr 1fr;
+        column-gap: 4px;
+        align-items: start;
+    }
+    .cal-agenda-row {
+        gap: 0.4rem;
+        padding: 0.3rem 0.5rem;
+    }
+    .cal-agenda-daycol { min-width: 28px; }
+    .cal-agenda-sessions {
+        gap: 0.1rem 0.4rem;
+        font-size: 0.75rem;
+    }
 }
 
 /* Calendar day modal */
