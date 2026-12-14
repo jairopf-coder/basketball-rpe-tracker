@@ -675,12 +675,12 @@ test('CSS: con el cajón abierto solo "Más" aparece resaltado', () => {
 });
 
 test('CSS: PC e iPad (≥641px) intactos — barra, píldora y lista viven SOLO en @media (max-width: 640px)', () => {
-    for (const needle of ['.nav-groups { display: none; }', '.bottom-nav {', '.bn-indicator {', '--bn-h: 56px', '.bn-pill:not([hidden]) {', '.bn-panel.bn-open {', '.bn-panel-overlay.bn-open {', 'body.has-pill {']) {
+    for (const needle of ['.nav-groups { display: none; }', '.bottom-nav {', '.bn-indicator {', '.bn-dock {\n        display: block;', '--bn-h: 56px', '.bn-pill:not([hidden]) {', '.bn-panel.bn-open {', '.bn-panel-overlay.bn-open {', 'body.has-pill {']) {
         const idx = clean.lastIndexOf(needle); assert.ok(idx >= 0, needle);
         assert.ok(enclosingAtRules(idx).some(h => /^@media\s*\(max-width:\s*640px\)/.test(h)), `${needle} fuera de @media (max-width: 640px)`);
     }
     // fuera de la media query la píldora y la lista NO existen (PC, iPad horizontal)
-    const base = clean.indexOf('.bn-pill,\n.bn-panel,\n.bn-panel-overlay { display: none; }');
+    const base = clean.indexOf('.bn-pill,\n.bn-panel,\n.bn-panel-overlay,\n.bn-dock { display: none; }');
     assert.ok(base >= 0 && enclosingAtRules(base).length === 0, 'falta .bn-pill, .bn-panel, .bn-panel-overlay { display: none } a nivel global');
     // y en escritorio el cajón sigue oculto
     const hide = clean.indexOf('#bnMoreBtn, #bnMoreMenu, #bnMoreOverlay');
@@ -897,6 +897,34 @@ test('CSS: prefers-reduced-motion quita el deslizamiento del indicador y el rebo
     const at = enclosingAtRules(idx);
     assert.ok(at.some(h => /prefers-reduced-motion:\s*reduce/.test(h)) && at.some(h => /max-width:\s*640px/.test(h)));
     assert.ok(/animation:\s*none/.test(clean.slice(idx, clean.indexOf('}\n    }', idx) + 1)));
+});
+
+test('zócalo: hay un elemento decorativo justo antes de la barra y no se usa para nada más', () => {
+    assert.ok(/<div class="bn-dock" aria-hidden="true"><\/div>\s*<nav class="bottom-nav"/.test(html));
+    assert.strictEqual((html.match(/class="bn-dock"/g) || []).length, 1);
+});
+
+test('CSS: el zócalo tapa de lado a lado desde el borde de la pantalla hasta el borde superior de la cápsula (--bn-total), opaco y del color de la página', () => {
+    const b = rule('.bn-dock').body;
+    assert.ok(/position:\s*fixed/.test(b) && /left:\s*0/.test(b) && /right:\s*0/.test(b) && /bottom:\s*0/.test(b));
+    assert.ok(/height:\s*var\(--bn-total\)/.test(b), 'llega hasta el borde superior de la cápsula');
+    assert.ok(/background:\s*var\(--bg-app\)/.test(b), 'mismo color que el fondo de la página, opaco');
+    assert.ok(/border-top:\s*1px solid var\(--border\)/.test(b));
+    assert.ok(!/backdrop-filter|opacity|overflow|rgba/.test(b), 'sin transparencia, desenfoque ni overflow');
+});
+
+test('CSS: la regla del zócalo en móvil va DESPUÉS del display:none de la base (misma especificidad: si va antes, el zócalo no se vería)', () => {
+    const base = clean.indexOf('.bn-pill,\n.bn-panel,\n.bn-panel-overlay,\n.bn-dock { display: none; }');
+    const media = clean.indexOf('.bn-dock {\n        display: block;');
+    assert.ok(base >= 0 && media > base);
+});
+
+test('CSS: capas del zócalo — sobre el contenido, bajo los fondos oscuros (198/1050, que lo oscurecen) y bajo la cápsula (200)', () => {
+    const dock = +/z-index:\s*(\d+)/.exec(rule('.bn-dock').body)[1];
+    const lista = +/z-index:\s*(\d+)/.exec(rule('.bn-panel-overlay').body)[1];
+    const mas = +/z-index:\s*(\d+)/.exec(rule('.bn-more-overlay').body)[1];
+    const bar = +/z-index:\s*(\d+)/.exec(rule('.bottom-nav').body)[1];
+    assert.ok(dock > 190 && dock < lista && lista < bar && bar < mas, `${dock} < ${lista} < ${bar} < ${mas}`);
 });
 
 test('CSS: llaves equilibradas', () => {

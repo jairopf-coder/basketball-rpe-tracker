@@ -6782,9 +6782,26 @@ details[open] .ewma-toggle-hint { display: none; }
    `transform` libre: las fases 2 y 3 lo usan para animar y para esconderla al bajar. */
 .bn-pill,
 .bn-panel,
-.bn-panel-overlay { display: none; }
+.bn-panel-overlay,
+.bn-dock { display: none; }
 
 @media (max-width: 640px) {
+    /* Zócalo: franja del color de la página desde el borde inferior hasta el borde superior de la cápsula. Tapa los
+       huecos de debajo y de los lados para que el contenido no se vea pasar. Va aquí (tras el display:none de la base) para ganarle en el orden. Va bajo los fondos oscuros (198), así
+       que se oscurece con ellos, y bajo la cápsula (200). Sin transparencia, sin desenfoque. */
+    .bn-dock {
+        display: block;
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 197;
+        box-sizing: border-box;
+        height: var(--bn-total);
+        background: var(--bg-app);
+        border-top: 1px solid var(--border);
+    }
+
     .bn-pill:not([hidden]) {
         display: flex;
         align-items: center;
