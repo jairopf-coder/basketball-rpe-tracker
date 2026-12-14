@@ -6609,15 +6609,13 @@ details[open] .ewma-toggle-hint { display: none; }
 
 @media (max-width: 640px) {
     :root {
-        /* La barra es una cápsula flotante:
-           --bn-h: alto de la cápsula (≥44px = tamaño mínimo recomendado para pulsar en iOS).
-           --bn-bottom: separación entre la cápsula y el borde inferior de la pantalla; en iPhone con indicador de
-           inicio se queda 10px por encima de la zona segura para no tapar el gesto (mínimo 8px).
-           --bn-total: distancia del borde inferior de la pantalla hasta el BORDE SUPERIOR de la cápsula; de ahí
-           cuelga todo lo que va encima (píldora, lista, cajón «Más», fondos y relleno del contenido). */
+        /* La barra va acoplada al borde inferior, de una sola pieza (sin huecos por los lados ni por debajo):
+           --bn-h: zona de botones (≥44px = tamaño mínimo recomendado para pulsar en iOS).
+           --bn-total: barra completa = botones + zona segura del iPhone (indicador de inicio). De ahí cuelga todo lo
+           que va encima (píldora, lista, cajón «Más», fondos y relleno del contenido).
+           La zona segura es un relleno interior de la propia barra, aparte de la altura de los botones. */
         --bn-h: 56px;
-        --bn-bottom: max(8px, calc(env(safe-area-inset-bottom, 0px) - 10px));
-        --bn-total: calc(var(--bn-h) + var(--bn-bottom));
+        --bn-total: calc(var(--bn-h) + env(safe-area-inset-bottom, 0px));
     }
     body { padding-bottom: calc(var(--bn-total) + 8px); }
     /* Con la píldora visible (Carga, Salud…) el contenido deja sitio debajo de ella: 44px de píldora + 10px de separación.
@@ -6628,24 +6626,27 @@ details[open] .ewma-toggle-hint { display: none; }
        display:none oculta también #navSubBar, aunque NavMenu.renderSubBar le ponga display:flex en línea. */
     .nav-groups { display: none; }
 
-    /* Cápsula flotante: separada del borde, con esquinas redondeadas, borde y sombra suave. Sin backdrop-filter ni
+    /* Barra acoplada al borde inferior, de una sola pieza: ocupa todo el ancho y llega hasta el borde de la pantalla
+       (la zona segura es relleno interior), con las esquinas superiores redondeadas. Sin backdrop-filter ni
        overflow:hidden (WebKit ya nos dejó el texto sin pintar con combinaciones así). */
     .bottom-nav {
         display: flex;
         position: fixed;
-        bottom: var(--bn-bottom);
-        left: max(12px, env(safe-area-inset-left, 0px));
-        right: max(12px, env(safe-area-inset-right, 0px));
+        bottom: 0;
+        left: 0;
+        right: 0;
         z-index: 200;
         box-sizing: border-box;
-        height: var(--bn-h);
+        height: var(--bn-total);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
         background: var(--bg-surface);
-        border: 1px solid var(--border);
-        border-radius: 28px;
-        box-shadow: 0 4px 16px rgba(0,0,0,0.14);
+        border-top: 1px solid var(--border);
+        border-radius: 20px 20px 0 0;
+        box-shadow: 0 -2px 12px rgba(0,0,0,0.10);
         align-items: stretch;
     }
-    /* Con el cajón «Más» abierto la cápsula sube sobre su fondo oscuro (1050) para seguir viéndose y pulsándose */
+    /* Con el cajón «Más» abierto la barra sube sobre su fondo oscuro (1050) para seguir viéndose y pulsándose
+       (así el fondo también oscurece los huecos de las esquinas redondeadas) */
     .bottom-nav.bn-more-open { z-index: 1060; }
 
     .bottom-nav-btn {
@@ -6699,7 +6700,7 @@ details[open] .ewma-toggle-hint { display: none; }
     .bn-indicator {
         position: absolute;
         top: 0;
-        bottom: 0;
+        bottom: env(safe-area-inset-bottom, 0px);   /* solo la zona de botones, no el relleno de la zona segura */
         left: 0;
         width: 25%;
         pointer-events: none;
@@ -6755,7 +6756,7 @@ details[open] .ewma-toggle-hint { display: none; }
     }
 
     [data-theme="dark"] .bottom-nav {
-        box-shadow: 0 4px 20px rgba(0,0,0,0.55);
+        box-shadow: 0 -2px 16px rgba(0,0,0,0.40);
     }
 }
 
@@ -6782,26 +6783,9 @@ details[open] .ewma-toggle-hint { display: none; }
    `transform` libre: las fases 2 y 3 lo usan para animar y para esconderla al bajar. */
 .bn-pill,
 .bn-panel,
-.bn-panel-overlay,
-.bn-dock { display: none; }
+.bn-panel-overlay { display: none; }
 
 @media (max-width: 640px) {
-    /* Zócalo: franja del color de la página desde el borde inferior hasta el borde superior de la cápsula. Tapa los
-       huecos de debajo y de los lados para que el contenido no se vea pasar. Va aquí (tras el display:none de la base) para ganarle en el orden. Va bajo los fondos oscuros (198), así
-       que se oscurece con ellos, y bajo la cápsula (200). Sin transparencia, sin desenfoque. */
-    .bn-dock {
-        display: block;
-        position: fixed;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        z-index: 197;
-        box-sizing: border-box;
-        height: var(--bn-total);
-        background: var(--bg-app);
-        border-top: 1px solid var(--border);
-    }
-
     .bn-pill:not([hidden]) {
         display: flex;
         align-items: center;
@@ -6852,7 +6836,7 @@ details[open] .ewma-toggle-hint { display: none; }
     .bn-pill-chevron { font-size: 0.8rem; color: var(--text-muted); transition: transform 0.18s ease; }
     .bn-pill[aria-expanded="true"] .bn-pill-chevron { transform: rotate(180deg); }
 
-    /* Fondo oscuro: cubre toda la pantalla (la cápsula y la píldora, con z-index mayor, no se oscurecen y siguen pulsables) */
+    /* Fondo oscuro: cubre toda la pantalla (la barra y la píldora, con z-index mayor, no se oscurecen y siguen pulsables) */
     .bn-panel-overlay {
         display: block;
         position: fixed;
@@ -6860,7 +6844,7 @@ details[open] .ewma-toggle-hint { display: none; }
         left: 0;
         right: 0;
         bottom: 0;
-        z-index: 198;            /* bajo la píldora y la lista (199) y bajo la cápsula (200), que no se oscurece */
+        z-index: 198;            /* bajo la píldora y la lista (199) y bajo la barra (200), que no se oscurece */
         background: rgba(0,0,0,0.40);
         opacity: 0;
         visibility: hidden;
@@ -9881,7 +9865,7 @@ details[open] .ewma-toggle-hint { display: none; }
     top: 0;
     left: 0;
     right: 0;
-    bottom: 0;               /* toda la pantalla: la cápsula sube por encima (1060) mientras el cajón está abierto */
+    bottom: 0;               /* toda la pantalla: la barra sube por encima (1060) mientras el cajón está abierto */
     z-index: 1050;
     background: rgba(0,0,0,0.35);
     backdrop-filter: blur(2px);
@@ -9904,7 +9888,7 @@ details[open] .ewma-toggle-hint { display: none; }
     position: fixed;
     left: 12px;
     right: 12px;
-    bottom: calc(var(--bn-total, 60px) + 8px);   /* tarjeta flotante sobre la cápsula */
+    bottom: calc(var(--bn-total, 60px) + 8px);   /* tarjeta flotante sobre la barra */
     z-index: 1100;
     background: var(--bg-surface);
     border: 1px solid var(--border);
