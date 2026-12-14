@@ -766,6 +766,9 @@
          y recoge el toque para cerrar, de modo que ese toque ya no llega al contenido de debajo. -->
     <div class="bn-panel-overlay" id="bnPanelOverlay" onclick="BottomNav.closePanel()"></div>
 
+    <!-- Zócalo (solo ≤640px): franja fija del color de la página detrás de la cápsula, hasta el borde de la pantalla.
+         Hace que la barra sea el final de la página: el contenido no se ve pasar por debajo ni por los lados. -->
+    <div class="bn-dock" aria-hidden="true"></div>
     <nav class="bottom-nav" id="bottomNav" aria-label="Navegación principal">
         <span class="bn-indicator" id="bnIndicator" aria-hidden="true"></span>
         <button class="bottom-nav-btn active" data-bn-group="dashboard"
