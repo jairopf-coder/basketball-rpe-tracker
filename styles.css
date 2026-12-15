@@ -7042,6 +7042,56 @@ details[open] .ewma-toggle-hint { display: none; }
     .player-menu-btn { width: 44px; height: 44px; }
 }
 
+/* Equipo → Jugadoras en iPhone (≤768px): tarjetas plegables. Colapsada = una fila con nombre, número,
+   tendencia y ⋮; al expandir vuelve a verse la tarjeta completa. En iPad y escritorio no cambia nada:
+   las clases --collapsed/--expanded existen siempre, pero solo aquí tienen efecto. */
+.player-card-chevron { display: none; }
+@media (max-width: 768px) {
+    .player-info {
+        min-height: 44px;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .player-info:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
+        border-radius: 8px;
+    }
+    .player-details { min-width: 0; }
+    .player-card-drag-handle { display: none !important; }   /* en táctil no se arrastra y el :hover se queda pegado */
+
+    .player-card-chevron {
+        display: block;
+        flex-shrink: 0;
+        margin-left: auto;
+        margin-right: 0.35rem;
+        width: 8px;
+        height: 8px;
+        border-right: 2px solid var(--text-faint);
+        border-bottom: 2px solid var(--text-faint);
+        transform: rotate(45deg);          /* ⌄ colapsada */
+    }
+    .player-card--expanded .player-card-chevron { transform: rotate(-135deg); }   /* ⌃ expandida */
+    @media (prefers-reduced-motion: no-preference) {
+        .player-card-chevron { transition: transform 0.15s ease; }
+    }
+
+    .player-card--collapsed {
+        padding-top: 0.4rem;
+        padding-bottom: 0.4rem;
+        row-gap: 0;
+        margin-bottom: 0.5rem;
+    }
+    .player-card--collapsed .player-meta,
+    .player-card--collapsed .player-stats,
+    .player-card--collapsed .player-sparkline-row { display: none; }
+    .player-card--collapsed .player-details h3 { margin-bottom: 0; }
+    .player-card--collapsed .player-actions {
+        top: 50%;                          /* ⋮ centrado en la fila colapsada */
+        transform: translateY(-50%);
+    }
+}
+
 /* Cabecera: por debajo de 1100px los 4 botones de acción se quedan en el
    header (ver script de placeHeaderActions en index.html) en vez de
    trasladarse a la fila de pestañas. Red de seguridad: si aun así el
