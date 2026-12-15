@@ -316,6 +316,8 @@ RPETracker.prototype.renderPlayers = function() {
         return;
     }
 
+    const openCards = this._playerCardsOpenSet();
+
     container.innerHTML = playersToShow.map((player, idx) => {
         const playerSessions = this.sessions.filter(s => s.playerId === player.id);
         const avgRPE = playerSessions.length > 0
@@ -366,7 +368,7 @@ RPETracker.prototype.renderPlayers = function() {
         }
 
         return `
-            <div class="player-card" style="border-left: 4px solid ${color}" data-player-id="${player.id}" draggable="true">
+            <div class="player-card ${openCards.has(player.id) ? 'player-card--expanded' : 'player-card--collapsed'}" style="border-left: 4px solid ${color}" data-player-id="${player.id}" draggable="true">
                 <div class="player-card-drag-handle" title="Arrastrar para reordenar">⠿</div>
                 <div class="player-info">
                     ${PlayerTokens.avatar(player, 56, '1.4rem')}
@@ -374,6 +376,7 @@ RPETracker.prototype.renderPlayers = function() {
                         <h3>${esc(this.playerDisplayName(player))}${player.number ? ` <span style="opacity:0.5;font-size:0.85em">#${esc(player.number)}</span>` : ''}${trendHTML}</h3>
                         <p class="player-meta">${playerSessions.length} registros · ${rpeTracker ? rpeTracker.countUniqueSessions(playerSessions) : playerSessions.length} sesiones<span class="player-meta-last">${lastSessionLabel}</span></p>
                     </div>
+                    <span class="player-card-chevron" aria-hidden="true"></span>
                 </div>
                 <div class="player-stats">
                     <div class="player-stat-item">
@@ -420,6 +423,10 @@ RPETracker.prototype.renderPlayers = function() {
         });
     });
 
+    // iPhone: tarjetas plegables (el clic se delega una sola vez; los atributos se ajustan en cada pintado)
+    this._bindPlayerCardToggle(container);
+    this._syncPlayerCardsA11y(container);
+
     // Batch 2: init drag-and-drop on roster (desactivado si hay un filtro activo,
     // por texto o por chips, igual que antes)
     if (!searchTerm && !chipFilterActive) this._initRosterDragAndDrop(container);
@@ -458,18 +465,101 @@ RPETracker.prototype._renderPlayerFilterChips = function() {
 
 RPETracker.prototype._playerFilterToggle = function(playerId) {
     if (!this._playerFilterSelected) this._playerFilterSelected = new Set();
+    const open = this._playerCardsOpenSet();
     if (this._playerFilterSelected.has(playerId)) {
         this._playerFilterSelected.delete(playerId);
+        open.delete(playerId);
     } else {
         this._playerFilterSelected.add(playerId);
+        open.add(playerId);
     }
+    // Sin ningún chip vuelve «Todas»: todas las tarjetas colapsadas
+    if (this._playerFilterSelected.size === 0) open.clear();
     this.renderPlayers();
 };
 
 RPETracker.prototype._playerFilterSelectAll = function() {
     if (!this._playerFilterSelected) this._playerFilterSelected = new Set();
     this._playerFilterSelected.clear();
+    this._playerCardsOpenSet().clear();
     this.renderPlayers();
+};
+
+// ── Tarjetas plegables (solo iPhone, ≤768 px; en iPad y escritorio todo se ve como siempre) ──
+// Estado: this._playerCardsExpanded es un Set<playerId> con las tarjetas abiertas. Vacío = todas colapsadas.
+// Los chips abren las tarjetas que seleccionan; tocar la cabecera de una tarjeta la abre o la cierra.
+RPETracker.prototype._playerCardsOpenSet = function() {
+    if (!this._playerCardsExpanded) this._playerCardsExpanded = new Set();
+    return this._playerCardsExpanded;
+};
+
+RPETracker.prototype._playerCardsCollapsible = function() {
+    return typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 768px)').matches;
+};
+
+RPETracker.prototype._applyPlayerCardState = function(card, open) {
+    card.classList.toggle('player-card--expanded', open);
+    card.classList.toggle('player-card--collapsed', !open);
+    const info = card.querySelector('.player-info');
+    if (info && info.hasAttribute('aria-expanded')) info.setAttribute('aria-expanded', String(open));
+};
+
+// Abre o cierra una sola tarjeta sin volver a pintar la lista
+RPETracker.prototype._playerCardToggle = function(playerId) {
+    const openSet = this._playerCardsOpenSet();
+    const open = !openSet.has(playerId);
+    if (open) openSet.add(playerId); else openSet.delete(playerId);
+    const container = document.getElementById('playersList');
+    if (!container) return;
+    const card = [...container.querySelectorAll('.player-card')].find(c => c.dataset.playerId === playerId);
+    if (card) this._applyPlayerCardState(card, open);
+};
+
+// La cabecera solo es un botón (role, foco, aria-expanded) cuando la tarjeta se puede plegar
+RPETracker.prototype._syncPlayerCardsA11y = function(container) {
+    const on = this._playerCardsCollapsible();
+    container.querySelectorAll('.player-card').forEach(card => {
+        const info = card.querySelector('.player-info');
+        if (!info) return;
+        if (on) {
+            info.setAttribute('role', 'button');
+            info.setAttribute('tabindex', '0');
+            info.setAttribute('aria-expanded', String(card.classList.contains('player-card--expanded')));
+        } else {
+            info.removeAttribute('role');
+            info.removeAttribute('tabindex');
+            info.removeAttribute('aria-expanded');
+        }
+    });
+};
+
+// Un único listener en #playersList (sobrevive a los repintados). El ⋮ está fuera de .player-info,
+// así que abrir el menú no despliega la tarjeta.
+RPETracker.prototype._bindPlayerCardToggle = function(container) {
+    if (container._playerCardsBound) return;
+    container._playerCardsBound = true;
+
+    const toggleFrom = e => {
+        if (!this._playerCardsCollapsible()) return false;
+        const info = e.target && typeof e.target.closest === 'function' ? e.target.closest('.player-info') : null;
+        const card = info ? info.closest('.player-card') : null;
+        if (!card) return false;
+        this._playerCardToggle(card.dataset.playerId);
+        return true;
+    };
+    container.addEventListener('click', e => { toggleFrom(e); });
+    container.addEventListener('keydown', e => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        if (toggleFrom(e)) e.preventDefault();
+    });
+
+    // Al girar el iPhone o cambiar el ancho, la cabecera pasa de botón a texto (o al revés)
+    if (typeof window.matchMedia === 'function') {
+        const mql = window.matchMedia('(max-width: 768px)');
+        if (mql && typeof mql.addEventListener === 'function') {
+            mql.addEventListener('change', () => this._syncPlayerCardsA11y(container));
+        }
+    }
 };
 
 RPETracker.prototype.populatePlayerSelects = function() {
