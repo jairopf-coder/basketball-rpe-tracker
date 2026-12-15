@@ -103,11 +103,9 @@ const abrirFormBaja = (valor) => { el('playerBajaDate', { value: valor }); el('p
 test('dar de baja guarda la marca y la fecha, y no toca el resto de la ficha', () => {
     const T = makeTracker([{ id: 'a', name: 'Carla', lastName: 'Mendes', number: '7', color: '#f00', authUid: 'u1' }]);
     abrirFormBaja(AYER);
-    T._playerFilterSelected = new Set(['a']);
     T._confirmPlayerBaja('a');
     assert.deepStrictEqual(J(T.players[0]), { id: 'a', name: 'Carla', lastName: 'Mendes', number: '7', color: '#f00', authUid: 'u1', archived: true, archivedAt: AYER });
     assert.strictEqual(T.saved, 1);
-    assert.strictEqual(T._playerFilterSelected.has('a'), false, 'se quita del filtro de chips');
     assert.ok(T.toasts.some(([m]) => m.includes('dada de baja') && m.includes('Carla Mendes')));
     assert.ok(!els.playerBajaOverlay, 'el modal se cierra');
 });

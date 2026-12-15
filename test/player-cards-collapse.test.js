@@ -1,9 +1,10 @@
 // test/player-cards-collapse.test.js
-// Equipo → Jugadoras en iPhone: tarjetas plegables (app-players.js + styles.css).
-//  · sin filtro todas salen colapsadas · los chips abren las tarjetas que seleccionan · «Todas» las cierra
-//  · tocar la cabecera abre/cierra solo esa tarjeta (sin repintar) · el ⋮ no despliega
-//  · fuera de iPhone (>768 px) el toque no hace nada y la cabecera no es un botón
-//  · el CSS del plegado solo existe dentro de @media (max-width: 768px)
+// Equipo → Jugadoras: tarjetas plegables en todos los anchos, en 2 columnas, sin chips (app-players.js + styles.css).
+//  · todas salen colapsadas · tocar la cabecera abre/cierra solo esa tarjeta (sin repintar) · el ⋮ no despliega
+//  · la cabecera es siempre un botón accesible (role, tabindex, aria-expanded)
+//  · la lista se reparte en 2 columnas independientes (primera mitad | segunda mitad)
+//  · los chips de Equipo ya no existen (el CSS de chips sigue, lo usan otras pantallas)
+//  · el CSS del plegado vale en todos los anchos; las 2 columnas pasan a 1 solo en ≤768 px
 // Ejecutar con:  node test/player-cards-collapse.test.js
 'use strict';
 const assert = require('assert');
@@ -15,14 +16,13 @@ const ROOT = path.join(__dirname, '..');
 const queue = [];
 function test(name, fn) { queue.push({ name, fn }); }
 
-let mobile = true;
 const list = { innerHTML: '', _l: {}, cards: [],
     addEventListener(t, f) { this._l[t] = f; },
     querySelectorAll(sel) { return sel === '.player-card' ? this.cards : []; } };
 const ctx = vm.createContext({
     console, Date, Math, JSON, Set, Map, Object, Array, Number, String, parseInt, parseFloat, isNaN, Promise, setTimeout,
     document: { getElementById: id => (id === 'playersList' ? list : null) },
-    window: { matchMedia: q => ({ matches: mobile && /768/.test(q), addEventListener() {} }) },
+    window: {},
     requestAnimationFrame: () => {},
     rpeTracker: null,
     PlayerTokens: { get: () => '#111111', avatar: () => '<span class="player-token-dot"></span>' },
@@ -35,23 +35,25 @@ function makeTracker(n = 3) {
     const T = vm.runInContext('new RPETracker()', ctx);
     T.players = Array.from({ length: n }, (_, i) => ({ id: 'p' + (i + 1), name: 'Jugadora' + (i + 1), number: i + 4 }));
     T.sessions = [];
-    T._renderPlayersNamesBanner = T._renderPlayersBajas = T._initRosterDragAndDrop = () => {};
+    T.dndCalls = 0;
+    T._renderPlayersNamesBanner = T._renderPlayersBajas = () => {};
+    T._initRosterDragAndDrop = () => { T.dndCalls++; };
     T.playerDisplayName = p => p.name;
     T.calculateAcuteChronicRatio = () => ({ ratio: 1.1 });
     T.getRatioColor = () => '#000';
     T.countUniqueSessions = s => s.length;
     list.innerHTML = ''; list._l = {}; list.cards = []; list._playerCardsBound = false;
-    mobile = true;
     return T;
 }
 const cardsIn = html => [...html.matchAll(/class="player-card (player-card--(?:collapsed|expanded))"[^>]*data-player-id="([^"]+)"/g)]
     .map(m => ({ id: m[2], state: m[1].replace('player-card--', '') }));
 const states = T => { T.renderPlayers(); return Object.fromEntries(cardsIn(list.innerHTML).map(c => [c.id, c.state])); };
+const columns = html => html.split('<div class="player-col">').slice(1).map(c => cardsIn(c).map(x => x.id));
 
 function fakeCard(id, open) {
     const cls = new Set(['player-card', open ? 'player-card--expanded' : 'player-card--collapsed']);
-    const info = { attrs: {}, hasAttribute(k) { return k in this.attrs; }, setAttribute(k, v) { this.attrs[k] = String(v); },
-        removeAttribute(k) { delete this.attrs[k]; }, closest(sel) { return sel === '.player-info' ? this : sel === '.player-card' ? card : null; } };
+    const info = { attrs: {}, setAttribute(k, v) { this.attrs[k] = String(v); },
+        closest(sel) { return sel === '.player-info' ? this : sel === '.player-card' ? card : null; } };
     const card = { dataset: { playerId: id }, cls, info,
         classList: { toggle(c, on) { if (on) cls.add(c); else cls.delete(c); }, contains: c => cls.has(c) },
         querySelector: s => (s === '.player-info' ? info : null) };
@@ -62,7 +64,7 @@ const clickOnMenu = () => ({ target: { closest: () => null } });
 
 console.log('\nTarjetas plegables de Equipo');
 
-test('sin filtro todas las tarjetas salen colapsadas, con su chevron', () => {
+test('todas las tarjetas salen colapsadas, con su chevron', () => {
     const T = makeTracker();
     assert.deepStrictEqual(states(T), { p1: 'collapsed', p2: 'collapsed', p3: 'collapsed' });
     assert.strictEqual((list.innerHTML.match(/player-card-chevron/g) || []).length, 3);
@@ -82,31 +84,15 @@ test('la fila colapsada conserva nombre, número, tendencia y ⋮ (siguen en el 
     assert.ok(h.includes('player-menu-btn'), '⋮');
 });
 
-test('elegir un chip expande esa tarjeta; con dos chips se expanden las dos', () => {
-    const T = makeTracker();
-    T._playerFilterToggle('p2');
-    assert.deepStrictEqual(states(T), { p2: 'expanded' });
-    T._playerFilterToggle('p3');
-    assert.deepStrictEqual(states(T), { p2: 'expanded', p3: 'expanded' });
-});
-
-test('quitar un chip deja el resto expandido; quitar el último vuelve a «Todas» colapsada', () => {
-    const T = makeTracker();
-    T._playerFilterToggle('p1'); T._playerFilterToggle('p2');
-    T._playerFilterToggle('p1');
-    assert.deepStrictEqual(states(T), { p2: 'expanded' });
-    T._playerFilterToggle('p2');
-    assert.deepStrictEqual(states(T), { p1: 'collapsed', p2: 'collapsed', p3: 'collapsed' });
-    assert.strictEqual(T._playerCardsExpanded.size, 0);
-});
-
-test('«Todas» colapsa todo aunque hubiera tarjetas abiertas con el dedo', () => {
-    const T = makeTracker();
+test('la cabecera es siempre un botón accesible y aria-expanded sigue al estado', () => {
+    const T = makeTracker(2);
+    T._playerCardsOpenSet().add('p2');
     T.renderPlayers();
-    T._playerCardsOpenSet().add('p1');
-    T._playerFilterToggle('p3');
-    T._playerFilterSelectAll();
-    assert.deepStrictEqual(states(T), { p1: 'collapsed', p2: 'collapsed', p3: 'collapsed' });
+    const heads = [...list.innerHTML.matchAll(/<div class="player-info"([^>]*)>/g)].map(m => m[1]);
+    assert.strictEqual(heads.length, 2);
+    heads.forEach(h => assert.ok(h.includes('role="button"') && h.includes('tabindex="0"')));
+    assert.ok(heads[0].includes('aria-expanded="false"'));
+    assert.ok(heads[1].includes('aria-expanded="true"'));
 });
 
 test('un repintado conserva las tarjetas abiertas con el dedo', () => {
@@ -123,9 +109,11 @@ test('tocar la cabecera abre y cierra solo esa tarjeta, sin repintar la lista', 
     list.cards = [fakeCard('p1'), fakeCard('p2'), fakeCard('p3')];
     list._l.click(clickOnHeader(list.cards[1]));
     assert.ok(list.cards[1].cls.has('player-card--expanded') && !list.cards[1].cls.has('player-card--collapsed'));
+    assert.strictEqual(list.cards[1].info.attrs['aria-expanded'], 'true');
     assert.ok(list.cards[0].cls.has('player-card--collapsed') && list.cards[2].cls.has('player-card--collapsed'));
     list._l.click(clickOnHeader(list.cards[1]));
     assert.ok(list.cards[1].cls.has('player-card--collapsed'));
+    assert.strictEqual(list.cards[1].info.attrs['aria-expanded'], 'false');
     assert.strictEqual(list.innerHTML, html0, 'no se ha repintado');
     assert.strictEqual(T._playerCardsExpanded.size, 0);
 });
@@ -154,32 +142,6 @@ test('Enter y Espacio en la cabecera la despliegan; otras teclas no', () => {
     assert.strictEqual(prevented, 2);
 });
 
-test('fuera de iPhone (>768 px) tocar la tarjeta no hace nada', () => {
-    const T = makeTracker();
-    T.renderPlayers();
-    list.cards = [fakeCard('p1')];
-    mobile = false;
-    list._l.click(clickOnHeader(list.cards[0]));
-    assert.ok(list.cards[0].cls.has('player-card--collapsed'));
-    assert.strictEqual(T._playerCardsExpanded.size, 0);
-});
-
-test('la cabecera es un botón accesible solo en iPhone, y aria-expanded sigue al estado', () => {
-    const T = makeTracker();
-    T.renderPlayers();
-    list.cards = [fakeCard('p1', true), fakeCard('p2', false)];
-    T._syncPlayerCardsA11y(list);
-    assert.strictEqual(list.cards[0].info.attrs.role, 'button');
-    assert.strictEqual(list.cards[0].info.attrs.tabindex, '0');
-    assert.strictEqual(list.cards[0].info.attrs['aria-expanded'], 'true');
-    assert.strictEqual(list.cards[1].info.attrs['aria-expanded'], 'false');
-    list._l.click(clickOnHeader(list.cards[1]));
-    assert.strictEqual(list.cards[1].info.attrs['aria-expanded'], 'true');
-    mobile = false;
-    T._syncPlayerCardsA11y(list);
-    assert.deepStrictEqual(list.cards[0].info.attrs, {});
-});
-
 test('el listener se registra una sola vez aunque se pinte varias veces', () => {
     const T = makeTracker();
     let adds = 0;
@@ -190,14 +152,57 @@ test('el listener se registra una sola vez aunque se pinte varias veces', () => 
     assert.strictEqual(adds, 2, 'click + keydown, una vez');
 });
 
-test('sin jugadoras o con filtro vacío no falla', () => {
-    const T = makeTracker(0);
-    assert.doesNotThrow(() => T.renderPlayers());
-    assert.doesNotThrow(() => T._playerFilterSelectAll());
+console.log('\nDos columnas y sin chips');
+
+test('la lista se reparte en 2 columnas: primera mitad | segunda mitad', () => {
+    let T = makeTracker(6); T.renderPlayers();
+    assert.deepStrictEqual(columns(list.innerHTML), [['p1', 'p2', 'p3'], ['p4', 'p5', 'p6']]);
+    T = makeTracker(5); T.renderPlayers();
+    assert.deepStrictEqual(columns(list.innerHTML), [['p1', 'p2', 'p3'], ['p4', 'p5']]);
+    T = makeTracker(1); T.renderPlayers();
+    assert.deepStrictEqual(columns(list.innerHTML), [['p1'], []]);
 });
 
-// ---- CSS: el plegado solo vive dentro de @media (max-width: 768px)
+test('las bajas no salen y el reparto cuenta solo a la plantilla actual', () => {
+    const T = makeTracker(5);
+    T.players[0].archived = true; T.players[3].archived = true;
+    T.renderPlayers();
+    assert.deepStrictEqual(columns(list.innerHTML), [['p2', 'p3'], ['p5']]);
+});
+
+test('sin jugadoras o todas de baja sale el aviso, sin columnas', () => {
+    let T = makeTracker(0);
+    assert.doesNotThrow(() => T.renderPlayers());
+    assert.ok(list.innerHTML.includes('No hay jugadoras registradas') && !list.innerHTML.includes('player-col'));
+    T = makeTracker(2); T.players.forEach(p => { p.archived = true; });
+    T.renderPlayers();
+    assert.ok(list.innerHTML.includes('Todas las jugadoras están de baja') && !list.innerHTML.includes('player-col'));
+});
+
+test('el reordenar con arrastre sigue activo y recibe todo el contenedor', () => {
+    const T = makeTracker(4);
+    T.renderPlayers();
+    assert.strictEqual(T.dndCalls, 1);
+});
+
+test('los chips de Equipo ya no existen (ni funciones, ni contenedor, ni filtro)', () => {
+    const T = makeTracker();
+    ['_renderPlayerFilterChips', '_playerFilterToggle', '_playerFilterSelectAll', '_playerCardsCollapsible', '_syncPlayerCardsA11y']
+        .forEach(f => assert.strictEqual(T[f], undefined, f + ' debería haberse borrado'));
+    const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    assert.ok(!html.includes('playerFilterChips'), 'index.html aún tiene #playerFilterChips');
+    assert.ok(!/_playerFilterSelected/.test(fs.readFileSync(path.join(ROOT, 'app-players.js'), 'utf8')));
+});
+
+test('los chips del resto de pantallas siguen (su CSS no se ha tocado)', () => {
+    const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+    assert.ok(/\.player-filter-chip \{/.test(css) && /\.player-filter-chips \{/.test(css));
+    assert.ok(/player-filter-chip/.test(fs.readFileSync(path.join(ROOT, 'app-sessions.js'), 'utf8')));
+});
+
+// ---- CSS
 const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const depthAt = (text, idx) => { let d = 0; for (let i = 0; i < idx; i++) { if (text[i] === '{') d++; else if (text[i] === '}') d--; } return d; };
 function mediaBlock(text, header) {
     const i = text.indexOf(header);
     if (i < 0) return null;
@@ -208,19 +213,31 @@ function mediaBlock(text, header) {
     }
     return null;
 }
-test('el CSS del plegado está solo dentro de @media (max-width: 768px)', () => {
-    const start = css.indexOf('.player-card-chevron { display: none; }');
-    assert.ok(start > 0, 'falta el chevron oculto por defecto');
-    const block = mediaBlock(css.slice(start), '@media (max-width: 768px)');
-    assert.ok(block && block.includes('.player-card--collapsed .player-stats'), 'bloque móvil');
-    const outside = css.replace(block, '');
-    assert.ok(!/player-card--(collapsed|expanded)/.test(outside), 'reglas de plegado fuera del bloque móvil');
+test('el plegado y el apilado de la tarjeta valen en todos los anchos (fuera de @media por ancho)', () => {
+    // La animación del chevron va en @media (prefers-reduced-motion), que no es de ancho: por eso se busca el bloque con display:block
+    const chevron = css.search(/\.player-card-chevron \{\s*display: block/);
+    const reglas = { chevron, stats: css.lastIndexOf('.player-card--collapsed .player-stats'),
+        colapsada: css.lastIndexOf('.player-card--collapsed {'), cabecera: css.lastIndexOf('.player-info {') };
+    Object.entries(reglas).forEach(([nombre, i]) => {
+        assert.ok(i > 0, 'falta la regla de ' + nombre);
+        assert.strictEqual(depthAt(css, i), 0, nombre + ' está dentro de una @media');
+    });
 });
 test('colapsada oculta meta, estadísticas y sparkline; expandida no oculta nada', () => {
-    const block = mediaBlock(css.slice(css.indexOf('.player-card-chevron { display: none; }')), '@media (max-width: 768px)');
-    const hide = block.match(/\.player-card--collapsed \.player-meta,[\s\S]*?\{[^}]*display:\s*none/);
+    const hide = css.match(/\.player-card--collapsed \.player-meta,[\s\S]*?\{[^}]*display:\s*none/);
     assert.ok(hide && /player-stats/.test(hide[0]) && /player-sparkline-row/.test(hide[0]));
-    assert.ok(!/player-card--expanded[^{]*\{[^}]*display:\s*none/.test(block));
+    assert.ok(!/player-card--expanded[^{]*\{[^}]*display:\s*none/.test(css));
+});
+test('2 columnas por defecto y una sola en ≤768 px', () => {
+    const i = css.indexOf('#playersList {');
+    assert.ok(i > 0 && depthAt(css, i) === 0);
+    assert.ok(/#playersList \{[^}]*grid-template-columns:\s*1fr 1fr/.test(css), 'dos columnas');
+    const mobile = mediaBlock(css.slice(i), '@media (max-width: 768px)');
+    assert.ok(mobile && /#playersList \{\s*display:\s*block/.test(mobile), 'una columna en iPhone');
+});
+test('el asa de arrastrar solo se oculta en táctil, no por ancho', () => {
+    const block = mediaBlock(css, '@media (hover: none)');
+    assert.ok(block && block.includes('.player-card-drag-handle'));
 });
 test('el CSS tiene las llaves balanceadas', () => {
     assert.strictEqual(css.split('{').length, css.split('}').length);

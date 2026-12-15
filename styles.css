@@ -7009,87 +7009,92 @@ details[open] .ewma-toggle-hint { display: none; }
     .pvr-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 }
 
-/* Tarjeta de jugadora (Equipo): en móvil Y en tablet vertical (iPad incluido)
-   no cabe todo en una fila (avatar+nombre, 3 stats, sparkline y 5 iconos),
-   así que se apila en filas completas en vez de comprimirse/desbordarse.
-   1100px cubre el ancho vertical de cualquier iPad (744-1024px) sin afectar
-   al modo escritorio real ni al horizontal de iPad (≥1080px). */
-@media (max-width: 1100px) {
-    .player-card {
-        position: relative;
-        flex-wrap: wrap;
-        row-gap: 0.65rem;
-    }
-    .player-info {
-        width: 100%;
-        box-sizing: border-box;
-        padding-right: 3rem;   /* deja sitio al botón ⋮ de la esquina */
-    }
-    .player-stats {
-        order: 2;
-        width: 100%;
-        justify-content: space-around;
-    }
-    .player-sparkline-row {
-        order: 3;
-        width: 100%;
-    }
-    .player-actions {
-        position: absolute;    /* el botón ⋮ va en la esquina superior derecha de la tarjeta */
-        top: 0.6rem;
-        right: 0.75rem;
-    }
-    .player-menu-btn { width: 44px; height: 44px; }
+/* Tarjeta de jugadora (Equipo): en todos los anchos (iPhone, iPad y escritorio) se apila en filas
+   completas (avatar+nombre, 3 stats, sparkline) y es plegable: colapsada = una fila con nombre, número,
+   tendencia y ⋮; expandida = la tarjeta completa. Las clases --collapsed/--expanded las pone app-players.js. */
+.player-card {
+    position: relative;
+    flex-wrap: wrap;
+    row-gap: 0.65rem;
+}
+.player-info {
+    width: 100%;
+    box-sizing: border-box;
+    padding-right: 3rem;   /* deja sitio al botón ⋮ de la esquina */
+    min-height: 44px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+.player-info:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+    border-radius: 8px;
+}
+.player-details { min-width: 0; }
+.player-stats {
+    order: 2;
+    width: 100%;
+    justify-content: space-around;
+}
+.player-sparkline-row {
+    order: 3;
+    width: 100%;
+}
+.player-actions {
+    position: absolute;    /* el botón ⋮ va en la esquina superior derecha de la tarjeta */
+    top: 0.6rem;
+    right: 0.75rem;
+}
+.player-menu-btn { width: 44px; height: 44px; }
+
+.player-card-chevron {
+    display: block;
+    flex-shrink: 0;
+    margin-left: auto;
+    margin-right: 0.35rem;
+    width: 8px;
+    height: 8px;
+    border-right: 2px solid var(--text-faint);
+    border-bottom: 2px solid var(--text-faint);
+    transform: rotate(45deg);          /* ⌄ colapsada */
+}
+.player-card--expanded .player-card-chevron { transform: rotate(-135deg); }   /* ⌃ expandida */
+@media (prefers-reduced-motion: no-preference) {
+    .player-card-chevron { transition: transform 0.15s ease; }
 }
 
-/* Equipo → Jugadoras en iPhone (≤768px): tarjetas plegables. Colapsada = una fila con nombre, número,
-   tendencia y ⋮; al expandir vuelve a verse la tarjeta completa. En iPad y escritorio no cambia nada:
-   las clases --collapsed/--expanded existen siempre, pero solo aquí tienen efecto. */
-.player-card-chevron { display: none; }
+.player-card--collapsed {
+    padding-top: 0.4rem;
+    padding-bottom: 0.4rem;
+    row-gap: 0;
+    margin-bottom: 0.5rem;
+}
+.player-card--collapsed .player-meta,
+.player-card--collapsed .player-stats,
+.player-card--collapsed .player-sparkline-row { display: none; }
+.player-card--collapsed .player-details h3 { margin-bottom: 0; }
+.player-card--collapsed .player-actions {
+    top: 50%;                          /* ⋮ centrado en la fila colapsada */
+    transform: translateY(-50%);
+}
+
+/* En pantallas táctiles no se arrastra, y el :hover se queda pegado: sin asa de arrastre */
+@media (hover: none) {
+    .player-card-drag-handle { display: none !important; }
+}
+
+/* Lista de jugadoras en 2 columnas (iPad y escritorio); en iPhone (≤768px) una sola.
+   Cada columna es independiente (app-players.js las reparte): abrir una tarjeta no mueve la del lado. */
+#playersList {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 0.75rem;
+    align-items: start;
+}
+#playersList > .player-col { min-width: 0; }
+#playersList > .empty-state { grid-column: 1 / -1; }
 @media (max-width: 768px) {
-    .player-info {
-        min-height: 44px;
-        cursor: pointer;
-        -webkit-tap-highlight-color: transparent;
-    }
-    .player-info:focus-visible {
-        outline: 2px solid var(--primary);
-        outline-offset: 2px;
-        border-radius: 8px;
-    }
-    .player-details { min-width: 0; }
-    .player-card-drag-handle { display: none !important; }   /* en táctil no se arrastra y el :hover se queda pegado */
-
-    .player-card-chevron {
-        display: block;
-        flex-shrink: 0;
-        margin-left: auto;
-        margin-right: 0.35rem;
-        width: 8px;
-        height: 8px;
-        border-right: 2px solid var(--text-faint);
-        border-bottom: 2px solid var(--text-faint);
-        transform: rotate(45deg);          /* ⌄ colapsada */
-    }
-    .player-card--expanded .player-card-chevron { transform: rotate(-135deg); }   /* ⌃ expandida */
-    @media (prefers-reduced-motion: no-preference) {
-        .player-card-chevron { transition: transform 0.15s ease; }
-    }
-
-    .player-card--collapsed {
-        padding-top: 0.4rem;
-        padding-bottom: 0.4rem;
-        row-gap: 0;
-        margin-bottom: 0.5rem;
-    }
-    .player-card--collapsed .player-meta,
-    .player-card--collapsed .player-stats,
-    .player-card--collapsed .player-sparkline-row { display: none; }
-    .player-card--collapsed .player-details h3 { margin-bottom: 0; }
-    .player-card--collapsed .player-actions {
-        top: 50%;                          /* ⋮ centrado en la fila colapsada */
-        transform: translateY(-50%);
-    }
+    #playersList { display: block; }
 }
 
 /* Cabecera: por debajo de 1100px los 4 botones de acción se quedan en el
