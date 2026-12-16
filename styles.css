@@ -7083,6 +7083,19 @@ details[open] .ewma-toggle-hint { display: none; }
     .player-card-drag-handle { display: none !important; }
 }
 
+/* Botón «Expandir todas / Colapsar todas» sobre la lista (a la derecha) */
+.players-toolbar {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 0.75rem;
+}
+.players-toolbar[hidden] { display: none; }
+.players-toggle-all-btn {
+    padding: 0.45rem 0.9rem;
+    font-size: 0.85rem;
+    min-height: 40px;
+}
+
 /* Lista de jugadoras en 2 columnas (iPad y escritorio); en iPhone (≤768px) una sola.
    Cada columna es independiente (app-players.js las reparte): abrir una tarjeta no mueve la del lado. */
 #playersList {

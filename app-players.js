@@ -267,6 +267,7 @@ RPETracker.prototype.renderPlayers = function() {
 
     this._renderPlayersNamesBanner();
     this._renderPlayersBajas();
+    this._syncPlayerCardsToggleAll();
 
     if (this.players.length === 0) {
         container.innerHTML = `
@@ -446,10 +447,39 @@ RPETracker.prototype._playerCardToggle = function(playerId) {
     const openSet = this._playerCardsOpenSet();
     const open = !openSet.has(playerId);
     if (open) openSet.add(playerId); else openSet.delete(playerId);
+    this._syncPlayerCardsToggleAll();
     const container = document.getElementById('playersList');
     if (!container) return;
     const card = [...container.querySelectorAll('.player-card')].find(c => c.dataset.playerId === playerId);
     if (card) this._applyPlayerCardState(card, open);
+};
+
+// ── Botón «Expandir todas / Colapsar todas» (#playersToggleAllBtn en index.html) ──
+// «Todas abiertas» se calcula sobre la plantilla actual (sin bajas); el texto del botón sigue a ese estado,
+// también cuando se abren o cierran tarjetas una a una.
+RPETracker.prototype._playerCardsAllOpen = function() {
+    const ids = this.players.filter(p => !p.archived).map(p => p.id);
+    const open = this._playerCardsOpenSet();
+    return ids.length > 0 && ids.every(id => open.has(id));
+};
+
+RPETracker.prototype._syncPlayerCardsToggleAll = function() {
+    const toolbar = document.getElementById('playersToolbar');
+    const btn = document.getElementById('playersToggleAllBtn');
+    if (!toolbar || !btn) return;
+    toolbar.hidden = !this.players.some(p => !p.archived);
+    btn.textContent = this._playerCardsAllOpen() ? 'Colapsar todas' : 'Expandir todas';
+};
+
+// Abre todas (si alguna estaba cerrada) o cierra todas; cambia las clases sin repintar la lista
+RPETracker.prototype._playerCardsToggleAll = function() {
+    const expand = !this._playerCardsAllOpen();
+    const open = this._playerCardsOpenSet();
+    if (expand) this.players.forEach(p => { if (!p.archived) open.add(p.id); });
+    else open.clear();
+    const container = document.getElementById('playersList');
+    if (container) container.querySelectorAll('.player-card').forEach(card => this._applyPlayerCardState(card, expand));
+    this._syncPlayerCardsToggleAll();
 };
 
 // Un único listener en #playersList (sobrevive a los repintados). El ⋮ está fuera de .player-info,

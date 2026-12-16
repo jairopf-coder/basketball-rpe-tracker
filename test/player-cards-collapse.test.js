@@ -19,9 +19,11 @@ function test(name, fn) { queue.push({ name, fn }); }
 const list = { innerHTML: '', _l: {}, cards: [],
     addEventListener(t, f) { this._l[t] = f; },
     querySelectorAll(sel) { return sel === '.player-card' ? this.cards : []; } };
+const toolbar = { hidden: true };
+const toggleBtn = { textContent: '' };
 const ctx = vm.createContext({
     console, Date, Math, JSON, Set, Map, Object, Array, Number, String, parseInt, parseFloat, isNaN, Promise, setTimeout,
-    document: { getElementById: id => (id === 'playersList' ? list : null) },
+    document: { getElementById: id => ({ playersList: list, playersToolbar: toolbar, playersToggleAllBtn: toggleBtn })[id] || null },
     window: {},
     requestAnimationFrame: () => {},
     rpeTracker: null,
@@ -43,6 +45,7 @@ function makeTracker(n = 3) {
     T.getRatioColor = () => '#000';
     T.countUniqueSessions = s => s.length;
     list.innerHTML = ''; list._l = {}; list.cards = []; list._playerCardsBound = false;
+    toolbar.hidden = true; toggleBtn.textContent = '';
     return T;
 }
 const cardsIn = html => [...html.matchAll(/class="player-card (player-card--(?:collapsed|expanded))"[^>]*data-player-id="([^"]+)"/g)]
@@ -152,6 +155,86 @@ test('el listener se registra una sola vez aunque se pinte varias veces', () => 
     assert.strictEqual(adds, 2, 'click + keydown, una vez');
 });
 
+console.log('\nBotón Expandir todas / Colapsar todas');
+
+test('al pintar, el botón aparece con «Expandir todas» y se oculta sin plantilla', () => {
+    let T = makeTracker(3); T.renderPlayers();
+    assert.strictEqual(toolbar.hidden, false);
+    assert.strictEqual(toggleBtn.textContent, 'Expandir todas');
+    T = makeTracker(0); T.renderPlayers();
+    assert.strictEqual(toolbar.hidden, true);
+    T = makeTracker(2); T.players.forEach(p => { p.archived = true; }); T.renderPlayers();
+    assert.strictEqual(toolbar.hidden, true, 'solo bajas = sin tarjetas');
+});
+
+test('«Expandir todas» abre todas las tarjetas sin repintar y el botón pasa a «Colapsar todas»', () => {
+    const T = makeTracker(3); T.renderPlayers();
+    const html0 = list.innerHTML;
+    list.cards = [fakeCard('p1'), fakeCard('p2'), fakeCard('p3')];
+    T._playerCardsToggleAll();
+    list.cards.forEach(c => {
+        assert.ok(c.cls.has('player-card--expanded') && !c.cls.has('player-card--collapsed'));
+        assert.strictEqual(c.info.attrs['aria-expanded'], 'true');
+    });
+    assert.strictEqual(toggleBtn.textContent, 'Colapsar todas');
+    assert.strictEqual(list.innerHTML, html0, 'no se ha repintado');
+    assert.deepStrictEqual([...T._playerCardsExpanded].sort(), ['p1', 'p2', 'p3']);
+});
+
+test('«Colapsar todas» cierra todas y vacía el estado', () => {
+    const T = makeTracker(3); T.renderPlayers();
+    list.cards = [fakeCard('p1', true), fakeCard('p2', true), fakeCard('p3', true)];
+    ['p1', 'p2', 'p3'].forEach(id => T._playerCardsOpenSet().add(id));
+    T._syncPlayerCardsToggleAll();
+    assert.strictEqual(toggleBtn.textContent, 'Colapsar todas');
+    T._playerCardsToggleAll();
+    list.cards.forEach(c => assert.ok(c.cls.has('player-card--collapsed')));
+    assert.strictEqual(T._playerCardsExpanded.size, 0);
+    assert.strictEqual(toggleBtn.textContent, 'Expandir todas');
+});
+
+test('con alguna abierta, el botón sigue diciendo «Expandir todas» y abre las que faltan', () => {
+    const T = makeTracker(3); T.renderPlayers();
+    list.cards = [fakeCard('p1'), fakeCard('p2'), fakeCard('p3')];
+    list._l.click(clickOnHeader(list.cards[0]));
+    assert.strictEqual(toggleBtn.textContent, 'Expandir todas');
+    T._playerCardsToggleAll();
+    list.cards.forEach(c => assert.ok(c.cls.has('player-card--expanded')));
+});
+
+test('abrir las tarjetas una a una hasta la última cambia el botón a «Colapsar todas» (y al revés)', () => {
+    const T = makeTracker(2); T.renderPlayers();
+    list.cards = [fakeCard('p1'), fakeCard('p2')];
+    list._l.click(clickOnHeader(list.cards[0]));
+    list._l.click(clickOnHeader(list.cards[1]));
+    assert.strictEqual(toggleBtn.textContent, 'Colapsar todas');
+    list._l.click(clickOnHeader(list.cards[1]));
+    assert.strictEqual(toggleBtn.textContent, 'Expandir todas');
+});
+
+test('las bajas no cuentan: abrir a las activas basta para «Colapsar todas»', () => {
+    const T = makeTracker(3);
+    T.players[2].archived = true;
+    T.renderPlayers();
+    T._playerCardsToggleAll();
+    assert.deepStrictEqual([...T._playerCardsExpanded].sort(), ['p1', 'p2']);
+    assert.strictEqual(toggleBtn.textContent, 'Colapsar todas');
+});
+
+test('tras «Expandir todas», un repintado conserva todas abiertas', () => {
+    const T = makeTracker(3); T.renderPlayers();
+    T._playerCardsToggleAll();
+    assert.deepStrictEqual(states(T), { p1: 'expanded', p2: 'expanded', p3: 'expanded' });
+    assert.strictEqual(toggleBtn.textContent, 'Colapsar todas');
+});
+
+test('index.html: el botón existe, está oculto de inicio y llama a _playerCardsToggleAll', () => {
+    const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    assert.ok(/<div class="players-toolbar" id="playersToolbar" hidden>/.test(html));
+    assert.ok(/id="playersToggleAllBtn"[^>]*onclick="window\.rpeTracker\?\._playerCardsToggleAll\(\)"/.test(html));
+    assert.ok(html.indexOf('id="playersToolbar"') < html.indexOf('id="playersList"'), 'va encima de la lista');
+});
+
 console.log('\nDos columnas y sin chips');
 
 test('la lista se reparte en 2 columnas: primera mitad | segunda mitad', () => {
@@ -238,6 +321,11 @@ test('2 columnas por defecto y una sola en ≤768 px', () => {
 test('el asa de arrastrar solo se oculta en táctil, no por ancho', () => {
     const block = mediaBlock(css, '@media (hover: none)');
     assert.ok(block && block.includes('.player-card-drag-handle'));
+});
+test('la barra del botón respeta [hidden] (display:flex no lo pisa)', () => {
+    assert.ok(/\.players-toolbar \{[^}]*display:\s*flex/.test(css));
+    assert.ok(/\.players-toolbar\[hidden\] \{\s*display:\s*none/.test(css));
+    assert.ok(css.indexOf('.players-toolbar[hidden]') > css.indexOf('.players-toolbar {'), 'el [hidden] va después');
 });
 test('el CSS tiene las llaves balanceadas', () => {
     assert.strictEqual(css.split('{').length, css.split('}').length);
