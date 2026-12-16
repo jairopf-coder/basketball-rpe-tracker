@@ -160,6 +160,28 @@ test('lista las bajas con su último día y un botón Reactivar', () => {
     assert.ok(h.includes('Último día: 24/10/2026'));
     assert.ok(h.includes("reactivatePlayer('b')"));
 });
+test('los botones de Bajas usan .btn-ui con iconos Tabler, sin emojis ni .btn-secondary', () => {
+    const T = makeTracker([baja('b', 'Ingrid', 'Van Dijk', '2026-10-24')]);
+    el('playersBajas');
+    T._renderPlayersBajas();
+    const h = els.playersBajas.innerHTML;
+    assert.ok(h.includes('btn-ui btn-ui--icon') && h.includes('aria-label="Informe PDF de Ingrid Van Dijk"'), 'Informe solo icono con nombre accesible');
+    assert.ok(h.includes('#ti-file-text') && h.includes('#ti-arrow-back-up') && h.includes('#ti-door-exit'));
+    assert.ok(h.includes('<span>Reactivar</span>'));
+    assert.ok(!/btn-secondary/.test(h) && !/\p{Extended_Pictographic}/u.test(h.replace(/⚠️[^<]*/u, '')), 'sin estilo antiguo ni emojis (salvo el aviso ⚠️)');
+});
+test('«Gestionar cuenta» solo sale a staff y si la baja conserva su cuenta', () => {
+    const conCuenta = Object.assign(baja('b', 'Ingrid', 'V', '2026-10-24'), { authUid: 'u1' });
+    ctx.AppAuth = { isStaff: () => true };
+    let T = makeTracker([conCuenta]); el('playersBajas'); T._renderPlayersBajas();
+    assert.ok(els.playersBajas.innerHTML.includes('<span>Gestionar cuenta</span>') && els.playersBajas.innerHTML.includes('#ti-users'));
+    ctx.AppAuth = { isStaff: () => false };
+    T = makeTracker([conCuenta]); el('playersBajas'); T._renderPlayersBajas();
+    assert.ok(!els.playersBajas.innerHTML.includes('Gestionar cuenta'));
+    delete ctx.AppAuth;
+    T = makeTracker([baja('c', 'Sin', 'Cuenta', '2026-10-24')]); el('playersBajas'); T._renderPlayersBajas();
+    assert.ok(!els.playersBajas.innerHTML.includes('Gestionar cuenta'));
+});
 test('sin bajas la sección queda vacía', () => {
     const T = makeTracker([alta('a', 'Carla', 'Mendes')]);
     el('playersBajas', { innerHTML: 'basura' });

@@ -390,7 +390,7 @@ RPETracker.prototype.renderPlayers = function() {
                 </div>
                 <div class="player-actions">
                     <button type="button" class="player-menu-btn" onclick="window.rpeTracker?.showPlayerActionsMenu('${player.id}', this, event)"
-                            aria-haspopup="menu" aria-expanded="false" aria-label="Acciones de ${esc(this.playerDisplayName(player))}" title="Acciones">⋮</button>
+                            aria-haspopup="menu" aria-expanded="false" aria-label="Acciones de ${esc(this.playerDisplayName(player))}" title="Acciones">${_tiIcon('ti-dots-vertical')}</button>
                 </div>
             </div>
         `;
@@ -850,15 +850,15 @@ RPETracker.prototype._renderPlayersBajas = function() {
                 </div>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:.4rem">
-                <button type="button" class="btn-secondary" title="Informe PDF" onclick="window.rpeTracker?.showPlayerReportMenu('${esc(p.id)}')">📄 Informe</button>
-                ${p.authUid && typeof AppAuth !== 'undefined' && AppAuth.isStaff() ? '<button type="button" class="btn-secondary" onclick="AppAuth.showUserManagement()">👥 Gestionar cuenta</button>' : ''}
-                <button type="button" class="btn-secondary" onclick="window.rpeTracker?.reactivatePlayer('${esc(p.id)}')">↩️ Reactivar</button>
+                <button type="button" class="btn-ui btn-ui--icon" title="Informe PDF" aria-label="Informe PDF de ${esc(this.playerFullName(p))}" onclick="window.rpeTracker?.showPlayerReportMenu('${esc(p.id)}')">${_tiIcon('ti-file-text')}</button>
+                ${p.authUid && typeof AppAuth !== 'undefined' && AppAuth.isStaff() ? `<button type="button" class="btn-ui" onclick="AppAuth.showUserManagement()">${_tiIcon('ti-users')}<span>Gestionar cuenta</span></button>` : ''}
+                <button type="button" class="btn-ui" onclick="window.rpeTracker?.reactivatePlayer('${esc(p.id)}')">${_tiIcon('ti-arrow-back-up')}<span>Reactivar</span></button>
             </div>
         </div>`).join('');
 
     el.innerHTML = `
         <details${wasOpen ? ' open' : ''} style="margin-top:1rem;padding:.25rem 1rem;border:1px solid var(--border);border-radius:12px;background:var(--bg-surface)">
-            <summary style="cursor:pointer;font-weight:600;padding:.6rem 0">🚪 Bajas (${bajas.length})</summary>
+            <summary style="cursor:pointer;font-weight:600;padding:.6rem 0"><span style="display:inline-flex;vertical-align:middle;margin-right:.4rem">${_tiIcon('ti-door-exit')}</span>Bajas (${bajas.length})</summary>
             <p style="margin:0 0 .5rem;font-size:.8rem;opacity:.7">Sus datos se conservan. No aparecen al registrar RPE y wellness ni en los resúmenes de Inicio.</p>
             ${rows}
         </details>`;
@@ -945,6 +945,11 @@ RPETracker.prototype.reactivatePlayer = function(playerId) {
 // Un solo botón en la tarjeta que abre el mismo tipo de desplegable que la rueda de Inicio
 // (clases gear-*). Las acciones se resuelven por delegación de eventos con data-action: ningún id va
 // dentro de un onclick. Eliminar y Dar de baja conservan sus confirmaciones.
+
+// Icono Tabler del sprite de index.html (decorativo: el botón o la opción lleva su propio texto o aria-label)
+function _tiIcon(id) {
+    return `<svg class="ti" aria-hidden="true" focusable="false"><use href="#${id}"/></svg>`;
+}
 
 RPETracker.prototype.closePlayerActionsMenu = function() {
     const overlay = document.getElementById('playerActionsOverlay');
@@ -1044,17 +1049,17 @@ RPETracker.prototype.showPlayerActionsMenu = function(playerId, btn, ev) {
         ariaLabel: 'Acciones de ' + this.playerDisplayName(player),
         itemsHTML: `
             <div class="gear-section-label">Informes</div>
-            ${item('report-individual', '📋', 'Informe individual (A4)')}
-            ${item('report-menu', '📄', 'Informe PDF…')}
+            ${item('report-individual', _tiIcon('ti-clipboard-list'), 'Informe individual (A4)')}
+            ${item('report-menu', _tiIcon('ti-file-text'), 'Informe PDF…')}
             <div class="gear-divider"></div>
             <div class="gear-section-label">Ficha</div>
-            ${item('edit', '✏️', 'Editar jugadora')}
-            ${item('anamnesis', '🩺', 'Anamnesis')}
+            ${item('edit', _tiIcon('ti-pencil'), 'Editar jugadora')}
+            ${item('anamnesis', _tiIcon('ti-stethoscope'), 'Anamnesis')}
             <div class="gear-divider"></div>
             <div class="gear-section-label">Estado</div>
-            ${item('baja', '🚪', 'Dar de baja')}
+            ${item('baja', _tiIcon('ti-door-exit'), 'Dar de baja')}
             <div class="gear-divider"></div>
-            ${item('delete', '🗑️', 'Eliminar jugadora', true)}`,
+            ${item('delete', _tiIcon('ti-trash'), 'Eliminar jugadora', true)}`,
         btn, ev,
         onAction: action => this._playerMenuRun(action, playerId),
     });
@@ -1062,11 +1067,10 @@ RPETracker.prototype.showPlayerActionsMenu = function(playerId, btn, ev) {
 
 // ── Menú ⋯ de la cabecera de Equipo → Jugadoras (iconos Tabler del sprite de index.html) ──
 RPETracker.prototype.showPlayersHeaderMenu = function(btn, ev) {
-    const icon = id => `<svg class="ti" aria-hidden="true" focusable="false"><use href="#${id}"/></svg>`;
     this._openActionsMenu({
         ariaLabel: 'Más acciones de jugadoras',
-        itemsHTML: this._menuItemHTML('report-weekly', icon('ti-file-text'), 'Informe semanal equipo')
-                 + this._menuItemHTML('import', icon('ti-clipboard-list'), 'Importar lista'),
+        itemsHTML: this._menuItemHTML('report-weekly', _tiIcon('ti-file-text'), 'Informe semanal equipo')
+                 + this._menuItemHTML('import', _tiIcon('ti-clipboard-list'), 'Importar lista'),
         btn, ev,
         onAction: action => this._playersHeaderMenuRun(action),
     });

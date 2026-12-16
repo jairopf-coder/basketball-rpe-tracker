@@ -75,6 +75,23 @@ test('el menú ⋯ tiene Informe semanal e Importar lista, con iconos Tabler, si
     assert.ok(!/onclick/i.test(h) && !/[📄📋]/u.test(h));
     assert.ok(h.includes('aria-label="Más acciones de jugadoras"'));
 });
+test('el menú ⋮ de la tarjeta usa iconos Tabler del sprite y ningún emoji', () => {
+    const e = makeEnv(); e.t.showPlayerActionsMenu('p1', e.btn);
+    const h = e.byId.playerActionsOverlay.innerHTML;
+    ['ti-clipboard-list', 'ti-file-text', 'ti-pencil', 'ti-stethoscope', 'ti-door-exit', 'ti-trash']
+        .forEach(id => assert.ok(h.includes(`<use href="#${id}"/>`), 'falta ' + id));
+    assert.ok(!/\p{Extended_Pictographic}/u.test(h), 'sin emojis');
+    assert.ok(/gear-item--danger[^>]*data-action="delete"[\s\S]*?#ti-trash/.test(h), 'Eliminar sigue en rojo y con papelera');
+});
+test('el ⋮ de la tarjeta es un SVG #ti-dots-vertical con aria-label, y el sprite define todos los símbolos usados', () => {
+    const card = SRC.slice(SRC.indexOf('class="player-menu-btn"'), SRC.indexOf('</button>', SRC.indexOf('class="player-menu-btn"')));
+    assert.ok(card.includes("_tiIcon('ti-dots-vertical')") && !card.includes('⋮'), 'icono en vez del carácter');
+    assert.ok(card.includes('aria-label="Acciones de'));
+    const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    const usados = new Set([...SRC.matchAll(/_tiIcon\('(ti-[a-z0-9-]+)'\)/g)].map(m => m[1]));
+    assert.strictEqual(usados.size, 9, 'iconos usados en app-players.js (fases 1 y 2)');
+    usados.forEach(id => assert.ok(html.includes(`<symbol id="${id}"`), 'el sprite no define ' + id));
+});
 test('cada opción llama a lo mismo que antes su botón, y el menú se cierra ANTES de actuar', () => {
     const e = makeEnv();
     e.t.generateTeamPDFReport = kind => e.log.push('informe:' + kind);
