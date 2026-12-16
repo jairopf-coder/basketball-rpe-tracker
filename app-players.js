@@ -455,7 +455,7 @@ RPETracker.prototype._playerCardToggle = function(playerId) {
 };
 
 // ── Botón «Expandir todas / Colapsar todas» (#playersToggleAllBtn en index.html) ──
-// «Todas abiertas» se calcula sobre la plantilla actual (sin bajas); el texto del botón sigue a ese estado,
+// «Todas abiertas» se calcula sobre la plantilla actual (sin bajas); el icono del botón sigue a ese estado,
 // también cuando se abren o cierran tarjetas una a una.
 RPETracker.prototype._playerCardsAllOpen = function() {
     const ids = this.players.filter(p => !p.archived).map(p => p.id);
@@ -464,11 +464,15 @@ RPETracker.prototype._playerCardsAllOpen = function() {
 };
 
 RPETracker.prototype._syncPlayerCardsToggleAll = function() {
-    const toolbar = document.getElementById('playersToolbar');
     const btn = document.getElementById('playersToggleAllBtn');
-    if (!toolbar || !btn) return;
-    toolbar.hidden = !this.players.some(p => !p.archived);
-    btn.textContent = this._playerCardsAllOpen() ? 'Colapsar todas' : 'Expandir todas';
+    if (!btn) return;
+    btn.hidden = !this.players.some(p => !p.archived);
+    const allOpen = this._playerCardsAllOpen();
+    const label = allOpen ? 'Colapsar todas' : 'Expandir todas';
+    btn.setAttribute('aria-label', label);
+    btn.setAttribute('title', label);
+    const use = btn.querySelector('use');
+    if (use) use.setAttribute('href', allOpen ? '#ti-chevrons-up' : '#ti-chevrons-down');
 };
 
 // Abre todas (si alguna estaba cerrada) o cierra todas; cambia las clases sin repintar la lista
@@ -968,32 +972,24 @@ RPETracker.prototype._playerMenuRun = function(action, playerId) {
     }
 };
 
-RPETracker.prototype.showPlayerActionsMenu = function(playerId, btn, ev) {
-    this.closePlayerActionsMenu();
-    const player = this.players.find(p => p.id === playerId);
-    if (!player) return;
-
-    const item = (action, icon, label, danger) =>
-        `<button type="button" class="gear-item${danger ? ' gear-item--danger' : ''}" role="menuitem" data-action="${action}">
+// Una opción del desplegable (icon es HTML: emoji o <svg class="ti">; label va ya como texto fijo)
+RPETracker.prototype._menuItemHTML = function(action, icon, label, danger) {
+    return `<button type="button" class="gear-item${danger ? ' gear-item--danger' : ''}" role="menuitem" data-action="${action}">
             <span class="gear-icon">${icon}</span><span>${label}</span></button>`;
+};
+
+// Desplegable genérico (overlay + teclado + posición bajo el botón); lo usan el ⋮ de la tarjeta y el ⋯ de la cabecera.
+// opts: { ariaLabel (texto sin escapar), itemsHTML, btn, ev, onAction(action) }
+RPETracker.prototype._openActionsMenu = function(opts) {
+    const { ariaLabel, itemsHTML, btn, ev, onAction } = opts;
+    this.closePlayerActionsMenu();
 
     const overlay = document.createElement('div');
     overlay.id = 'playerActionsOverlay';
     overlay.style.cssText = 'position:fixed;inset:0;z-index:2000';
     overlay.innerHTML = `
-        <div class="gear-dropdown" id="playerActionsDropdown" role="menu" aria-label="Acciones de ${esc(this.playerDisplayName(player))}">
-            <div class="gear-section-label">Informes</div>
-            ${item('report-individual', '📋', 'Informe individual (A4)')}
-            ${item('report-menu', '📄', 'Informe PDF…')}
-            <div class="gear-divider"></div>
-            <div class="gear-section-label">Ficha</div>
-            ${item('edit', '✏️', 'Editar jugadora')}
-            ${item('anamnesis', '🩺', 'Anamnesis')}
-            <div class="gear-divider"></div>
-            <div class="gear-section-label">Estado</div>
-            ${item('baja', '🚪', 'Dar de baja')}
-            <div class="gear-divider"></div>
-            ${item('delete', '🗑️', 'Eliminar jugadora', true)}
+        <div class="gear-dropdown" id="playerActionsDropdown" role="menu" aria-label="${esc(ariaLabel)}">
+            ${itemsHTML}
         </div>`;
 
     overlay.addEventListener('click', e => {
@@ -1002,7 +998,7 @@ RPETracker.prototype.showPlayerActionsMenu = function(playerId, btn, ev) {
         if (!el) return;                                                         // clic en una etiqueta o separador
         const action = el.dataset.action;
         this.closePlayerActionsMenu();
-        this._playerMenuRun(action, playerId);   // síncrono: conserva el gesto del usuario (window.open de los informes)
+        onAction(action);   // síncrono: conserva el gesto del usuario (window.open de los informes)
     });
 
     this._playerMenuKeyHandler = e => {
@@ -1036,4 +1032,50 @@ RPETracker.prototype.showPlayerActionsMenu = function(playerId, btn, ev) {
     const byKeyboard = !ev || ev.detail === 0;
     const first = overlay.querySelector('.gear-item');
     if (byKeyboard && first && typeof first.focus === 'function') first.focus();
+};
+
+RPETracker.prototype.showPlayerActionsMenu = function(playerId, btn, ev) {
+    this.closePlayerActionsMenu();
+    const player = this.players.find(p => p.id === playerId);
+    if (!player) return;
+
+    const item = (action, icon, label, danger) => this._menuItemHTML(action, icon, label, danger);
+    this._openActionsMenu({
+        ariaLabel: 'Acciones de ' + this.playerDisplayName(player),
+        itemsHTML: `
+            <div class="gear-section-label">Informes</div>
+            ${item('report-individual', '📋', 'Informe individual (A4)')}
+            ${item('report-menu', '📄', 'Informe PDF…')}
+            <div class="gear-divider"></div>
+            <div class="gear-section-label">Ficha</div>
+            ${item('edit', '✏️', 'Editar jugadora')}
+            ${item('anamnesis', '🩺', 'Anamnesis')}
+            <div class="gear-divider"></div>
+            <div class="gear-section-label">Estado</div>
+            ${item('baja', '🚪', 'Dar de baja')}
+            <div class="gear-divider"></div>
+            ${item('delete', '🗑️', 'Eliminar jugadora', true)}`,
+        btn, ev,
+        onAction: action => this._playerMenuRun(action, playerId),
+    });
+};
+
+// ── Menú ⋯ de la cabecera de Equipo → Jugadoras (iconos Tabler del sprite de index.html) ──
+RPETracker.prototype.showPlayersHeaderMenu = function(btn, ev) {
+    const icon = id => `<svg class="ti" aria-hidden="true" focusable="false"><use href="#${id}"/></svg>`;
+    this._openActionsMenu({
+        ariaLabel: 'Más acciones de jugadoras',
+        itemsHTML: this._menuItemHTML('report-weekly', icon('ti-file-text'), 'Informe semanal equipo')
+                 + this._menuItemHTML('import', icon('ti-clipboard-list'), 'Importar lista'),
+        btn, ev,
+        onAction: action => this._playersHeaderMenuRun(action),
+    });
+};
+
+// Cada opción llama a lo mismo que antes su botón de la cabecera
+RPETracker.prototype._playersHeaderMenuRun = function(action) {
+    switch (action) {
+        case 'report-weekly': return this.generateTeamPDFReport('weekly');
+        case 'import':        return this.showBulkImportPlayersModal();
+    }
 };

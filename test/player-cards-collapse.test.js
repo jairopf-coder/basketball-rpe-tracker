@@ -19,11 +19,14 @@ function test(name, fn) { queue.push({ name, fn }); }
 const list = { innerHTML: '', _l: {}, cards: [],
     addEventListener(t, f) { this._l[t] = f; },
     querySelectorAll(sel) { return sel === '.player-card' ? this.cards : []; } };
-const toolbar = { hidden: true };
-const toggleBtn = { textContent: '' };
+// Botón «Expandir/Colapsar todas»: solo icono (aria-label, title y el href del <use> siguen al estado)
+const useEl = { attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } };
+const toggleBtn = { hidden: true, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; },
+    querySelector(sel) { return sel === 'use' ? useEl : null; } };
+const toggleLabel = () => toggleBtn.attrs['aria-label'];
 const ctx = vm.createContext({
     console, Date, Math, JSON, Set, Map, Object, Array, Number, String, parseInt, parseFloat, isNaN, Promise, setTimeout,
-    document: { getElementById: id => ({ playersList: list, playersToolbar: toolbar, playersToggleAllBtn: toggleBtn })[id] || null },
+    document: { getElementById: id => ({ playersList: list, playersToggleAllBtn: toggleBtn })[id] || null },
     window: {},
     requestAnimationFrame: () => {},
     rpeTracker: null,
@@ -45,7 +48,7 @@ function makeTracker(n = 3) {
     T.getRatioColor = () => '#000';
     T.countUniqueSessions = s => s.length;
     list.innerHTML = ''; list._l = {}; list.cards = []; list._playerCardsBound = false;
-    toolbar.hidden = true; toggleBtn.textContent = '';
+    toggleBtn.hidden = true; toggleBtn.attrs = {}; useEl.attrs = {};
     return T;
 }
 const cardsIn = html => [...html.matchAll(/class="player-card (player-card--(?:collapsed|expanded))"[^>]*data-player-id="([^"]+)"/g)]
@@ -157,14 +160,27 @@ test('el listener se registra una sola vez aunque se pinte varias veces', () => 
 
 console.log('\nBotón Expandir todas / Colapsar todas');
 
-test('al pintar, el botón aparece con «Expandir todas» y se oculta sin plantilla', () => {
+test('al pintar, el botón aparece con «Expandir todas» (icono ⌄) y se oculta sin plantilla', () => {
     let T = makeTracker(3); T.renderPlayers();
-    assert.strictEqual(toolbar.hidden, false);
-    assert.strictEqual(toggleBtn.textContent, 'Expandir todas');
+    assert.strictEqual(toggleBtn.hidden, false);
+    assert.strictEqual(toggleLabel(), 'Expandir todas');
+    assert.strictEqual(toggleBtn.attrs.title, 'Expandir todas');
+    assert.strictEqual(useEl.attrs.href, '#ti-chevrons-down');
     T = makeTracker(0); T.renderPlayers();
-    assert.strictEqual(toolbar.hidden, true);
+    assert.strictEqual(toggleBtn.hidden, true);
     T = makeTracker(2); T.players.forEach(p => { p.archived = true; }); T.renderPlayers();
-    assert.strictEqual(toolbar.hidden, true, 'solo bajas = sin tarjetas');
+    assert.strictEqual(toggleBtn.hidden, true, 'solo bajas = sin tarjetas');
+});
+
+test('con todas abiertas el icono pasa a ⌃ y la etiqueta a «Colapsar todas»; al cerrar, vuelve', () => {
+    const T = makeTracker(2); T.renderPlayers();
+    list.cards = [fakeCard('p1'), fakeCard('p2')];
+    T._playerCardsToggleAll();
+    assert.strictEqual(useEl.attrs.href, '#ti-chevrons-up');
+    assert.strictEqual(toggleLabel(), 'Colapsar todas');
+    T._playerCardsToggleAll();
+    assert.strictEqual(useEl.attrs.href, '#ti-chevrons-down');
+    assert.strictEqual(toggleLabel(), 'Expandir todas');
 });
 
 test('«Expandir todas» abre todas las tarjetas sin repintar y el botón pasa a «Colapsar todas»', () => {
@@ -176,7 +192,7 @@ test('«Expandir todas» abre todas las tarjetas sin repintar y el botón pasa a
         assert.ok(c.cls.has('player-card--expanded') && !c.cls.has('player-card--collapsed'));
         assert.strictEqual(c.info.attrs['aria-expanded'], 'true');
     });
-    assert.strictEqual(toggleBtn.textContent, 'Colapsar todas');
+    assert.strictEqual(toggleLabel(), 'Colapsar todas');
     assert.strictEqual(list.innerHTML, html0, 'no se ha repintado');
     assert.deepStrictEqual([...T._playerCardsExpanded].sort(), ['p1', 'p2', 'p3']);
 });
@@ -186,18 +202,18 @@ test('«Colapsar todas» cierra todas y vacía el estado', () => {
     list.cards = [fakeCard('p1', true), fakeCard('p2', true), fakeCard('p3', true)];
     ['p1', 'p2', 'p3'].forEach(id => T._playerCardsOpenSet().add(id));
     T._syncPlayerCardsToggleAll();
-    assert.strictEqual(toggleBtn.textContent, 'Colapsar todas');
+    assert.strictEqual(toggleLabel(), 'Colapsar todas');
     T._playerCardsToggleAll();
     list.cards.forEach(c => assert.ok(c.cls.has('player-card--collapsed')));
     assert.strictEqual(T._playerCardsExpanded.size, 0);
-    assert.strictEqual(toggleBtn.textContent, 'Expandir todas');
+    assert.strictEqual(toggleLabel(), 'Expandir todas');
 });
 
 test('con alguna abierta, el botón sigue diciendo «Expandir todas» y abre las que faltan', () => {
     const T = makeTracker(3); T.renderPlayers();
     list.cards = [fakeCard('p1'), fakeCard('p2'), fakeCard('p3')];
     list._l.click(clickOnHeader(list.cards[0]));
-    assert.strictEqual(toggleBtn.textContent, 'Expandir todas');
+    assert.strictEqual(toggleLabel(), 'Expandir todas');
     T._playerCardsToggleAll();
     list.cards.forEach(c => assert.ok(c.cls.has('player-card--expanded')));
 });
@@ -207,9 +223,9 @@ test('abrir las tarjetas una a una hasta la última cambia el botón a «Colapsa
     list.cards = [fakeCard('p1'), fakeCard('p2')];
     list._l.click(clickOnHeader(list.cards[0]));
     list._l.click(clickOnHeader(list.cards[1]));
-    assert.strictEqual(toggleBtn.textContent, 'Colapsar todas');
+    assert.strictEqual(toggleLabel(), 'Colapsar todas');
     list._l.click(clickOnHeader(list.cards[1]));
-    assert.strictEqual(toggleBtn.textContent, 'Expandir todas');
+    assert.strictEqual(toggleLabel(), 'Expandir todas');
 });
 
 test('las bajas no cuentan: abrir a las activas basta para «Colapsar todas»', () => {
@@ -218,21 +234,32 @@ test('las bajas no cuentan: abrir a las activas basta para «Colapsar todas»', 
     T.renderPlayers();
     T._playerCardsToggleAll();
     assert.deepStrictEqual([...T._playerCardsExpanded].sort(), ['p1', 'p2']);
-    assert.strictEqual(toggleBtn.textContent, 'Colapsar todas');
+    assert.strictEqual(toggleLabel(), 'Colapsar todas');
 });
 
 test('tras «Expandir todas», un repintado conserva todas abiertas', () => {
     const T = makeTracker(3); T.renderPlayers();
     T._playerCardsToggleAll();
     assert.deepStrictEqual(states(T), { p1: 'expanded', p2: 'expanded', p3: 'expanded' });
-    assert.strictEqual(toggleBtn.textContent, 'Colapsar todas');
+    assert.strictEqual(toggleLabel(), 'Colapsar todas');
 });
 
-test('index.html: el botón existe, está oculto de inicio y llama a _playerCardsToggleAll', () => {
+test('index.html: cabecera con ⇕ · Añadir · ⋯ en ese orden, solo iconos Tabler y sin la barra antigua', () => {
     const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-    assert.ok(/<div class="players-toolbar" id="playersToolbar" hidden>/.test(html));
-    assert.ok(/id="playersToggleAllBtn"[^>]*onclick="window\.rpeTracker\?\._playerCardsToggleAll\(\)"/.test(html));
-    assert.ok(html.indexOf('id="playersToolbar"') < html.indexOf('id="playersList"'), 'va encima de la lista');
+    const head = html.slice(html.indexOf('<div class="players-header">'), html.indexOf('id="playersNamesBanner"'));
+    const pos = ['id="playersToggleAllBtn"', 'id="addPlayerBtn"', 'id="playersMoreBtn"'].map(k => head.indexOf(k));
+    assert.ok(pos.every(i => i > 0) && pos[0] < pos[1] && pos[1] < pos[2], 'orden: expandir, añadir, más');
+    assert.ok(/id="playersToggleAllBtn"[^>]*aria-label="Expandir todas"[^>]*hidden/.test(head), 'solo icono, con aria-label y oculto de inicio');
+    assert.ok(/id="playersToggleAllBtn"[^>]*onclick="window\.rpeTracker\?\._playerCardsToggleAll\(\)"/.test(head));
+    assert.ok(/id="playersMoreBtn"[^>]*aria-haspopup="menu"[^>]*aria-expanded="false"[^>]*showPlayersHeaderMenu\(this, event\)/.test(head));
+    assert.ok(/id="addPlayerBtn" class="btn-ui"/.test(head), 'Añadir sin acento naranja ni btn-primary');
+    assert.ok(!/btn-primary|btn-secondary|📄|📋/.test(head), 'sin estilo antiguo ni emojis en los botones');
+    assert.ok(!html.includes('playersToolbar') && !html.includes('bulkImportPlayersBtn'));
+});
+test('el sprite incluye los iconos que usa la cabecera', () => {
+    const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    ['plus', 'file-text', 'chevrons-down', 'chevrons-up', 'dots', 'clipboard-list']
+        .forEach(n => assert.ok(html.includes(`<symbol id="ti-${n}"`), 'falta ti-' + n));
 });
 
 console.log('\nDos columnas y sin chips');
@@ -322,10 +349,14 @@ test('el asa de arrastrar solo se oculta en táctil, no por ancho', () => {
     const block = mediaBlock(css, '@media (hover: none)');
     assert.ok(block && block.includes('.player-card-drag-handle'));
 });
-test('la barra del botón respeta [hidden] (display:flex no lo pisa)', () => {
-    assert.ok(/\.players-toolbar \{[^}]*display:\s*flex/.test(css));
-    assert.ok(/\.players-toolbar\[hidden\] \{\s*display:\s*none/.test(css));
-    assert.ok(css.indexOf('.players-toolbar[hidden]') > css.indexOf('.players-toolbar {'), 'el [hidden] va después');
+test('.btn-ui comparte regla con .dqa-btn y respeta [hidden]; «jugadora» se oculta en iPhone', () => {
+    assert.ok(/\.btn-ui,\s*\.dqa-btn \{/.test(css), 'una sola fuente del aspecto');
+    assert.ok(/\.btn-ui\[hidden\] \{\s*display:\s*none/.test(css));
+    assert.ok(css.indexOf('.btn-ui[hidden]') > css.indexOf('.btn-ui,\n.dqa-btn {'), 'el [hidden] va después');
+    assert.ok(/\.btn-ui--icon \{[^}]*width:\s*40px/.test(css));
+    const mobile = mediaBlock(css.slice(css.indexOf('.btn-ui-extra') - 40), '@media (max-width: 768px)');
+    assert.ok(mobile && /\.btn-ui-extra \{\s*display:\s*none/.test(mobile));
+    assert.ok(!/players-toolbar|players-toggle-all-btn/.test(css), 'sin restos de la barra antigua');
 });
 test('el CSS tiene las llaves balanceadas', () => {
     assert.strictEqual(css.split('{').length, css.split('}').length);

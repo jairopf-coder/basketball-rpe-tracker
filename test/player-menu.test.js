@@ -65,6 +65,45 @@ function makeEnv({ viewport = { w: 400, h: 800 }, menu = { w: 230, h: 300 } } = 
 const click = (env, target) => env.byId.playerActionsOverlay._l.click({ target });
 const itemEl = action => ({ closest: () => ({ dataset: { action } }) });
 
+console.log('\nMenú ⋯ de la cabecera de Equipo');
+test('el menú ⋯ tiene Informe semanal e Importar lista, con iconos Tabler, sin onclick ni emojis', () => {
+    const e = makeEnv(); e.t.showPlayersHeaderMenu(e.btn);
+    const h = e.byId.playerActionsOverlay.innerHTML;
+    assert.deepStrictEqual([...h.matchAll(/data-action="([^"]+)"/g)].map(m => m[1]), ['report-weekly', 'import']);
+    assert.ok(h.includes('#ti-file-text') && h.includes('#ti-clipboard-list'));
+    assert.ok(h.includes('Informe semanal equipo') && h.includes('Importar lista'));
+    assert.ok(!/onclick/i.test(h) && !/[📄📋]/u.test(h));
+    assert.ok(h.includes('aria-label="Más acciones de jugadoras"'));
+});
+test('cada opción llama a lo mismo que antes su botón, y el menú se cierra ANTES de actuar', () => {
+    const e = makeEnv();
+    e.t.generateTeamPDFReport = kind => e.log.push('informe:' + kind);
+    e.t.showBulkImportPlayersModal = () => e.log.push('importar');
+    e.t.showPlayersHeaderMenu(e.btn); click(e, itemEl('report-weekly'));
+    e.t.showPlayersHeaderMenu(e.btn); click(e, itemEl('import'));
+    const l = e.log;
+    assert.ok(l.indexOf('overlay-removed') < l.indexOf('informe:weekly'), 'cierra antes del informe');
+    assert.ok(l.includes('informe:weekly') && l.includes('importar'));
+    assert.ok(l.lastIndexOf('overlay-removed') < l.indexOf('importar'), 'cierra antes de importar');
+});
+test('el botón ⋯ marca aria-expanded y Esc lo cierra devolviéndole el foco; una acción desconocida no hace nada', () => {
+    const e = makeEnv();
+    e.t.showPlayersHeaderMenu(e.btn);
+    assert.strictEqual(e.btn.attrs['aria-expanded'], 'true');
+    e.docListeners.keydown[0]({ key: 'Escape', preventDefault() {} });
+    assert.strictEqual(e.btn.attrs['aria-expanded'], 'false');
+    assert.ok(e.log.includes('btn-focus') && !e.byId.playerActionsOverlay);
+    assert.doesNotThrow(() => e.t._playersHeaderMenuRun('nada'));
+});
+test('solo hay un menú a la vez: abrir el ⋯ cierra el ⋮ de una tarjeta', () => {
+    const e = makeEnv();
+    e.t.showPlayerActionsMenu('p1', e.btn);
+    const first = e.byId.playerActionsOverlay;
+    e.t.showPlayersHeaderMenu(e.btn);
+    assert.notStrictEqual(e.byId.playerActionsOverlay, first);
+    assert.strictEqual((e.docListeners.keydown || []).length, 1, 'un único listener de teclado');
+});
+
 console.log('\nEstructura del menú');
 test('secciones y acciones en el orden pensado, con «Eliminar» al final, separada y en rojo', () => {
     const e = makeEnv(); e.t.showPlayerActionsMenu('p1', e.btn);

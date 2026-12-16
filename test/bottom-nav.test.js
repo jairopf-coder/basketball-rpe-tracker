@@ -821,14 +821,20 @@ test('iconos: el sprite está incrustado, no se dibuja y va tras #splash y antes
     assert.ok(!/<link[^>]*(tabler|cdn)|cdn\.jsdelivr|unpkg|tabler-icons\.min\.css/i.test(html), 'sin CDN de Tabler');
 });
 
-test('iconos: cada icon de NavMenu.groups tiene su <symbol> y no sobra ningún símbolo', () => {
+test('iconos: cada icon de NavMenu.groups tiene su <symbol> y no sobra ningún símbolo (el sprite también sirve a otras pantallas)', () => {
     const symbols = [...html.matchAll(/<symbol id="ti-([a-z0-9-]+)" viewBox="0 0 24 24">/g)].map(x => x[1]);
     assert.strictEqual(new Set(symbols).size, symbols.length, 'símbolos repetidos');
     const NM = loadBottomNav().NM;
     const used = new Set(['dots']);   // "Más" no es un grupo de NavMenu
     for (const g of Object.values(NM.groups)) { if (g.icon) used.add(g.icon); (g.items || []).forEach(i => used.add(i.icon)); }
     for (const u of used) assert.ok(symbols.includes(u), `falta el símbolo ti-${u}`);
-    for (const s of symbols) assert.ok(used.has(s), `símbolo sin usar: ti-${s}`);
+    // Fuera del menú, un símbolo cuenta como usado si algún HTML o JS de la app lo nombra (p. ej. ti-plus en la cabecera de Equipo)
+    const sinSprite = html.replace(/<symbol id="ti-[\s\S]*?<\/symbol>/g, '');
+    const codigo = fs.readdirSync(ROOT).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n') + sinSprite;
+    for (const s of symbols) {
+        const enApp = new RegExp(`ti-${s}(?![a-z0-9-])`).test(codigo);
+        assert.ok(used.has(s) || enApp, `símbolo sin usar: ti-${s}`);
+    }
 });
 
 test('iconos: cada símbolo trae solo trazos (path) del paquete Tabler, sin colores fijos', () => {

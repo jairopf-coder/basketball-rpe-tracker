@@ -1139,6 +1139,18 @@ header h1 {
     align-items: center;
     margin-bottom: 1.5rem;
 }
+.players-header .view-title {
+    margin: 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.players-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-shrink: 0;
+}
 
 .player-card {
     background: var(--bg-surface);
@@ -2825,15 +2837,8 @@ header h1 {
 
     /* Cabeceras de sección */
     .players-header {
-        flex-direction: column;
-        gap: 0.75rem;
-        align-items: flex-start;
+        gap: 0.5rem;
         margin-bottom: 0.75rem;
-    }
-
-    .players-header > div {
-        width: 100%;
-        justify-content: flex-end;
     }
 
     .players-search-bar,
@@ -7083,19 +7088,6 @@ details[open] .ewma-toggle-hint { display: none; }
     .player-card-drag-handle { display: none !important; }
 }
 
-/* Botón «Expandir todas / Colapsar todas» sobre la lista (a la derecha) */
-.players-toolbar {
-    display: flex;
-    justify-content: flex-end;
-    margin-bottom: 0.75rem;
-}
-.players-toolbar[hidden] { display: none; }
-.players-toggle-all-btn {
-    padding: 0.45rem 0.9rem;
-    font-size: 0.85rem;
-    min-height: 40px;
-}
-
 /* Lista de jugadoras en 2 columnas (iPad y escritorio); en iPhone (≤768px) una sola.
    Cada columna es independiente (app-players.js las reparte): abrir una tarjeta no mueve la del lado. */
 #playersList {
@@ -9903,6 +9895,7 @@ details[open] .ewma-toggle-hint { display: none; }
     .dashboard-quick-actions { justify-content: center; }
 }
 
+.btn-ui,
 .dqa-btn {
     display: flex;
     align-items: center;
@@ -9920,12 +9913,32 @@ details[open] .ewma-toggle-hint { display: none; }
     -webkit-tap-highlight-color: transparent;
 }
 
+.btn-ui:hover,
 .dqa-btn:hover {
     background: var(--bg-subtle);
     border-color: var(--primary, #ff6600);
 }
 
+.btn-ui:active,
 .dqa-btn:active { transform: scale(0.97); }
+
+/* Botón contorneado de la app (mismo aspecto que «+ Nueva sesión»): .btn-ui = icono + texto,
+   .btn-ui--icon = solo icono (lleva aria-label). Los iconos son Tabler del sprite de index.html. */
+.btn-ui {
+    justify-content: center;
+    min-height: 40px;
+    white-space: nowrap;
+    font-family: inherit;
+}
+.btn-ui--icon { width: 40px; padding: 0; }
+.btn-ui .ti { font-size: 1.15rem; }
+.btn-ui[hidden] { display: none; }
+.btn-ui[aria-expanded="true"] { background: var(--bg-subtle); border-color: var(--primary, #ff6600); }
+.btn-ui:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+@media (max-width: 768px) {
+    .btn-ui-extra { display: none; }   /* «Añadir jugadora» → «Añadir» en iPhone */
+}
+.gear-icon .ti { vertical-align: middle; }
 
 .dqa-icon { font-size: 1.1rem; line-height: 1; }
 .dqa-label { white-space: nowrap; }
