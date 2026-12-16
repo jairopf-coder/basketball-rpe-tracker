@@ -95,6 +95,10 @@
 <symbol id="ti-target" viewBox="0 0 24 24"><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M7 12a5 5 0 1 0 10 0a5 5 0 1 0 -10 0"/><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/></symbol>
 <symbol id="ti-barbell" viewBox="0 0 24 24"><path d="M2 12h1"/><path d="M6 8h-2a1 1 0 0 0 -1 1v6a1 1 0 0 0 1 1h2"/><path d="M6 7v10a1 1 0 0 0 1 1h1a1 1 0 0 0 1 -1v-10a1 1 0 0 0 -1 -1h-1a1 1 0 0 0 -1 1"/><path d="M9 12h6"/><path d="M15 7v10a1 1 0 0 0 1 1h1a1 1 0 0 0 1 -1v-10a1 1 0 0 0 -1 -1h-1a1 1 0 0 0 -1 1"/><path d="M18 8h2a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-2"/><path d="M22 12h-1"/></symbol>
 <symbol id="ti-report-analytics" viewBox="0 0 24 24"><path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2"/><path d="M9 5a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2"/><path d="M9 17v-5"/><path d="M12 17v-1"/><path d="M15 17v-3"/></symbol>
+<symbol id="ti-plus" viewBox="0 0 24 24"><path d="M12 5l0 14"/><path d="M5 12l14 0"/></symbol>
+<symbol id="ti-file-text" viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z"/><path d="M9 9l1 0"/><path d="M9 13l6 0"/><path d="M9 17l6 0"/></symbol>
+<symbol id="ti-chevrons-down" viewBox="0 0 24 24"><path d="M7 7l5 5l5 -5"/><path d="M7 13l5 5l5 -5"/></symbol>
+<symbol id="ti-chevrons-up" viewBox="0 0 24 24"><path d="M7 11l5 -5l5 5"/><path d="M7 17l5 -5l5 5"/></symbol>
 </defs></svg>
     <div id="app" style="display:none">
         <!-- Header -->
@@ -225,10 +229,10 @@
             <div class="players-container">
                 <div class="players-header">
                     <h2 class="view-title">👥 Gestión de Jugadoras</h2>
-                    <div style="display: flex; gap: 0.5rem;">
-                        <button onclick="window.rpeTracker?.generateTeamPDFReport('weekly')" class="btn-secondary">📄 Informe Semanal Equipo</button>
-                        <button id="bulkImportPlayersBtn" class="btn-secondary" onclick="window.rpeTracker?.showBulkImportPlayersModal()">📋 Importar lista</button>
-                        <button id="addPlayerBtn" class="btn-primary">+ Añadir Jugadora</button>
+                    <div class="players-actions">
+                        <button type="button" id="playersToggleAllBtn" class="btn-ui btn-ui--icon" aria-label="Expandir todas" title="Expandir todas" hidden onclick="window.rpeTracker?._playerCardsToggleAll()"><svg class="ti" aria-hidden="true" focusable="false"><use href="#ti-chevrons-down"/></svg></button>
+                        <button type="button" id="addPlayerBtn" class="btn-ui"><svg class="ti" aria-hidden="true" focusable="false"><use href="#ti-plus"/></svg><span>Añadir<span class="btn-ui-extra"> jugadora</span></span></button>
+                        <button type="button" id="playersMoreBtn" class="btn-ui btn-ui--icon" aria-label="Más acciones" title="Más acciones" aria-haspopup="menu" aria-expanded="false" onclick="window.rpeTracker?.showPlayersHeaderMenu(this, event)"><svg class="ti" aria-hidden="true" focusable="false"><use href="#ti-dots"/></svg></button>
                     </div>
                 </div>
                 <!-- Batch 2: search bar (oculto; se deja en el DOM por compatibilidad con filterPlayersList). -->
@@ -238,9 +242,6 @@
                     <button class="players-search-clear" id="playerSearchClear" onclick="window.rpeTracker?.clearPlayerSearch()" title="Limpiar">✕</button>
                 </div>
                 <div id="playersNamesBanner"></div>
-                <div class="players-toolbar" id="playersToolbar" hidden>
-                    <button type="button" id="playersToggleAllBtn" class="btn-secondary players-toggle-all-btn" onclick="window.rpeTracker?._playerCardsToggleAll()">Expandir todas</button>
-                </div>
                 <div id="playersList"></div>
                 <div id="playersBajas"></div>
             </div>
