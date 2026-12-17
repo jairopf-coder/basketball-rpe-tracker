@@ -863,15 +863,15 @@ RPETracker.prototype.showSessionDetail = function(id) {
         if (siblingSessions.length > 1) {
             navEl.style.display = '';
             navEl.innerHTML = `
-                <button type="button" class="btn-secondary sd-nav-btn" id="detailPrevBtn"
+                <button type="button" class="btn-ui btn-ui--icon btn-ui--sm sd-nav-btn" id="detailPrevBtn"
                     ${groupIdx <= 0 ? 'disabled' : ''}
                     title="Jugadora anterior" aria-label="Jugadora anterior"
-                    onclick="window.rpeTracker?._gotoDetailSibling(-1)">◀</button>
+                    onclick="window.rpeTracker?._gotoDetailSibling(-1)">${Icon.html('chevron-left')}</button>
                 <span class="sd-nav-count">${groupIdx + 1} de ${siblingSessions.length}</span>
-                <button type="button" class="btn-secondary sd-nav-btn" id="detailNextBtn"
+                <button type="button" class="btn-ui btn-ui--icon btn-ui--sm sd-nav-btn" id="detailNextBtn"
                     ${groupIdx >= siblingSessions.length - 1 ? 'disabled' : ''}
                     title="Jugadora siguiente" aria-label="Jugadora siguiente"
-                    onclick="window.rpeTracker?._gotoDetailSibling(1)">▶</button>
+                    onclick="window.rpeTracker?._gotoDetailSibling(1)">${Icon.html('chevron-right')}</button>
             `;
         } else {
             navEl.style.display = 'none';
