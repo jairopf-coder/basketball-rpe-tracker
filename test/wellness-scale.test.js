@@ -47,6 +47,7 @@ vm.runInContext(`
     }
 `, ctx);
 vm.runInContext(require('./active-players-helper')(), ctx);   // activePlayers / getPlayersActiveOn / isPlayerActiveOn… reales de app-players.js
+vm.runInContext(require('./icon-helper')(), ctx);   // Icon real de security.js
 ['ewma-calculator.js', 'wellness.js', 'dashboard-renderer.js', 'dashboard-comparison.js', 'app-presession.js', 'team-status.js']
     .forEach(f => vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx));
 

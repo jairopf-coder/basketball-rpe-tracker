@@ -34,6 +34,7 @@ vm.runInContext(`
     }
 `, ctx);
 vm.runInContext(require('./active-players-helper')(), ctx);   // activePlayers / getPlayersActiveOn / isPlayerActiveOn… reales de app-players.js
+vm.runInContext(require('./icon-helper')(), ctx);   // Icon real de security.js
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'dashboard-renderer.js'), 'utf8'), ctx);
 // getPlayerParticipation(): qué jugadoras participan hoy (lesión en fases 1-4 / no disponible = fuera)
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'injury-management.js'), 'utf8'), ctx);

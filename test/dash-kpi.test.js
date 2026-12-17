@@ -41,6 +41,7 @@ vm.runInContext(secSrc + '\n;globalThis.esc = esc;', ctx);
 vm.runInContext(`function RPETracker() {}
 function toLocalISODate(d){const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());}`, ctx);
 vm.runInContext(require('./active-players-helper')(), ctx);
+vm.runInContext(require('./icon-helper')(), ctx);   // Icon real de security.js
 require('./store-dates')(vm, ctx);
 ['wellness.js', 'dashboard-renderer.js', 'dashboard-comparison.js', 'dashboard-alerts.js', 'app-presession.js', 'team-status.js', 'injury-prediction.js']
     .forEach(f => vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f }));
@@ -139,7 +140,7 @@ test('el panel que se abre sale de los mismos datos que el KPI (nombres, tipos y
     paint(t);
     t.openDashAlerts();
     const p = els.dashAlertsLayer.innerHTML;
-    ['4 alertas', 'Marta', 'Sofía', 'Cris', 'Sueño deficiente', 'Noa', 'tú: 6, ella: 8', 'Revisar →', 'Marcar como visto por hoy', 'Ver analítica →'].forEach(x =>
+    ['4 alertas', 'Marta', 'Sofía', 'Cris', 'Sueño deficiente', 'Noa', 'tú: 6, ella: 8', 'Revisar', 'Marcar como visto por hoy', 'Ver analítica'].forEach(x =>
         assert.ok(p.includes(x), 'falta ' + x));
     assert.strictEqual(t._dashAlertsOpen, true);
     t.closeDashAlerts();

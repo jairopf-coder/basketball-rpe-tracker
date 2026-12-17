@@ -88,12 +88,8 @@ RPETracker.prototype.renderTeamStatus = function() {
                 <div class="ts-subtitle">Disponibilidad para el próximo partido</div>
             </div>
             <div style="display:flex;gap:.5rem;flex-wrap:wrap">
-                <button class="btn-secondary" onclick="window.rpeTracker?.generateTeamWeeklyReport()" style="font-size:0.85rem;padding:0.5rem 1rem;">
-                    📊 Informe de equipo
-                </button>
-                <button class="btn-secondary" onclick="window.rpeTracker?.generateTeamStatusPDF()" style="font-size:0.85rem;padding:0.5rem 1rem;">
-                    📄 Informe PDF
-                </button>
+                <button class="btn-ui" onclick="window.rpeTracker?.generateTeamWeeklyReport()">${Icon.html('report-analytics')}Informe de equipo</button>
+                <button class="btn-ui" onclick="window.rpeTracker?.generateTeamStatusPDF()">${Icon.html('file-type-pdf')}Informe PDF</button>
             </div>
         </div>
 

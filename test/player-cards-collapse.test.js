@@ -352,10 +352,10 @@ test('el asa de arrastrar solo se oculta en táctil, no por ancho', () => {
     const block = mediaBlock(css, '@media (hover: none)');
     assert.ok(block && block.includes('.player-card-drag-handle'));
 });
-test('.btn-ui comparte regla con .dqa-btn y respeta [hidden]; «jugadora» se oculta en iPhone', () => {
-    assert.ok(/\.btn-ui,\s*\.dqa-btn \{/.test(css), 'una sola fuente del aspecto');
+test('.btn-ui es la única fuente del aspecto (sin .dqa-btn) y respeta [hidden]; «jugadora» se oculta en iPhone', () => {
+    assert.ok(/\.btn-ui \{\s*display: flex/.test(css) && !css.includes('dqa-btn'), 'una sola fuente del aspecto');
     assert.ok(/\.btn-ui\[hidden\] \{\s*display:\s*none/.test(css));
-    assert.ok(css.indexOf('.btn-ui[hidden]') > css.indexOf('.btn-ui,\n.dqa-btn {'), 'el [hidden] va después');
+    assert.ok(css.indexOf('.btn-ui[hidden]') > css.indexOf('.btn-ui {\n    display: flex'), 'el [hidden] va después');
     assert.ok(/\.btn-ui--icon \{[^}]*width:\s*40px/.test(css));
     const mobile = mediaBlock(css.slice(css.indexOf('.btn-ui-extra') - 40), '@media (max-width: 768px)');
     assert.ok(mobile && /\.btn-ui-extra \{\s*display:\s*none/.test(mobile));
