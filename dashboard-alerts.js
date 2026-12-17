@@ -239,18 +239,18 @@ RPETracker.prototype._dashAlertsPanelHtml = function() {
     const rows = [];
     if (a.team) {
         rows.push(`<div class="db-alerts-row"><span>⚠️ <strong>${a.danger.length} jugadoras en zona de riesgo A:C simultáneamente</strong> — revisar carga de equipo hoy</span>`
-            + `<button type="button" class="db-alerts-btn" onclick="${close}window.rpeTracker?.openPreSessionModal()">Ver detalle →</button></div>`);
+            + `<button type="button" class="btn-ui btn-ui--sm db-alerts-btn" onclick="${close}window.rpeTracker?.openPreSessionModal()">Ver detalle${Icon.html('arrow-right')}</button></div>`);
     }
     if (a.danger.length) rows.push(`<div class="db-alerts-row"><span><span class="wh-bad" aria-hidden="true">●</span> <strong>${names(a.danger)}</strong> — zona de peligro (ratio A:C)</span></div>`);
     if (a.warn.length)   rows.push(`<div class="db-alerts-row"><span><span class="wh-warn" aria-hidden="true">●</span> <strong>${names(a.warn)}</strong> — en precaución (ratio A:C)</span></div>`);
     a.trend.forEach(t => rows.push(`<div class="db-alerts-row"><span>🔁 <strong>${esc(t.name)}</strong> — ${esc(t.message)}</span></div>`));
     a.rpe.forEach(d => rows.push(`<div class="db-alerts-row"><span>⚠️ <strong>${esc(d.name)}</strong> RPE distinto (tú: ${esc(d.staffRpe)}, ella: ${esc(d.playerRpe)}) — ${esc(d.date)}</span>`
-        + `<button type="button" class="db-alerts-btn" data-session-id="${esc(d.sessionId)}" onclick="${close}window.rpeTracker?.showSessionDetail(this.dataset.sessionId)">Revisar →</button></div>`));
+        + `<button type="button" class="btn-ui btn-ui--sm db-alerts-btn" data-session-id="${esc(d.sessionId)}" onclick="${close}window.rpeTracker?.showSessionDetail(this.dataset.sessionId)">Revisar${Icon.html('arrow-right')}</button></div>`));
 
     const body = rows.length ? rows.join('') : '<div class="db-alerts-empty">Sin alertas hoy ✓</div>';
     const seenBtn = (a.total && !info.seen)
-        ? '<button type="button" class="db-alerts-btn db-alerts-btn--seen" onclick="window.rpeTracker?.markDashAlertsSeen()">Marcar como visto por hoy</button>' : '';
-    const analyticsBtn = `<button type="button" class="db-alerts-btn" onclick="${close}window.rpeTracker?.switchView('analytics')">Ver analítica →</button>`;
+        ? `<button type="button" class="btn-ui btn-ui--sm db-alerts-btn db-alerts-btn--seen" onclick="window.rpeTracker?.markDashAlertsSeen()">${Icon.html('check')}Marcar como visto por hoy</button>` : '';
+    const analyticsBtn = `<button type="button" class="btn-ui btn-ui--sm db-alerts-btn" onclick="${close}window.rpeTracker?.switchView('analytics')">Ver analítica${Icon.html('arrow-right')}</button>`;
 
     return `<div class="db-alerts-pop${info.seen ? ' db-alerts-pop--seen' : ''}" id="dashAlertsPop" role="dialog" aria-label="Alertas de hoy" tabindex="-1">
         <div class="db-alerts-head"><span class="db-alerts-title">${this._dashAlertsTitle(a, info)}</span>`
@@ -421,6 +421,6 @@ RPETracker.prototype._renderDashPlanningReminder = function() {
     if (this.isWeekPlanSaved && this.isWeekPlanSaved(nextMonday)) return '';
     return `<div class="db-alerts-plan">
         <span>📅 <strong>Planificación pendiente</strong> — revisa la semana que empieza mañana</span>
-        <button type="button" class="db-alerts-btn" onclick="window.rpeTracker?.switchView('weekplan')">Planificar →</button>
+        <button type="button" class="btn-ui btn-ui--sm db-alerts-btn" onclick="window.rpeTracker?.switchView('weekplan')">Planificar${Icon.html('arrow-right')}</button>
     </div>`;
 };

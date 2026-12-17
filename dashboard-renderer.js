@@ -110,7 +110,7 @@ RPETracker.prototype.renderDashboard = function() {
     const todayKey = ['dom','lun','mar','mie','jue','vie','sab'][new Date().getDay()];
     const todayPlan = (this.getWeekPlanDays ? this.getWeekPlanDays() : {})[todayKey] || {};
     const isMatchDay = ['morning','afternoon'].some(s => todayPlan[s]?.type === 'match' && todayPlan[s]?.enabled);
-    const matchDayBtnLabel = this._matchDayMode ? '← Vista normal' : '🏟️ Modo partido';
+    const matchDayBtnLabel = this._matchDayMode ? Icon.html('arrow-left') + 'Vista normal' : Icon.html('ball-basketball') + 'Modo partido';
 
     // ── KPI: Ratio A:C medio del equipo (últimos 7 días) ──────────
     // Solo cuentan las jugadoras que participan hoy: el ratio de una lesionada cae por falta de
@@ -140,15 +140,12 @@ RPETracker.prototype.renderDashboard = function() {
         ${isMatchDay || this._matchDayMode ? `
         <div class="db-matchday-bar">
             <span class="db-matchday-badge">🏟️ DÍA DE PARTIDO</span>
-            <button class="db-matchday-toggle" onclick="window.rpeTracker?._toggleMatchDayMode()">${matchDayBtnLabel}</button>
+            <button class="btn-ui btn-ui--sm" onclick="window.rpeTracker?._toggleMatchDayMode()">${matchDayBtnLabel}</button>
         </div>` : ''}
 
         <!-- Acción permanente: Nueva Sesión (siempre visible en Inicio, con o sin modo día de partido) -->
         <div class="dashboard-quick-actions">
-            <button type="button" class="dqa-btn" onclick="window.rpeTracker?.openNewSessionModal()">
-                <span class="dqa-icon">➕</span>
-                <span class="dqa-label">Nueva Sesión</span>
-            </button>
+            <button type="button" class="btn-ui" onclick="window.rpeTracker?.openNewSessionModal()">${Icon.html('plus')}Nueva Sesión</button>
         </div>
 
         ${this._matchDayMode ? this._renderMatchDayView(availGroups, players) : `
@@ -268,9 +265,7 @@ RPETracker.prototype.renderDashboard = function() {
                             </div>
                         </div>
                         <div class="db-right-header-btns">
-                            <button class="db-sort-btn db-sort-btn--icon" onclick="window.rpeTracker?.generateTeamStatusPDF()" title="Informe PDF">
-                                📄
-                            </button>
+                            <button class="btn-ui btn-ui--icon btn-ui--sm" onclick="window.rpeTracker?.generateTeamStatusPDF()" title="Informe PDF" aria-label="Informe PDF">${Icon.html('file-type-pdf')}</button>
                         </div>
                     </div>
                 </div><!-- /db-right-sticky -->
@@ -635,8 +630,8 @@ RPETracker.prototype._renderRightWidgets = function() {
         ${pendingRow('😴', 'Wellness', pend.wellness)}
         ${pendingRow('💪', 'RPE', pend.rpe)}
         <div class="db-rw-pending-actions">
-            <button type="button" class="db-rw-btn" onclick="window.rpeTracker?.copyPendingNotice()">📋 Copiar aviso</button>
-            <button type="button" class="db-rw-btn" onclick="window.rpeTracker?.sendPendingNoticeWhatsApp()">💬 WhatsApp</button>
+            <button type="button" class="btn-ui btn-ui--sm" onclick="window.rpeTracker?.copyPendingNotice()">${Icon.html('clipboard')}Copiar aviso</button>
+            <button type="button" class="btn-ui btn-ui--sm" onclick="window.rpeTracker?.sendPendingNoticeWhatsApp()">${Icon.html('brand-whatsapp')}WhatsApp</button>
         </div>
         ${this._pushFeatureOn() ? '<div class="db-rw-hint">🔔 = tiene los avisos activados en su móvil</div>' : ''}
     </div>` : `<div class="db-rw-section"><div class="db-rw-pending db-rw-pending--ok">✅ Todas al día</div></div>`;
@@ -911,9 +906,9 @@ RPETracker.prototype.renderDashboardCalendar = function() {
             </div>
         </div>
         <div class="db-cal-nav">
-            <button class="db-cal-nav-btn" onclick="window.rpeTracker?._dbCalNav(-1)">‹</button>
+            <button class="btn-ui btn-ui--icon btn-ui--sm" onclick="window.rpeTracker?._dbCalNav(-1)" aria-label="Anterior" title="Anterior">${Icon.html('chevron-left')}</button>
             <span class="db-cal-nav-label">${navLabel}</span>
-            <button class="db-cal-nav-btn" onclick="window.rpeTracker?._dbCalNav(1)">›</button>
+            <button class="btn-ui btn-ui--icon btn-ui--sm" onclick="window.rpeTracker?._dbCalNav(1)" aria-label="Siguiente" title="Siguiente">${Icon.html('chevron-right')}</button>
         </div>
         <div class="db-cal-body">
             ${bodyHTML}
@@ -957,7 +952,7 @@ RPETracker.prototype.showDashboardDaySummary = function(dateStr) {
                 </div>
                 ${resultHTML}
                 <div style="margin-top:0.6rem;">
-                    <button class="btn-secondary btn-sm" onclick="window.rpeTracker?._dbCalGoEditMatch('${match.id}')" title="Editar partido" aria-label="Editar partido">✏️</button>
+                    <button class="btn-ui btn-ui--icon btn-ui--sm" onclick="window.rpeTracker?._dbCalGoEditMatch('${match.id}')" title="Editar partido" aria-label="Editar partido">${Icon.html('pencil')}</button>
                 </div>
             </div>
         `;
@@ -986,8 +981,8 @@ RPETracker.prototype.showDashboardDaySummary = function(dateStr) {
         });
 
         html += `
-            <div style="text-align:center;margin-top:0.5rem;">
-                <button class="btn-secondary btn-sm" onclick="window.rpeTracker?._dbCalGoDayDetail('${dateStr}')">Ver detalle por jugadora</button>
+            <div style="display:flex;justify-content:center;margin-top:0.5rem;">
+                <button class="btn-ui btn-ui--sm" onclick="window.rpeTracker?._dbCalGoDayDetail('${dateStr}')">Ver detalle por jugadora</button>
             </div>
         `;
     }
