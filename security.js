@@ -3,6 +3,7 @@
 //  - esc(): sanitización XSS para innerHTML
 //  - AppConfirm: modal de confirmación (reemplaza confirm())
 //  - AppAlert: modal de alerta    (reemplaza alert())
+//  - Icon: icono Tabler del sprite (Icon.html('trash'))
 //  - AppPrompt: modal de entrada  (reemplaza prompt())
 //  - LoadCalculator: caché de EWMA/AC para evitar recálculos
 // ============================================================
@@ -234,6 +235,26 @@ const AppAlert = {
     }
 };
 window.AppAlert = AppAlert;
+
+// ── 3b. ICONOS TABLER (sprite de index.html) ───────────────
+/**
+ * Devuelve el <svg> de un icono Tabler del sprite de index.html, listo para innerHTML.
+ * Icon.html('trash')                 → <svg class="ti" aria-hidden="true" focusable="false"><use href="#ti-trash"/></svg>
+ * Icon.html('trash', 'ti--danger')   → añade clases CSS extra a class="ti".
+ * Decorativo (aria-hidden): el botón o la opción que lo contiene lleva su propio texto o aria-label.
+ * Seguridad: el nombre y las clases extra solo admiten [a-z0-9-] (las extra, también espacios entre clases);
+ * si no cumplen, devuelve '' en vez de inyectar nada en el HTML.
+ */
+const Icon = {
+    html(nombre, extra) {
+        if (typeof nombre !== 'string' || !/^[a-z0-9-]+$/.test(nombre)) return '';
+        const clases = extra == null || extra === '' ? '' : String(extra);
+        if (clases && !/^[a-z0-9-]+(?: [a-z0-9-]+)*$/.test(clases)) return '';
+        const id = nombre.startsWith('ti-') ? nombre : 'ti-' + nombre;
+        return `<svg class="ti${clases ? ' ' + clases : ''}" aria-hidden="true" focusable="false"><use href="#${id}"/></svg>`;
+    }
+};
+window.Icon = Icon;
 
 // ── 4. MODAL DE ENTRADA (reemplaza prompt() nativo) ────────
 /**

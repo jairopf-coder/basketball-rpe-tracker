@@ -33,6 +33,9 @@ const ctx = vm.createContext({
     PlayerTokens: { get: () => '#111111', avatar: () => '<span class="player-token-dot"></span>' },
     esc: s => String(s),
 });
+// Icon real (el de security.js): se evalúa solo su bloque para no cargar el resto de security.js
+const SEC = fs.readFileSync(path.join(ROOT, 'security.js'), 'utf8');
+vm.runInContext(SEC.slice(SEC.indexOf('const Icon = {'), SEC.indexOf('window.Icon = Icon;')) + '\nglobalThis.Icon = Icon;', ctx);
 vm.runInContext('function RPETracker() {}', ctx);
 vm.runInContext(fs.readFileSync(path.join(ROOT, 'app-players.js'), 'utf8'), ctx);
 

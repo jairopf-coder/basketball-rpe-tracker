@@ -41,6 +41,9 @@ const ctx = vm.createContext({
     requestAnimationFrame: fn => fn(),
     sessionStorage: { getItem() { return null; }, setItem() {} },
 });
+// Icon real (el de security.js): se evalúa solo su bloque para no pisar los stubs de AppConfirm/esc
+const SEC = read('security.js');
+vm.runInContext(SEC.slice(SEC.indexOf('const Icon = {'), SEC.indexOf('window.Icon = Icon;')) + '\nglobalThis.Icon = Icon;', ctx);
 vm.runInContext('function RPETracker() {}', ctx);
 ['gps-tracking.js', 'app-players.js', 'injury-management.js', 'app-sessions.js', 'wellness.js', 'dashboard-renderer.js', 'app-analytics.js', 'gps-tracking-analytics.js']
     .forEach(f => vm.runInContext(read(f), ctx, { filename: f }));

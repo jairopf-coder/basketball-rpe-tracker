@@ -85,10 +85,10 @@ test('el menú ⋮ de la tarjeta usa iconos Tabler del sprite y ningún emoji', 
 });
 test('el ⋮ de la tarjeta es un SVG #ti-dots-vertical con aria-label, y el sprite define todos los símbolos usados', () => {
     const card = SRC.slice(SRC.indexOf('class="player-menu-btn"'), SRC.indexOf('</button>', SRC.indexOf('class="player-menu-btn"')));
-    assert.ok(card.includes("_tiIcon('ti-dots-vertical')") && !card.includes('⋮'), 'icono en vez del carácter');
+    assert.ok(card.includes("Icon.html('dots-vertical')") && !card.includes('⋮'), 'icono en vez del carácter');
     assert.ok(card.includes('aria-label="Acciones de'));
     const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-    const usados = new Set([...SRC.matchAll(/_tiIcon\('(ti-[a-z0-9-]+)'\)/g)].map(m => m[1]));
+    const usados = new Set([...SRC.matchAll(/Icon\.html\('([a-z0-9-]+)'\)/g)].map(m => 'ti-' + m[1]));
     assert.strictEqual(usados.size, 9, 'iconos usados en app-players.js (fases 1 y 2)');
     usados.forEach(id => assert.ok(html.includes(`<symbol id="${id}"`), 'el sprite no define ' + id));
 });

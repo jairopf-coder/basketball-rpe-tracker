@@ -832,7 +832,8 @@ test('iconos: cada icon de NavMenu.groups tiene su <symbol> y no sobra ningún s
     const sinSprite = html.replace(/<symbol id="ti-[\s\S]*?<\/symbol>/g, '');
     const codigo = fs.readdirSync(ROOT).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n') + sinSprite;
     for (const s of symbols) {
-        const enApp = new RegExp(`ti-${s}(?![a-z0-9-])`).test(codigo);
+        // nombrado como ti-NOMBRE (HTML, sprite) o como Icon.html('NOMBRE') (JS, helper de security.js)
+        const enApp = new RegExp(`ti-${s}(?![a-z0-9-])|Icon\\.html\\('${s}'`).test(codigo);
         assert.ok(used.has(s) || enApp, `símbolo sin usar: ti-${s}`);
     }
 });
