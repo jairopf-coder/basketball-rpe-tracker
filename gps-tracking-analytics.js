@@ -168,15 +168,13 @@ RPETracker.prototype.renderGpsAnalyticsView = function() {
                     Compara la carga interna (RPE × duración) con la carga externa objetiva del GPS.
                 </p>
             </div>
-            <button class="btn-primary" style="font-size:0.85rem;white-space:nowrap;" onclick="window.rpeTracker.openGpsImportFromTab()" title="Importar CSV" aria-label="Importar CSV">
-                📤
-            </button>
+            <button class="btn-ui btn-ui--primary" style="white-space:nowrap;" onclick="window.rpeTracker.openGpsImportFromTab()">${Icon.html('upload')}Importar CSV</button>
         </div>
         ${this._renderGpsAlertBanner()}
         <div class="an-tabs">
-            <button class="an-tab ${this._gpsAnTab === 'player' ? 'active' : ''}" onclick="window.rpeTracker._gpsAnSwitchTab('player')">👤 Evolución jugadora</button>
-            <button class="an-tab ${this._gpsAnTab === 'team' ? 'active' : ''}" onclick="window.rpeTracker._gpsAnSwitchTab('team')">👥 Comparativa equipo</button>
-            <button class="an-tab ${this._gpsAnTab === 'radar' ? 'active' : ''}" onclick="window.rpeTracker._gpsAnSwitchTab('radar')">📊 Comparar jugadoras</button>
+            <button class="an-tab ${this._gpsAnTab === 'player' ? 'active' : ''}" onclick="window.rpeTracker._gpsAnSwitchTab('player')">${Icon.html('user')}Evolución jugadora</button>
+            <button class="an-tab ${this._gpsAnTab === 'team' ? 'active' : ''}" onclick="window.rpeTracker._gpsAnSwitchTab('team')">${Icon.html('users')}Comparativa equipo</button>
+            <button class="an-tab ${this._gpsAnTab === 'radar' ? 'active' : ''}" onclick="window.rpeTracker._gpsAnSwitchTab('radar')">${Icon.html('chart-radar')}Comparar jugadoras</button>
         </div>
         <div id="gpsAnTabContent" style="padding-top:10px;"></div>
     `;
@@ -264,7 +262,7 @@ RPETracker.prototype._renderGpsPlayerEvolutionTab = function(container) {
 
         <div class="gps-an-chart-card" style="background:var(--bg-surface);border-radius:12px;padding:16px;margin-bottom:20px;box-shadow:var(--shadow-sm,0 1px 3px rgba(0,0,0,0.08));">
             <div style="display:flex;justify-content:flex-end;margin-bottom:4px;">
-                <button class="btn-secondary" style="font-size:0.78rem;padding:4px 10px;" onclick="window.rpeTracker._downloadGpsChart('gpsAnComparisonCanvas', 'evolucion-gps')" title="Descargar gráfico" aria-label="Descargar gráfico">📥</button>
+                <button class="btn-ui btn-ui--icon btn-ui--sm" onclick="window.rpeTracker._downloadGpsChart('gpsAnComparisonCanvas', 'evolucion-gps')" title="Descargar gráfico" aria-label="Descargar gráfico">${Icon.html('download')}</button>
             </div>
             <div style="height:320px;">
                 <canvas id="gpsAnComparisonCanvas"></canvas>
@@ -784,7 +782,7 @@ RPETracker.prototype._renderGpsTeamComparisonTab = function(container) {
                 </select>
             `}
 
-            <button class="btn-secondary" style="font-size:0.78rem;padding:4px 10px;" onclick="window.rpeTracker._downloadGpsChart('gpsTeamComparisonCanvas', 'comparativa-equipo-gps')" title="Descargar gráfico" aria-label="Descargar gráfico">📥</button>
+            <button class="btn-ui btn-ui--icon btn-ui--sm" onclick="window.rpeTracker._downloadGpsChart('gpsTeamComparisonCanvas', 'comparativa-equipo-gps')" title="Descargar gráfico" aria-label="Descargar gráfico">${Icon.html('download')}</button>
 
             <div style="margin-left:auto;">${this._renderGpsTypeFilterSelect()}</div>
         </div>
@@ -1474,7 +1472,7 @@ RPETracker.prototype._renderGpsCompareCards = function(sides) {
     return `
         <div class="gps-an-chart-card" style="background:var(--bg-surface);border-radius:12px;padding:16px;box-shadow:var(--shadow-sm,0 1px 3px rgba(0,0,0,0.08));margin-bottom:16px;">
             <div style="display:flex;justify-content:flex-end;margin-bottom:4px;">
-                <button class="btn-secondary" style="font-size:0.78rem;padding:4px 10px;" onclick="window.rpeTracker._printGpsCompareReport()" title="Imprimir informe" aria-label="Imprimir informe">🖨️</button>
+                <button class="btn-ui btn-ui--icon btn-ui--sm" onclick="window.rpeTracker._printGpsCompareReport()" title="Imprimir informe" aria-label="Imprimir informe">${Icon.html('printer')}</button>
             </div>
             <div style="height:340px;">
                 <canvas id="gpsRadarCanvas"></canvas>
