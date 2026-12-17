@@ -472,7 +472,7 @@
         }).join('');
 
         const resetButton = model.isCustom
-            ? `<div class="mc-compare-actions"><button class="btn-secondary mc-compare-btn" onclick="window.rpeTracker?._mcResetCompare()">↺ Actual vs anterior</button></div>`
+            ? `<div class="mc-compare-actions"><button class="btn-ui btn-ui--sm" onclick="window.rpeTracker?._mcResetCompare()">${Icon.html('arrow-back-up')}Actual vs anterior</button></div>`
             : '';
 
         const isRpe = model.metric === 'rpe';
@@ -631,7 +631,7 @@
             <h2 class="view-title" style="margin:0">📆 Dashboard Microciclo</h2>
             <div style="display:flex;align-items:center;gap:.6rem;flex-wrap:wrap">
                 <span style="font-size:.78rem;color:var(--text-secondary)">${formatRange(currentMonday)}</span>
-                <button class="btn-secondary" style="font-size:.8rem;padding:.4rem .85rem" onclick="window.rpeTracker?.generateTeamWeeklyReport()" title="Informe de equipo" aria-label="Informe de equipo">📊</button>
+                <button class="btn-ui btn-ui--icon btn-ui--sm" onclick="window.rpeTracker?.generateTeamWeeklyReport()" title="Informe de equipo" aria-label="Informe de equipo">${Icon.html('report-analytics')}</button>
             </div>
         </div>
         <div class="wellness-card" style="margin-bottom:1.5rem">

@@ -262,10 +262,10 @@ RPETracker.prototype.renderAnalytics = function() {
 
     container.innerHTML = `
         <div class="an-tabs">
-            <button class="an-tab ${tab === 'ratio' ? 'active' : ''}" onclick="window.rpeTracker._setAnalyticsTab('ratio')">📈 Ratio A:C</button>
-            <button class="an-tab ${tab === 'planreal' ? 'active' : ''}" onclick="window.rpeTracker._setAnalyticsTab('planreal')">📋 RPE Plan vs Real</button>
-            <button class="an-tab ${tab === 'comparison' ? 'active' : ''}" onclick="window.rpeTracker._setAnalyticsTab('comparison')">📊 Comparativa</button>
-            <button class="an-tab ${tab === 'evolution' ? 'active' : ''}" onclick="window.rpeTracker._setAnalyticsTab('evolution')">📅 Evolución y Temporada</button>
+            <button class="an-tab ${tab === 'ratio' ? 'active' : ''}" onclick="window.rpeTracker._setAnalyticsTab('ratio')">${Icon.html('chart-line')}Ratio A:C</button>
+            <button class="an-tab ${tab === 'planreal' ? 'active' : ''}" onclick="window.rpeTracker._setAnalyticsTab('planreal')">${Icon.html('clipboard-check')}RPE Plan vs Real</button>
+            <button class="an-tab ${tab === 'comparison' ? 'active' : ''}" onclick="window.rpeTracker._setAnalyticsTab('comparison')">${Icon.html('chart-bar')}Comparativa</button>
+            <button class="an-tab ${tab === 'evolution' ? 'active' : ''}" onclick="window.rpeTracker._setAnalyticsTab('evolution')">${Icon.html('calendar-stats')}Evolución y Temporada</button>
         </div>
         <div id="analyticsTabContent" style="padding-top:10px;"></div>
     `;

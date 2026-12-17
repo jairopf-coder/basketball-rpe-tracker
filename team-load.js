@@ -141,9 +141,9 @@
         container.innerHTML = `
         <div class="tl-header">
             <div class="tl-nav">
-                <button class="tl-nav-btn" id="tlPrevWeek" aria-label="Semana anterior" ${atMin ? 'disabled' : ''}>‹</button>
+                <button class="btn-ui btn-ui--icon btn-ui--sm" id="tlPrevWeek" aria-label="Semana anterior" ${atMin ? 'disabled' : ''}>${Icon.html('chevron-left')}</button>
                 <span class="tl-week-label">${weekLabel}</span>
-                <button class="tl-nav-btn" id="tlNextWeek" aria-label="Semana siguiente" ${atMax ? 'disabled' : ''}>›</button>
+                <button class="btn-ui btn-ui--icon btn-ui--sm" id="tlNextWeek" aria-label="Semana siguiente" ${atMax ? 'disabled' : ''}>${Icon.html('chevron-right')}</button>
             </div>
             <div class="tl-legend">
                 ${Object.values(ZONE).map(z => `

@@ -5771,8 +5771,6 @@ header h1 {
 }
 .sd-nav-btn {
     flex: 0 0 auto;
-    padding: 0.4rem 0.8rem;
-    font-size: 0.82rem;
 }
 .sd-nav-btn:disabled {
     opacity: 0.4;
@@ -8613,6 +8611,9 @@ details[open] .ewma-toggle-hint { display: none; }
     border-radius: 12px 12px 0 0;
 }
 .an-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
     padding: 0.45rem 1rem;
     border-radius: 8px 8px 0 0;
     border: 0.5px solid transparent;
@@ -10077,28 +10078,6 @@ details[open] .ewma-toggle-hint { display: none; }
     display: flex;
     align-items: center;
     gap: 0.75rem;
-}
-
-.tl-nav-btn {
-    background: var(--bg-elevated);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    color: var(--text-primary);
-    font-size: 1.25rem;
-    line-height: 1;
-    width: 2.25rem;
-    height: 2.25rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: background var(--transition), border-color var(--transition);
-    flex-shrink: 0;
-}
-.tl-nav-btn:hover {
-    background: var(--primary-soft);
-    border-color: var(--primary);
-    color: var(--primary);
 }
 
 .tl-week-label {
