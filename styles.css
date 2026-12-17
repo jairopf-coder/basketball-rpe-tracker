@@ -257,24 +257,13 @@ header h1 {
     align-items: center;
 }
 
-.header-action-btn {
-    font-size: 0.8rem;
-    padding: 0.3rem 0.7rem;
-    border-radius: 8px;
-    border: 1.5px solid var(--border-input);
-    background: var(--bg-surface);
-    color: var(--text-secondary);
-    cursor: pointer;
-    white-space: nowrap;
-    transition: border-color 0.15s, color 0.15s;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
+/* Botones de la cabecera: son .btn-ui (contorneado), un poco más bajos para no agrandar el header. */
+.header-actions .btn-ui {
+    min-height: 36px;
+    padding: 0 0.8rem;
+    font-size: 0.85rem;
 }
-.header-action-btn:hover {
-    border-color: var(--primary);
-    color: var(--primary);
-}
+.header-actions .btn-ui--icon { width: 36px; padding: 0; }
 .header-badge {
     background: #f44336;
     color: #fff;
@@ -2616,14 +2605,14 @@ header h1 {
     .header-actions {
         gap: 0.35rem;
     }
-    .header-action-btn { display: none; }
+    .header-actions .btn-ui:not(.btn-ui--icon) { display: none; }   /* en móvil solo queda el engranaje */
 
     /* Ocultar botones secundarios del header en móvil — accesibles desde las pestañas */
     #backupBtn, #exportBtn {
         display: none;
     }
 
-    /* #addBtn ya hereda display:none de .header-action-btn (regla arriba) —
+    /* #addBtn ya hereda display:none de .header-actions .btn-ui (regla arriba) —
        en móvil "Nueva Sesión" vive en el dashboard (dqa-btn) y en el FAB. */
 
     /* Pestañas: solo icono en móvil, sin texto */
@@ -3272,8 +3261,7 @@ header h1 {
         }
     }
 
-    /* #addBtn ya usa el estilo estándar de .header-action-btn
-       (mismo aspecto que Pre-sesión/Wellness). */
+    /* #addBtn usa el mismo .btn-ui que Pre-sesión y el engranaje. */
 
     /* Pestañas más limpias */
     .tabs {
@@ -8853,19 +8841,6 @@ details[open] .ewma-toggle-hint { display: none; }
 /* ═══════════════════════════════════════════════════════
    GEAR MENU
    ═══════════════════════════════════════════════════════ */
-.gear-btn {
-    background: var(--bg-surface);
-    border: 0.5px solid var(--border);
-    border-radius: 8px;
-    padding: 0.4rem 0.65rem;
-    font-size: 1rem;
-    cursor: pointer;
-    color: var(--text-secondary);
-    transition: background 0.15s, color 0.15s;
-    line-height: 1;
-}
-.gear-btn:hover { background: var(--bg-elevated); color: var(--text-primary); }
-
 .gear-dropdown {
     position: fixed;
     background: var(--bg-card, #fff);

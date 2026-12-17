@@ -53,54 +53,54 @@ RPETracker.prototype.showGearMenu = function() {
         <div class="gear-dropdown" id="gearDropdown">
             <div class="gear-section-label">Datos</div>
             <button class="gear-item" onclick="window.rpeTracker?.downloadBackup();document.getElementById('gearMenuOverlay').remove()">
-                <span class="gear-icon">💾</span><span>Backup completo</span>
+                <span class="gear-icon">${Icon.html('device-floppy')}</span><span>Backup completo</span>
             </button>
             <button class="gear-item" onclick="document.getElementById('restoreFile').click();document.getElementById('gearMenuOverlay').remove()">
-                <span class="gear-icon">📂</span><span>Restaurar backup</span>
+                <span class="gear-icon">${Icon.html('folder-open')}</span><span>Restaurar backup</span>
             </button>
             <button class="gear-item" onclick="window.rpeTracker?.exportData();document.getElementById('gearMenuOverlay').remove()">
-                <span class="gear-icon">📥</span><span>Exportar CSV</span>
+                <span class="gear-icon">${Icon.html('download')}</span><span>Exportar CSV</span>
             </button>
             <button class="gear-item" onclick="window.rpeTracker?.exportSessionsHistoryPDF();document.getElementById('gearMenuOverlay').remove()">
-                <span class="gear-icon">📄</span><span>PDF sesiones</span>
+                <span class="gear-icon">${Icon.html('file-type-pdf')}</span><span>PDF sesiones</span>
             </button>
             <button class="gear-item" onclick="document.getElementById('gearMenuOverlay').remove();window.rpeTracker?.openExportFisioModal()">
-                <span class="gear-icon">🩺</span><span>Exportar para el fisio</span>
+                <span class="gear-icon">${Icon.html('stethoscope')}</span><span>Exportar para el fisio</span>
             </button>
             <div class="gear-divider"></div>
             <div class="gear-section-label">Temporada</div>
             <button class="gear-item" onclick="document.getElementById('gearMenuOverlay').remove();window.rpeTracker?.exportSeasonAndClear()">
-                <span class="gear-icon">🗂️</span><span>Exportar temporada y borrar datos</span>
+                <span class="gear-icon">${Icon.html('archive')}</span><span>Exportar temporada y borrar datos</span>
             </button>
             <button class="gear-item" onclick="document.getElementById('seasonFileInput').click();document.getElementById('gearMenuOverlay').remove()">
-                <span class="gear-icon">📅</span><span>Ver temporada anterior</span>
+                <span class="gear-icon">${Icon.html('history')}</span><span>Ver temporada anterior</span>
             </button>
             <button class="gear-item gear-item--danger" onclick="document.getElementById('gearMenuOverlay').remove();window.rpeTracker?.showFullResetModal()">
-                <span class="gear-icon">🧨</span><span>Reset total (empezar de 0)</span>
+                <span class="gear-icon">${Icon.html('bomb')}</span><span>Reset total (empezar de 0)</span>
             </button>
             <div class="gear-divider"></div>
             <div class="gear-section-label">Apariencia</div>
             <button class="gear-item" onclick="DarkMode.toggle();document.getElementById('gearMenuOverlay').remove()">
-                <span class="gear-icon">🌙</span><span>Modo oscuro / claro</span>
+                <span class="gear-icon">${Icon.html('moon')}</span><span>Modo oscuro / claro</span>
             </button>
             <div class="gear-divider"></div>
             <div class="gear-section-label">Soporte</div>
             <button class="gear-item" onclick="window.rpeTracker?.copyDiagnostics();document.getElementById('gearMenuOverlay').remove()">
-                <span class="gear-icon">🛠️</span><span>Copiar diagnóstico${window.ErrorLog && window.ErrorLog.count() ? ' (' + window.ErrorLog.count() + ')' : ''}</span>
+                <span class="gear-icon">${Icon.html('tool')}</span><span>Copiar diagnóstico${window.ErrorLog && window.ErrorLog.count() ? ' (' + window.ErrorLog.count() + ')' : ''}</span>
             </button>
             <div class="gear-divider"></div>
             <div class="gear-section-label">Acceso</div>
             <button class="gear-item" onclick="AppAuth.showChangePasswordModal();document.getElementById('gearMenuOverlay').remove()">
-                <span class="gear-icon">🔐</span><span>Cambiar mi contraseña</span>
+                <span class="gear-icon">${Icon.html('lock')}</span><span>Cambiar mi contraseña</span>
             </button>
             <button class="gear-item" onclick="AppAuth.showPinSettings();document.getElementById('gearMenuOverlay').remove()">
-                <span class="gear-icon">🔑</span><span>Gestionar PINs</span>
+                <span class="gear-icon">${Icon.html('key')}</span><span>Gestionar PINs</span>
             </button>
             <button class="gear-item" onclick="AppAuth.enterPlayerPreview();document.getElementById('gearMenuOverlay').remove()">
-                <span class="gear-icon">👁️</span><span>Vista previa jugadora</span>
+                <span class="gear-icon">${Icon.html('eye')}</span><span>Vista previa jugadora</span>
             </button>
             <button class="gear-item gear-item--danger" onclick="AppAuth.logout();document.getElementById('gearMenuOverlay').remove()">
-                <span class="gear-icon">🔒</span><span>Salir / Bloquear</span>
+                <span class="gear-icon">${Icon.html('logout')}</span><span>Salir / Bloquear</span>
             </button>
         </div>`;
 

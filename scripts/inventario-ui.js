@@ -12,7 +12,7 @@
 // Criterios (los mismos que el inventario inicial de la fase 3):
 //   · Clase antigua: cuenta cada aparición del texto «btn-primary», «btn-secondary» o «btn-danger»
 //     (btn-danger-sm cuenta como btn-danger).
-//   · Línea de botón con emoji: línea que contiene «<button» o una clase btn-* / dqa-btn / header-action-btn
+//   · Línea de botón con emoji: línea que contiene «<button» o una clase btn-* / dqa-btn
 //     y algún emoji o símbolo de texto (✕ ✓ ← → ＋ ⇕ ⋯ ⋮ ▶ ▼ ▲ ✏…). Un botón repartido en varias líneas
 //     solo se detecta en la línea donde están la etiqueta y el emoji a la vez.
 // ======================================================================
@@ -28,7 +28,7 @@ const ROOT = path.join(__dirname, '..');
 const SIMBOLOS_TEXTO = '✕✓✔✖←→↑↓＋⇕⋯⋮▶▼▲✏';
 const RE_EMOJI = new RegExp(
     '\\p{Extended_Pictographic}\\uFE0F?(?:\\u200D\\p{Extended_Pictographic}\\uFE0F?)*|[' + SIMBOLOS_TEXTO + ']', 'gu');
-const RE_LINEA_BOTON = /<button\b|btn-|dqa-btn|header-action-btn/;
+const RE_LINEA_BOTON = /<button\b|btn-|dqa-btn/;
 const CLASES_ANTIGUAS = ['btn-primary', 'btn-secondary', 'btn-danger'];
 
 function contar(texto, aguja) {
