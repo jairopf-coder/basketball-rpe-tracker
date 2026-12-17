@@ -360,8 +360,8 @@ RPETracker.prototype.openGpsImportFromTab = function() {
                 </select>
             </div>
             <div class="modal-footer">
-                <button class="btn-secondary" onclick="document.getElementById('gpsImportPickSessionModal').classList.remove('active')">Cancelar</button>
-                <button class="btn-primary" onclick="window.rpeTracker._gpsImportPickSessionContinue()">Siguiente: elegir CSV →</button>
+                <button type="button" class="btn-ui" onclick="document.getElementById('gpsImportPickSessionModal').classList.remove('active')">Cancelar</button>
+                <button type="button" class="btn-ui btn-ui--primary" onclick="window.rpeTracker._gpsImportPickSessionContinue()">Siguiente: elegir CSV${Icon.html('arrow-right')}</button>
             </div>
         </div>`;
 
@@ -501,8 +501,8 @@ RPETracker.prototype._showGpsImportConfirmModal = function(sessionGroupId, match
                 ${unmatchedHtml}
             </div>
             <div class="modal-footer">
-                <button class="btn-secondary" onclick="document.getElementById('gpsImportModal').classList.remove('active')">Cancelar</button>
-                <button class="btn-primary" onclick="window.rpeTracker._confirmGpsImport('${sessionGroupId}')">💾 Guardar datos GPS</button>
+                <button type="button" class="btn-ui" onclick="document.getElementById('gpsImportModal').classList.remove('active')">Cancelar</button>
+                <button type="button" class="btn-ui btn-ui--primary" onclick="window.rpeTracker._confirmGpsImport('${sessionGroupId}')">${Icon.html('device-floppy')}Guardar datos GPS</button>
             </div>
         </div>`;
 
@@ -626,10 +626,8 @@ RPETracker.prototype._getGpsForSession = function(session) {
 RPETracker.prototype.renderGpsSummaryBlock = function(session) {
     const gps = this._getGpsForSession(session);
     const importButton = `
-        <button class="btn-secondary" style="margin-top:8px;font-size:0.85rem;"
-            onclick="window.rpeTracker.openGpsImportForSession('${session.id}')">
-            📡 ${gps ? 'Reimportar' : 'Importar'} datos GPS (Oli)
-        </button>`;
+        <button type="button" class="btn-ui btn-ui--sm" style="margin-top:8px;"
+            onclick="window.rpeTracker.openGpsImportForSession('${session.id}')">${Icon.html('antenna')}${gps ? 'Reimportar' : 'Importar'} datos GPS (Oli)</button>`;
 
     if (!gps) {
         return `
