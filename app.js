@@ -1035,10 +1035,10 @@ class RPETracker {
                 <div class="form-group">
                     <label>Rango de fechas</label>
                     <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.5rem;">
-                        <button class="btn-secondary csv-preset" data-days="7">Últimos 7d</button>
-                        <button class="btn-secondary csv-preset" data-days="28">Últimas 4 sem</button>
-                        <button class="btn-secondary csv-preset" data-days="90">3 meses</button>
-                        <button class="btn-secondary csv-preset" data-days="0">Todo</button>
+                        <button type="button" class="btn-ui btn-ui--sm csv-preset" data-days="7">Últimos 7d</button>
+                        <button type="button" class="btn-ui btn-ui--sm csv-preset" data-days="28">Últimas 4 sem</button>
+                        <button type="button" class="btn-ui btn-ui--sm csv-preset" data-days="90">3 meses</button>
+                        <button type="button" class="btn-ui btn-ui--sm csv-preset" data-days="0">Todo</button>
                     </div>
                     <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
                         <div class="filter-group">
@@ -1057,8 +1057,8 @@ class RPETracker {
                     </label>
                 </div>
                 <div class="modal-footer">
-                    <button class="btn-secondary" onclick="document.getElementById('csvExportModal').remove()">Cancelar</button>
-                    <button class="btn-primary" onclick="window.rpeTracker?._doExportCSV()" title="Descargar CSV" aria-label="Descargar CSV">📥</button>
+                    <button type="button" class="btn-ui" onclick="document.getElementById('csvExportModal').remove()">Cancelar</button>
+                    <button type="button" class="btn-ui btn-ui--primary" onclick="window.rpeTracker?._doExportCSV()">${Icon.html('download')}Descargar CSV</button>
                 </div>
             </div>`;
         document.body.appendChild(modal);

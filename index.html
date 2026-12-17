@@ -468,10 +468,8 @@
                     </div>
 
                     <div class="modal-footer">
-                        <button type="button" id="cancelBtn" class="btn-secondary">Cancelar</button>
-                        <button type="button" id="nextStepBtn" class="btn-primary" onclick="window.rpeTracker?.goToStep2()">
-                            Siguiente →
-                        </button>
+                        <button type="button" id="cancelBtn" class="btn-ui">Cancelar</button>
+                        <button type="button" id="nextStepBtn" class="btn-ui btn-ui--primary" onclick="window.rpeTracker?.goToStep2()">Siguiente<svg class="ti" aria-hidden="true" focusable="false"><use href="#ti-arrow-right"/></svg></button>
                     </div>
                 </div>
 
@@ -481,10 +479,8 @@
                         <!-- Se llenará dinámicamente -->
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn-secondary" onclick="window.rpeTracker?.goToStep1()">← Atrás</button>
-                        <button type="button" class="btn-primary" onclick="window.rpeTracker?.saveTeamSession()">
-                            💾 Guardar sesión
-                        </button>
+                        <button type="button" class="btn-ui" onclick="window.rpeTracker?.goToStep1()"><svg class="ti" aria-hidden="true" focusable="false"><use href="#ti-arrow-left"/></svg>Atrás</button>
+                        <button type="button" id="saveSessionBtn" class="btn-ui btn-ui--primary" onclick="window.rpeTracker?.saveTeamSession()"><svg class="ti" aria-hidden="true" focusable="false"><use href="#ti-device-floppy"/></svg><span class="btn-label">Guardar sesión</span></button>
                     </div>
                 </div>
                 </div><!-- /modal-body -->
@@ -513,9 +509,9 @@
                 </div>
 
                 <div class="modal-footer">
-                    <button id="editSessionBtn" class="btn-primary" title="Editar" aria-label="Editar">✏️</button>
-                    <button id="deleteSessionBtn" class="btn-danger">🗑️ Eliminar</button>
-                    <button id="closeDetailBtn" class="btn-secondary">Cerrar</button>
+                    <button id="editSessionBtn" class="btn-ui btn-ui--icon btn-ui--primary" title="Editar" aria-label="Editar"><svg class="ti" aria-hidden="true" focusable="false"><use href="#ti-pencil"/></svg></button>
+                    <button id="deleteSessionBtn" class="btn-ui btn-ui--danger"><svg class="ti" aria-hidden="true" focusable="false"><use href="#ti-trash"/></svg>Eliminar</button>
+                    <button id="closeDetailBtn" class="btn-ui">Cerrar</button>
                 </div>
             </div>
         </div>
@@ -596,8 +592,8 @@
                     </div><!-- /modal-body -->
 
                     <div class="modal-footer">
-                        <button type="button" id="cancelEditSessionBtn" class="btn-secondary">Cancelar</button>
-                        <button type="submit" class="btn-primary">💾 Guardar Cambios</button>
+                        <button type="button" id="cancelEditSessionBtn" class="btn-ui">Cancelar</button>
+                        <button type="submit" class="btn-ui btn-ui--primary"><svg class="ti" aria-hidden="true" focusable="false"><use href="#ti-device-floppy"/></svg>Guardar cambios</button>
                     </div>
                 </form>
             </div>
@@ -634,8 +630,8 @@
                     </div>
 
                     <div class="modal-footer">
-                        <button type="button" id="cancelPlayerBtn" class="btn-secondary">Cancelar</button>
-                        <button type="submit" class="btn-primary">Guardar</button>
+                        <button type="button" id="cancelPlayerBtn" class="btn-ui">Cancelar</button>
+                        <button type="submit" class="btn-ui btn-ui--primary"><svg class="ti" aria-hidden="true" focusable="false"><use href="#ti-device-floppy"/></svg>Guardar</button>
                     </div>
                 </form>
             </div>
@@ -693,8 +689,8 @@
                     </details>
 
                     <div class="modal-footer">
-                        <button type="button" id="cancelEditPlayerBtn" class="btn-secondary">Cancelar</button>
-                        <button type="submit" class="btn-primary">💾 Guardar Cambios</button>
+                        <button type="button" id="cancelEditPlayerBtn" class="btn-ui">Cancelar</button>
+                        <button type="submit" class="btn-ui btn-ui--primary"><svg class="ti" aria-hidden="true" focusable="false"><use href="#ti-device-floppy"/></svg>Guardar cambios</button>
                     </div>
                 </form>
             </div>

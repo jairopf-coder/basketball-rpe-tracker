@@ -374,11 +374,19 @@ RPETracker.prototype.selectRPEButton = function(playerId, value) {
     });
 };
 
+// Estado del botón «Guardar sesión» del paso 2 (bloqueado + «Guardando…» mientras se guarda)
+RPETracker.prototype._setSaveSessionBusy = function(busy) {
+    const btn = document.getElementById('saveSessionBtn');
+    if (!btn) return;
+    btn.disabled = busy;
+    const label = btn.querySelector('.btn-label');
+    if (label) label.textContent = busy ? 'Guardando…' : 'Guardar sesión';
+};
+
 RPETracker.prototype.saveTeamSession = function() {
     if (this._savingTeamSession) return;
     this._savingTeamSession = true;
-    const saveBtn = document.querySelector('#newSessionModal .btn-primary');
-    if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = '⏳ Guardando…'; }
+    this._setSaveSessionBusy(true);
     try {
     const dateValue = document.getElementById('sessionDate').value;
     const timeOfDay = document.querySelector('input[name="sessionTime"]:checked').value;
@@ -401,8 +409,7 @@ RPETracker.prototype.saveTeamSession = function() {
             return p ? p.name : pid;
         }).join(', ');
         this.showToast('Selecciona RPE para: ' + names, 'warning');
-        const sb = document.querySelector('#newSessionModal .btn-primary');
-        if (sb) { sb.disabled = false; sb.textContent = 'Guardar sesion'; }
+        this._setSaveSessionBusy(false);
         this._savingTeamSession = false;
         return;
     }
@@ -468,8 +475,7 @@ RPETracker.prototype.saveTeamSession = function() {
     this.selectedPlayerIds = [];
     } finally {
         this._savingTeamSession = false;
-        const saveBtn = document.querySelector('#newSessionModal .btn-primary');
-        if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = '💾 Guardar sesión'; }
+        this._setSaveSessionBusy(false);
     }
 };
 
