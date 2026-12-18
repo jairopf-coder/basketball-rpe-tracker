@@ -31,9 +31,9 @@ RPETracker.prototype.renderCalendar = function(year, month) {
 
     const header = `
         <div class="calendar-header">
-            <button onclick="window.rpeTracker?.previousMonth()" class="btn-secondary" title="Mes anterior" aria-label="Mes anterior">←</button>
+            <button type="button" onclick="window.rpeTracker?.previousMonth()" class="btn-ui btn-ui--icon" title="Mes anterior" aria-label="Mes anterior">${Icon.html('chevron-left')}</button>
             <h2>${monthNames[month]} ${year}</h2>
-            <button onclick="window.rpeTracker?.nextMonth()" class="btn-secondary" title="Mes siguiente" aria-label="Mes siguiente">→</button>
+            <button type="button" onclick="window.rpeTracker?.nextMonth()" class="btn-ui btn-ui--icon" title="Mes siguiente" aria-label="Mes siguiente">${Icon.html('chevron-right')}</button>
         </div>
     `;
 
@@ -521,8 +521,8 @@ RPETracker.prototype.renderSeasonBlocksManager = function(targetId) {
                     <span class="season-block-dates">${b.start} → ${b.end}</span>
                     ${b.note ? `<span class="season-block-note">${esc(b.note)}</span>` : ''}
                     ${isActive ? `<span class="season-active-badge">● Activo</span>` : ''}
-                    <button class="btn-icon-sm" onclick="window.rpeTracker?.openSeasonBlockModal('${b.id}')" title="Editar">✏️</button>
-                    <button class="btn-icon-sm" onclick="window.rpeTracker?.deleteSeasonBlock('${b.id}')" title="Eliminar">🗑️</button>
+                    <button type="button" class="btn-icon-sm" onclick="window.rpeTracker?.openSeasonBlockModal('${b.id}')" title="Editar" aria-label="Editar bloque">${Icon.html('pencil')}</button>
+                    <button type="button" class="btn-icon-sm" onclick="window.rpeTracker?.deleteSeasonBlock('${b.id}')" title="Eliminar" aria-label="Eliminar bloque">${Icon.html('trash')}</button>
                 </div>
             `;
         }).join('');
@@ -533,7 +533,7 @@ RPETracker.prototype.renderSeasonBlocksManager = function(targetId) {
                 <h2 class="view-title" style="margin:0 0 .25rem">📆 Bloques de Temporada</h2>
                 <p style="margin:0;color:var(--text-secondary);font-size:.85rem">Gestión de fases: pretemporada, competición, taper</p>
             </div>
-            <button class="btn-primary btn-sm" onclick="window.rpeTracker?.openSeasonBlockModal()" title="Nuevo bloque" aria-label="Nuevo bloque">+</button>
+            <button type="button" class="btn-ui btn-ui--icon btn-ui--sm btn-ui--primary" onclick="window.rpeTracker?.openSeasonBlockModal()" title="Nuevo bloque" aria-label="Nuevo bloque">${Icon.html('plus')}</button>
         </div>
         <div class="season-blocks-list">${blocksHTML}</div>
     `;
@@ -582,8 +582,8 @@ RPETracker.prototype.openSeasonBlockModal = function(blockId) {
                     <input type="text" id="sbNote" class="form-control" placeholder="Ej: Liga ACB" value="${existing ? esc(existing.note || '') : ''}">
                 </div>
                 <div style="display:flex;gap:.5rem;justify-content:flex-end">
-                    <button class="btn-secondary" onclick="document.getElementById('${MODAL_ID}')?.remove()">Cancelar</button>
-                    <button class="btn-primary" id="sbSaveBtn">Guardar</button>
+                    <button type="button" class="btn-ui" onclick="document.getElementById('${MODAL_ID}')?.remove()">Cancelar</button>
+                    <button type="button" class="btn-ui btn-ui--primary" id="sbSaveBtn">${Icon.html('device-floppy')}Guardar</button>
                 </div>
             </div>
         </div>
