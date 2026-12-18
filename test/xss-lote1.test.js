@@ -33,6 +33,7 @@ function load(files) {
     vm.runInContext('function RPETracker() {}', ctx);
     vm.runInContext('const AppReady = { dom() {}, load() {} };', ctx);   // store.js (el arranque no se ejecuta en este test)
     vm.runInContext(require('./active-players-helper')({ names: true }), ctx);   // ayudantes reales de app-players.js (bajas y nombres)
+    vm.runInContext(require('./icon-helper')(), ctx);   // Icon real de security.js
     require('./store-dates')(vm, ctx);   // formatDM/formatDMY reales de store.js
     // toLocalISODate real de store.js (la fila de disponibilidad la usa para la clave del día)
     vm.runInContext(/function toLocalISODate\(d\) \{[\s\S]*?\n\}/.exec(fs.readFileSync(path.join(ROOT, 'store.js'), 'utf8'))[0], ctx);

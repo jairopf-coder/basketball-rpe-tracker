@@ -708,8 +708,8 @@ RPETracker.prototype.openAddInjuryModal = function(playerId = null) {
                 </div><!-- /modal-body -->
 
                 <div class="modal-footer">
-                    <button type="button" onclick="this.closest('.modal').remove()" class="btn-secondary">Cancelar</button>
-                    <button type="submit" class="btn-primary">💾 Guardar Lesión</button>
+                    <button type="button" onclick="this.closest('.modal').remove()" class="btn-ui">Cancelar</button>
+                    <button type="submit" class="btn-ui btn-ui--primary">${Icon.html('device-floppy')}Guardar lesión</button>
                 </div>
             </form>
         </div>
@@ -846,8 +846,8 @@ RPETracker.prototype.editInjuryModal = function(injuryId) {
                 </div><!-- /modal-body -->
 
                 <div class="modal-footer">
-                    <button type="button" onclick="this.closest('.modal').remove()" class="btn-secondary">Cancelar</button>
-                    <button type="submit" class="btn-primary">💾 Guardar Cambios</button>
+                    <button type="button" onclick="this.closest('.modal').remove()" class="btn-ui">Cancelar</button>
+                    <button type="submit" class="btn-ui btn-ui--primary">${Icon.html('device-floppy')}Guardar cambios</button>
                 </div>
             </form>
         </div>
@@ -988,7 +988,7 @@ RPETracker.prototype.renderInjuryManagement = function() {
         <div class="inj-wrap">
             <div class="inj-header">
                 <h2>🏥 Lesiones</h2>
-                <button onclick="window.rpeTracker?.openAddInjuryModal()" class="btn-primary">+ Registrar</button>
+                <button type="button" onclick="window.rpeTracker?.openAddInjuryModal()" class="btn-ui btn-ui--primary">${Icon.html('plus')}Registrar</button>
             </div>
             ${statsBar}${tabBar}
             <div class="inj-tab-content">${tabContent}</div>
@@ -1145,10 +1145,10 @@ RPETracker.prototype.renderInjuryCard = function(injury) {
             })()}
 
             <div class="inj-card-actions">
-                <button onclick="window.rpeTracker?.updateRTPPhase('${injury.id}')" class="btn-primary" style="flex:1">🔄 Actualizar Fase</button>
-                <button onclick="window.rpeTracker?.showRTPProgram('${injury.id}')" class="btn-secondary" style="flex:1">📋 Programa</button>
-                <button onclick="window.rpeTracker?.openClinicalNotesPanel('${injury.playerId}')" class="btn-secondary" style="flex:0 0 auto">📓 Notas</button>
-                <button onclick="window.rpeTracker?.markAsRecovered('${injury.id}')" class="btn-secondary" style="color:#4caf50;border-color:#4caf50">✅ Alta</button>
+                <button onclick="window.rpeTracker?.updateRTPPhase('${injury.id}')" class="btn-ui btn-ui--primary" style="flex:1">${Icon.html('refresh')}Actualizar fase</button>
+                <button onclick="window.rpeTracker?.showRTPProgram('${injury.id}')" class="btn-ui" style="flex:1">${Icon.html('clipboard-list')}Programa</button>
+                <button onclick="window.rpeTracker?.openClinicalNotesPanel('${injury.playerId}')" class="btn-ui" style="flex:0 0 auto">${Icon.html('notebook')}Notas</button>
+                <button onclick="window.rpeTracker?.markAsRecovered('${injury.id}')" class="btn-ui" style="color:#4caf50;border-color:#4caf50">${Icon.html('check')}Alta</button>
             </div>
         </div>`;
 };
@@ -1203,7 +1203,7 @@ RPETracker.prototype.renderCompactInjuryCard = function(injury) {
             ` : ''}
 
             <div style="display:flex;gap:.5rem;margin-top:.75rem">
-                <button onclick="window.rpeTracker?.openClinicalNotesPanel('${injury.playerId}')" class="btn-secondary" style="flex:1;font-size:.82rem">📓 Notas clínicas</button>
+                <button onclick="window.rpeTracker?.openClinicalNotesPanel('${injury.playerId}')" class="btn-ui btn-ui--sm" style="flex:1">${Icon.html('notebook')}Notas clínicas</button>
             </div>
         </div>
     `;
