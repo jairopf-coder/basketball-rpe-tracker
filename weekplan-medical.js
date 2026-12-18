@@ -371,10 +371,10 @@ RPETracker.prototype.renderWeeklyPlanning = function() {
                     </p>
                 </div>
                 <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
-                    <button class="btn-secondary btn-sm" id="wpPrev" title="Semana anterior" aria-label="Semana anterior">←</button>
-                    <button class="btn-secondary btn-sm" id="wpToday">Hoy</button>
-                    <button class="btn-secondary btn-sm" id="wpNext" title="Semana siguiente" aria-label="Semana siguiente">→</button>
-                    <button class="btn-primary btn-sm" id="wpSave" title="Guardar" aria-label="Guardar">💾</button>
+                    <button type="button" class="btn-ui btn-ui--icon btn-ui--sm" id="wpPrev" title="Semana anterior" aria-label="Semana anterior">${Icon.html('chevron-left')}</button>
+                    <button type="button" class="btn-ui btn-ui--sm" id="wpToday">Hoy</button>
+                    <button type="button" class="btn-ui btn-ui--icon btn-ui--sm" id="wpNext" title="Semana siguiente" aria-label="Semana siguiente">${Icon.html('chevron-right')}</button>
+                    <button type="button" class="btn-ui btn-ui--icon btn-ui--sm btn-ui--primary" id="wpSave" title="Guardar" aria-label="Guardar">${Icon.html('device-floppy')}</button>
                     <span id="wpSaveIndicator" class="wp-save-badge ${isSaved ? 'wp-save-badge--ok' : 'wp-save-badge--pending'}" title="${isSaved ? 'Semana guardada el ' + new Date(weekEntry.savedAt).toLocaleString('es-ES') : 'Esta semana todavía no se ha guardado'}">
                         ${isSaved ? '✅' : '❌'}
                     </span>
