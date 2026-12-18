@@ -205,9 +205,9 @@ RPETracker.prototype.updateRTPPhase = function(injuryId) {
                 </div><!-- /modal-body -->
 
                 <div class="modal-footer">
-                    <button onclick="this.closest('.modal').remove()" class="btn-secondary">Cancelar</button>
+                    <button type="button" onclick="this.closest('.modal').remove()" class="btn-ui">Cancelar</button>
                     <button id="saveRTPBtn" onclick="window.rpeTracker?.saveRTPUpdate('${injuryId}');this.closest('.modal').remove();"
-                            class="btn-primary">💾 Guardar Actualización</button>
+                            class="btn-ui btn-ui--primary">${Icon.html('device-floppy')}Guardar actualización</button>
                 </div>
         </div>`;
 
@@ -593,10 +593,10 @@ RPETracker.prototype._renderClinicalNotesPanel = function(container, filterPlaye
                 <div class="cn-note-meta">
                     <span class="cn-note-player">${typeof PlayerTokens !== 'undefined' ? PlayerTokens.avatar(player, 22, '0.65rem') : ''} ${esc(player.name)}</span>
                     <span class="cn-note-date">${formatDMY(n.date)}</span>
-                    <button class="cn-note-del" onclick="window.rpeTracker?._deleteClinicalNote('${n.id}')" title="Eliminar">🗑</button>
+                    <button class="cn-note-del" onclick="window.rpeTracker?._deleteClinicalNote('${n.id}')" title="Eliminar" aria-label="Eliminar">${Icon.html('trash')}</button>
                 </div>
                 <div class="cn-note-text" id="cn-text-${n.id}">${esc(n.text).replace(/\n/g,'<br>')}</div>
-                <button class="cn-note-edit-btn" onclick="window.rpeTracker?._editClinicalNoteInline('${n.id}')" title="Editar" aria-label="Editar">✏️</button>
+                <button class="cn-note-edit-btn" onclick="window.rpeTracker?._editClinicalNoteInline('${n.id}')" title="Editar" aria-label="Editar">${Icon.html('pencil')}</button>
             </div>`;
         }).join('');
 
@@ -610,7 +610,7 @@ RPETracker.prototype._renderClinicalNotesPanel = function(container, filterPlaye
                 <input type="date" id="cnNewDate" class="filter-select" value="${today}" style="flex:0 0 auto">
             </div>
             <textarea id="cnNewText" rows="3" placeholder="Nota clínica: tratamiento, observación, evolución..." style="width:100%;margin:.5rem 0;padding:.6rem;border:1px solid var(--border);border-radius:8px;resize:vertical;font-family:inherit;background:var(--bg-card);color:var(--text-primary)"></textarea>
-            <button class="btn-primary" onclick="window.rpeTracker?._saveClinicalNoteFromForm()" style="width:100%">💾 Guardar nota</button>
+            <button type="button" class="btn-ui btn-ui--primary" onclick="window.rpeTracker?._saveClinicalNoteFromForm()" style="width:100%">${Icon.html('device-floppy')}Guardar nota</button>
         </div>
 
         <div class="cn-filters">
@@ -667,8 +667,8 @@ RPETracker.prototype._editClinicalNoteInline = function(noteId) {
     textDiv.innerHTML = `
         <textarea style="width:100%;padding:.5rem;border:1px solid var(--primary);border-radius:6px;font-family:inherit;background:var(--bg-card);color:var(--text-primary);resize:vertical" rows="3">${esc(original)}</textarea>
         <div style="display:flex;gap:.5rem;margin-top:.4rem">
-            <button class="btn-primary" style="flex:1;padding:.35rem" onclick="window.rpeTracker?._saveEditedNote('${noteId}',this)">💾 Guardar</button>
-            <button class="btn-secondary" style="flex:1;padding:.35rem" onclick="window.rpeTracker?._cancelEditNote('${noteId}')">✕ Cancelar</button>
+            <button type="button" class="btn-ui btn-ui--sm btn-ui--primary" style="flex:1" onclick="window.rpeTracker?._saveEditedNote('${noteId}',this)">${Icon.html('device-floppy')}Guardar</button>
+            <button type="button" class="btn-ui btn-ui--sm" style="flex:1" onclick="window.rpeTracker?._cancelEditNote('${noteId}')">Cancelar</button>
         </div>`;
 };
 

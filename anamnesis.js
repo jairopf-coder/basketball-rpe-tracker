@@ -424,7 +424,7 @@ window.AnamnesisModule = {
       <input id="bmf-date" type="date" class="ana-input" placeholder="Fecha (aprox.)">
       <input id="bmf-downtime" type="number" min="0" class="ana-input" placeholder="Semanas de baja (opcional)">
       <textarea id="bmf-desc" class="ana-textarea" rows="2" placeholder="Descripción breve…"></textarea>
-      <button id="bmf-save" class="btn btn-primary" style="width:100%;margin-top:0.5rem">Guardar marca</button>
+      <button type="button" id="bmf-save" class="btn-ui btn-ui--primary" style="width:100%;margin-top:0.5rem">${Icon.html('device-floppy')}Guardar marca</button>
     `;
 
     document.body.appendChild(form);
@@ -491,10 +491,10 @@ window.AnamnesisModule = {
   _showSavedFeedback() {
     const btn = document.getElementById('anamnesisModalSave');
     if (!btn) return;
-    const orig = btn.textContent;
-    btn.textContent = '✓ Guardado';
-    btn.style.background = '#4caf50';
-    setTimeout(() => { btn.textContent = orig; btn.style.background = ''; }, 1800);
+    const orig = btn.innerHTML;
+    btn.innerHTML = Icon.html('check') + 'Guardado';
+    btn.style.background = btn.style.borderColor = '#4caf50';
+    setTimeout(() => { btn.innerHTML = orig; btn.style.background = btn.style.borderColor = ''; }, 1800);
   },
 
   /* ── Modal HTML ───────────────────────────────────────── */
@@ -646,8 +646,8 @@ window.AnamnesisModule = {
     </div><!-- /modal-body -->
 
     <div class="modal-footer">
-      <button id="anamnesisModalCancel" class="btn btn-secondary">Cerrar</button>
-      <button id="anamnesisModalSave" class="btn btn-primary">💾 Guardar anamnesis</button>
+      <button type="button" id="anamnesisModalCancel" class="btn-ui">Cerrar</button>
+      <button type="button" id="anamnesisModalSave" class="btn-ui btn-ui--primary">${Icon.html('device-floppy')}Guardar anamnesis</button>
     </div>
 
   </div>
