@@ -851,7 +851,7 @@ RPETracker.prototype.renderMedicalHistory = function() {
                     <h2 class="view-title" style="margin:0 0 .25rem">📋 Historial Médico</h2>
                     <p style="margin:0;color:var(--text-secondary);font-size:.85rem">${allInjuries.length} lesiones registradas</p>
                 </div>
-                <button class="btn-primary" onclick="window.rpeTracker?.switchView('injury')">➕ Nueva lesión</button>
+                <button type="button" class="btn-ui btn-ui--primary" onclick="window.rpeTracker?.switchView('injury')">${Icon.html('plus')}Nueva lesión</button>
             </div>
 
             <!-- Stats cards -->
@@ -893,7 +893,7 @@ RPETracker.prototype.renderMedicalHistory = function() {
                 ? `<div class="wellness-card" style="text-align:center;padding:2rem;color:var(--text-secondary)">
                     <p style="font-size:2rem">🏥</p>
                     <p>No hay lesiones registradas${this._medPlayerFilter!=='all'?' para esta jugadora':''}.</p>
-                    <button class="btn-primary" onclick="window.rpeTracker?.switchView('injury')">Registrar primera lesión</button>
+                    <button type="button" class="btn-ui btn-ui--primary" onclick="window.rpeTracker?.switchView('injury')">${Icon.html('plus')}Registrar primera lesión</button>
                   </div>`
                 : `<div style="display:flex;flex-direction:column;gap:.75rem">
                     ${filtered.map(inj => this._renderMedCard(inj)).join('')}
@@ -964,10 +964,10 @@ RPETracker.prototype._renderMedCard = function(inj) {
         ${inj.description ? `<p style="margin:.6rem 0 0;font-size:.83rem;color:var(--text-secondary)">${esc(inj.description)}</p>` : ''}
         <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.75rem;padding-top:.75rem;border-top:1px solid var(--border-color)">
             ${inj.status === 'active' ? `
-            <button class="btn-secondary btn-sm" onclick="window.rpeTracker?.updateRTPPhase('${inj.id}')">🔄 Actualizar RTP</button>
-            <button class="btn-secondary btn-sm" onclick="window.rpeTracker?.markAsRecovered('${inj.id}')">✅ Dar de alta</button>` : ''}
-            <button class="btn-secondary btn-sm" onclick="window.rpeTracker?.openClinicalNotesPanel('${inj.playerId}')">📓 Notas clínicas</button>
-            <button class="btn-secondary btn-sm" onclick="window.rpeTracker?.editInjuryModal('${inj.id}')" title="Editar" aria-label="Editar">✏️</button>
+            <button type="button" class="btn-ui btn-ui--sm" onclick="window.rpeTracker?.updateRTPPhase('${inj.id}')">${Icon.html('refresh')}Actualizar RTP</button>
+            <button type="button" class="btn-ui btn-ui--sm" onclick="window.rpeTracker?.markAsRecovered('${inj.id}')">${Icon.html('check')}Dar de alta</button>` : ''}
+            <button type="button" class="btn-ui btn-ui--sm" onclick="window.rpeTracker?.openClinicalNotesPanel('${inj.playerId}')">${Icon.html('notebook')}Notas clínicas</button>
+            <button type="button" class="btn-ui btn-ui--icon btn-ui--sm" onclick="window.rpeTracker?.editInjuryModal('${inj.id}')" title="Editar" aria-label="Editar">${Icon.html('pencil')}</button>
         </div>
     </div>`;
 };
@@ -1012,7 +1012,7 @@ RPETracker.prototype.renderRehabLoad = function() {
                 <p style="font-size:3rem">💪</p>
                 <h3 style="margin:.5rem 0">No hay jugadoras en readaptación</h3>
                 <p style="margin:.5rem 0 1rem">Cuando haya una lesión activa, aquí verás el seguimiento de carga.</p>
-                <button class="btn-primary" onclick="window.rpeTracker?.switchView('injury')">Ver gestión de lesiones</button>
+                <button type="button" class="btn-ui btn-ui--primary" onclick="window.rpeTracker?.switchView('injury')">Ver gestión de lesiones</button>
             </div>
         </div>`;
         return;
@@ -1043,7 +1043,7 @@ RPETracker.prototype.renderRehabLoad = function() {
                         <div style="font-size:.8rem;color:var(--text-secondary)">${inj.type||'Lesión'} — Día ${playerLoad.daysInjured} de baja</div>
                     </div>
                 </div>
-                <button class="btn-secondary btn-sm" onclick="window.rpeTracker?.switchView('injury')">Ver RTP</button>
+                <button type="button" class="btn-ui btn-ui--sm" onclick="window.rpeTracker?.switchView('injury')">Ver RTP</button>
             </div>
 
             <!-- RTP Phase -->
@@ -1461,19 +1461,19 @@ RPETracker.prototype.renderInjuryHub = function() {
                     <h2 class="ijh-title">🏥 Lesiones</h2>
                     <p class="ijh-sub">${injuries.length} registradas · <span style="color:var(--danger,#e53935)">${activeInj} activa${activeInj!==1?'s':''}</span></p>
                 </div>
-                <button class="btn-primary" onclick="window.rpeTracker?.showNewInjuryForm()">➕ Nueva lesión</button>
+                <button type="button" class="btn-ui btn-ui--primary" onclick="window.rpeTracker?.showNewInjuryForm()">${Icon.html('plus')}Nueva lesión</button>
             </div>
 
             <!-- Tabs -->
             <div class="an-tabs" style="margin-bottom:0">
                 <button class="an-tab ${this._injuryHubTab==='gestion'?'active':''}"
-                    onclick="window.rpeTracker?._injHubTab('gestion')">🏥 Gestión</button>
+                    onclick="window.rpeTracker?._injHubTab('gestion')">${Icon.html('first-aid-kit')}Gestión</button>
                 <button class="an-tab ${this._injuryHubTab==='individual'?'active':''}"
-                    onclick="window.rpeTracker?._injHubTab('individual')">👤 Individual</button>
+                    onclick="window.rpeTracker?._injHubTab('individual')">${Icon.html('user')}Individual</button>
                 <button class="an-tab ${this._injuryHubTab==='equipo'?'active':''}"
-                    onclick="window.rpeTracker?._injHubTab('equipo')">👥 Equipo</button>
+                    onclick="window.rpeTracker?._injHubTab('equipo')">${Icon.html('users')}Equipo</button>
                 <button class="an-tab ${this._injuryHubTab==='disponibilidad'?'active':''}"
-                    onclick="window.rpeTracker?._injHubTab('disponibilidad')">📅 Disponibilidad</button>
+                    onclick="window.rpeTracker?._injHubTab('disponibilidad')">${Icon.html('calendar')}Disponibilidad</button>
             </div>
 
             <!-- Tab content -->
@@ -1537,9 +1537,7 @@ RPETracker.prototype._renderInjGestion = function() {
         <div class="ijh-cards">${recent.map(renderCard).join('')}</div>` : ''}
 
         <div style="margin-top:1rem;text-align:center">
-            <button class="btn-secondary" onclick="window.rpeTracker?._injHubTab('individual')">
-                Ver historial completo →
-            </button>
+            <button type="button" class="btn-ui" onclick="window.rpeTracker?._injHubTab('individual')">Ver historial completo${Icon.html('arrow-right')}</button>
         </div>`;
 };
 
