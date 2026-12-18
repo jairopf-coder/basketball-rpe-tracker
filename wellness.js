@@ -204,8 +204,8 @@ RPETracker.prototype.renderWellnessDashboard = function() {
                     <p style="margin:0;color:var(--text-secondary);font-size:.85rem">${this._wFmtDate(today)}</p>
                 </div>
                 <div style="display:flex;gap:.5rem;flex-wrap:wrap">
-                    <button class="btn-secondary" onclick="window.rpeTracker?.openWellnessQuick()">⚡ Wellness rápido</button>
-                    <button class="btn-primary" onclick="window.rpeTracker?.openWellnessForm()">➕ Registrar bienestar</button>
+                    <button class="btn-ui" onclick="window.rpeTracker?.openWellnessQuick()">${Icon.html('bolt')}Wellness rápido</button>
+                    <button class="btn-ui btn-ui--primary" onclick="window.rpeTracker?.openWellnessForm()">${Icon.html('plus')}Registrar bienestar</button>
                 </div>
             </div>
             ${this._renderWTodayStatus(filledIds, today)}
@@ -708,7 +708,7 @@ RPETracker.prototype._renderWHistoryInner = function() {
     const h = this._wHistState();
     const titleRow = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem">
             <h3 class="wellness-section-title" style="margin:0">📋 Historial</h3>
-            <button class="btn-danger-sm" title="Elimina TODOS los registros de wellness, no solo los que se ven filtrados" onclick="window.rpeTracker?._clearWellness()">🗑️ Limpiar todo</button>
+            <button type="button" class="btn-ui btn-ui--sm btn-ui--danger" title="Elimina TODOS los registros de wellness, no solo los que se ven filtrados" onclick="window.rpeTracker?._clearWellness()">${Icon.html('trash')}Limpiar todo</button>
         </div>`;
 
     if (!(this.wellnessData || []).length) {
@@ -747,7 +747,7 @@ RPETracker.prototype._renderWHistoryInner = function() {
                     <input type="date" id="wHistFrom" class="date-input" value="${h.from}" max="${today}" onchange="window.rpeTracker?._wHistSetDates()"></div>
                 <div class="filter-group"><label for="wHistTo">Hasta:</label>
                     <input type="date" id="wHistTo" class="date-input" value="${h.to}" max="${today}" onchange="window.rpeTracker?._wHistSetDates()"></div>
-                ${hasDates ? `<button type="button" class="btn-secondary" title="Quitar fechas" aria-label="Quitar fechas" onclick="window.rpeTracker?._wHistClearDates()">🔄</button>` : ''}
+                ${hasDates ? `<button type="button" class="btn-ui btn-ui--icon" title="Quitar fechas" aria-label="Quitar fechas" onclick="window.rpeTracker?._wHistClearDates()">${Icon.html('refresh')}</button>` : ''}
             </div>
             <div class="wh-hint">Para ver un solo día, elige únicamente la fecha en «Desde».</div>
             <div class="player-filter-chips" style="margin:0">
@@ -774,7 +774,7 @@ RPETracker.prototype._renderWHistoryInner = function() {
         return `${titleRow}${filtersHTML}${summary}
             <div class="wh-empty"><p style="font-size:1.6rem;margin:0 0 .25rem">🔍</p>
                 <p style="margin:0 0 .6rem">No hay registros con estos filtros.</p>
-                <button type="button" class="btn-secondary" onclick="window.rpeTracker?._wHistPreset('all')">Ver todo el historial</button></div>`;
+                <button type="button" class="btn-ui" onclick="window.rpeTracker?._wHistPreset('all')">Ver todo el historial</button></div>`;
     }
 
     const dot = v => v != null
@@ -798,7 +798,7 @@ RPETracker.prototype._renderWHistoryInner = function() {
                 <td style="font-size:.82rem">${dot(w.soreness)}</td>
                 <td><strong style="color:${this._wColor(o)}">${o.toFixed(1)}</strong></td>
                 <td style="font-size:.78rem;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(w.notes||'—')}</td>
-                <td><button class="btn-icon-sm" onclick="window.rpeTracker?._deleteWellness('${w.id}')">🗑️</button></td>
+                <td><button type="button" class="btn-icon-sm" title="Eliminar registro" aria-label="Eliminar registro" onclick="window.rpeTracker?._deleteWellness('${w.id}')">${Icon.html('trash')}</button></td>
             </tr>`;
         }).join('');
 
@@ -826,7 +826,7 @@ RPETracker.prototype._renderWHistoryInner = function() {
 
     const rest = dates.length - shownDates.length;
     const moreBtn = rest > 0
-        ? `<button type="button" class="btn-secondary wh-more" onclick="window.rpeTracker?._wHistMore()">Mostrar más días (${rest} restantes)</button>`
+        ? `<button type="button" class="btn-ui wh-more" onclick="window.rpeTracker?._wHistMore()">Mostrar más días (${rest} restantes)</button>`
         : '';
 
     return `${titleRow}${filtersHTML}${summary}<div class="wh-groups">${groupsHTML}</div>${moreBtn}`;
@@ -946,8 +946,8 @@ RPETracker.prototype._renderWModal = function(today) {
                     <strong id="wOverallScore" style="font-size:1.4rem">— / 5</strong>
                 </div>
                 <div style="display:flex;gap:.75rem">
-                    <button class="btn-secondary" style="flex:1" onclick="window.rpeTracker?.closeWellnessModal()">Cancelar</button>
-                    <button class="btn-primary" style="flex:1" onclick="window.rpeTracker?.saveWellnessEntry()">💾 Guardar</button>
+                    <button type="button" class="btn-ui" style="flex:1" onclick="window.rpeTracker?.closeWellnessModal()">Cancelar</button>
+                    <button type="button" class="btn-ui btn-ui--primary" style="flex:1" onclick="window.rpeTracker?.saveWellnessEntry()">${Icon.html('device-floppy')}Guardar</button>
                 </div>
             </div>
         </div>
@@ -1190,8 +1190,6 @@ RPETracker.prototype._wFmtDate = function(dateStr) {
 .wellness-history-table tr:last-child td{border-bottom:none}
 .btn-icon-sm{background:none;border:none;cursor:pointer;font-size:.9rem;padding:.15rem .3rem;border-radius:4px;opacity:.6;transition:opacity .15s}
 .btn-icon-sm:hover{opacity:1;background:rgba(244,67,54,.1)}
-.btn-danger-sm{background:none;border:1px solid #f44336;color:#f44336;padding:.25rem .6rem;border-radius:6px;font-size:.78rem;cursor:pointer;transition:background .15s}
-.btn-danger-sm:hover{background:rgba(244,67,54,.1)}
 /* ── Historial agrupado por día ── */
 .wh-groups{display:flex;flex-direction:column;gap:.4rem}
 .wh-day-group{border:1px solid var(--border);border-radius:10px;overflow:hidden}
@@ -1207,7 +1205,7 @@ RPETracker.prototype._wFmtDate = function(dateStr) {
 .wh-hint{font-size:.75rem;color:var(--text-muted)}
 .wh-summary{font-size:.8rem;color:var(--text-secondary);margin:0 0 .6rem}
 .wh-empty{text-align:center;padding:1.25rem 1rem;color:var(--text-secondary)}
-.wh-more{display:block;margin:.75rem auto 0}
+.wh-more{margin:.75rem auto 0}
 .wh-day-body{border-top:1px solid var(--border);padding:.6rem .75rem;background:var(--bg-subtle)}
 @media(max-width:640px){.wellness-header{flex-direction:column}.ws-label-lo,.ws-label-hi{width:55px;font-size:.65rem}.ws-pips{margin:.35rem 55px 0}}
 `;
@@ -1295,8 +1293,8 @@ RPETracker.prototype.openWellnessQuick = function() {
                 <div id="wqRowsContainer">${buildRows()}</div>
             </div>
             <div class="wq-modal-footer">
-                <button class="btn-secondary" onclick="document.getElementById('wellnessQuickOverlay')?.remove()">Cancelar</button>
-                <button class="btn-primary" onclick="window.rpeTracker?.saveWellnessQuick()">💾 Guardar todo el equipo</button>
+                <button type="button" class="btn-ui" onclick="document.getElementById('wellnessQuickOverlay')?.remove()">Cancelar</button>
+                <button type="button" class="btn-ui btn-ui--primary" onclick="window.rpeTracker?.saveWellnessQuick()">${Icon.html('device-floppy')}Guardar todo el equipo</button>
             </div>
         </div>`;
 

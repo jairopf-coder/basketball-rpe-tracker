@@ -31,6 +31,7 @@ vm.runInContext(`
     }
 `, ctx);
 vm.runInContext(require('./active-players-helper')({ names: true }), ctx);   // ayudantes reales de app-players.js (bajas y nombres)
+vm.runInContext(require('./icon-helper')(), ctx);   // Icon real de security.js
 require('./store-dates')(vm, ctx);   // formatDM/formatWeekdayDM reales de store.js
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'wellness.js'), 'utf8'), ctx);
 
