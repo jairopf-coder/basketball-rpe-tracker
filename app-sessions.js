@@ -70,7 +70,7 @@ RPETracker.prototype.renderPlayerButtonsMulti = function() {
             ${flag}
             <span class="player-btn-absent" role="button" data-absent-player="${player.id}"
                 title="${absence ? 'Editar o quitar la ausencia' : 'Marcar ausente (selección, club, estudios…)'}"
-                aria-label="${absence ? 'Editar o quitar la ausencia de ' : 'Marcar ausente a '}${esc(player.name)}">${absence ? '✏️' : '🚫'}</span>
+                aria-label="${absence ? 'Editar o quitar la ausencia de ' : 'Marcar ausente a '}${esc(player.name)}">${absence ? Icon.html('pencil') : Icon.html('ban')}</span>
             ${PlayerTokens.avatar(player, 50, '1.3rem', 'player-btn-avatar')}
             <div class="player-btn-name">${esc(player.name)}</div>
             ${player.number ? `<div class="player-btn-number">#${esc(player.number)}</div>` : ''}
@@ -176,9 +176,9 @@ RPETracker.prototype.openAbsentModal = function(playerId) {
                 ${current ? `<div style="font-size:0.85rem;color:var(--text-muted)">Ya figura como ausente (${esc(current.label)}). Guardar actualiza el motivo y las fechas.</div>` : ''}
             </div>
             <div class="modal-footer">
-                ${current ? '<button type="button" class="btn-secondary" id="absentClear">Quitar ausencia</button>' : ''}
-                <button type="button" class="btn-secondary" id="absentCancel">Cancelar</button>
-                <button type="button" class="btn-primary" id="absentSave">💾 Guardar</button>
+                ${current ? '<button type="button" class="btn-ui" id="absentClear">Quitar ausencia</button>' : ''}
+                <button type="button" class="btn-ui" id="absentCancel">Cancelar</button>
+                <button type="button" class="btn-ui btn-ui--primary" id="absentSave">${Icon.html('device-floppy')}<span>Guardar</span></button>
             </div>
         </div>`;
     document.body.appendChild(modal);

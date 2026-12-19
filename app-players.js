@@ -630,8 +630,8 @@ Marta Ruiz"></textarea>
             </div>
             <div id="bulkImportError" class="login-error" style="display:none"></div>
             <div class="clear-confirm-actions">
-                <button class="btn-secondary" onclick="document.getElementById('bulkImportOverlay').remove()">Cancelar</button>
-                <button class="btn-primary" id="bulkImportConfirmBtn" onclick="window.rpeTracker?._confirmBulkImportPlayers()">
+                <button type="button" class="btn-ui" onclick="document.getElementById('bulkImportOverlay').remove()">Cancelar</button>
+                <button type="button" class="btn-ui btn-ui--primary" id="bulkImportConfirmBtn" onclick="window.rpeTracker?._confirmBulkImportPlayers()">
                     Importar
                 </button>
             </div>
@@ -719,7 +719,7 @@ RPETracker.prototype._renderPlayersNamesBanner = function() {
         <div role="status" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem;
             padding:.6rem .8rem;margin-bottom:.75rem;border:1px solid var(--border);border-radius:8px;background:var(--bg-subtle)">
             <span>⚠️ ${n} jugadora${n === 1 ? '' : 's'} sin apellido</span>
-            <button type="button" class="btn-secondary" onclick="window.rpeTracker?.showReviewPlayerNamesModal()">Revisar nombres</button>
+            <button type="button" class="btn-ui btn-ui--sm" onclick="window.rpeTracker?.showReviewPlayerNamesModal()">Revisar nombres</button>
         </div>`;
 };
 
@@ -792,8 +792,8 @@ RPETracker.prototype.showReviewPlayerNamesModal = function() {
             <div style="overflow-y:auto;min-height:0;flex:1">${rows}</div>
             <div id="reviewNamesError" class="login-error" style="display:none"></div>
             <div class="clear-confirm-actions">
-                <button class="btn-secondary" onclick="document.getElementById('reviewNamesOverlay').remove()">Cancelar</button>
-                <button class="btn-primary" onclick="window.rpeTracker?._confirmReviewPlayerNames()">Guardar</button>
+                <button type="button" class="btn-ui" onclick="document.getElementById('reviewNamesOverlay').remove()">Cancelar</button>
+                <button type="button" class="btn-ui btn-ui--primary" onclick="window.rpeTracker?._confirmReviewPlayerNames()">Guardar</button>
             </div>
         </div>`;
 
@@ -893,8 +893,8 @@ RPETracker.prototype.openPlayerBajaModal = function(playerId) {
             </small>
             <div id="playerBajaError" class="login-error" style="display:none"></div>
             <div class="clear-confirm-actions" style="margin-top:1rem">
-                <button class="btn-secondary" onclick="document.getElementById('playerBajaOverlay').remove()">Cancelar</button>
-                <button class="btn-primary" onclick="window.rpeTracker?._confirmPlayerBaja('${esc(player.id)}')">Dar de baja</button>
+                <button type="button" class="btn-ui" onclick="document.getElementById('playerBajaOverlay').remove()">Cancelar</button>
+                <button type="button" class="btn-ui btn-ui--primary" onclick="window.rpeTracker?._confirmPlayerBaja('${esc(player.id)}')">Dar de baja</button>
             </div>
         </div>`;
     document.body.appendChild(overlay);

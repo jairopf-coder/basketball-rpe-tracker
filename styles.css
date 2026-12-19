@@ -834,6 +834,7 @@ header h1 {
     cursor: pointer;
 }
 .player-btn-absent:hover { opacity: 1; background: var(--bg-subtle); }
+.player-btn-absent .ti { font-size: 1rem; }
 
 .player-btn-avatar {
     width: 50px;

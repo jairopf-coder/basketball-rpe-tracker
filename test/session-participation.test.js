@@ -63,6 +63,7 @@ function load() {
         window.trapFocus = () => () => {};
     `, ctx);
     vm.runInContext(require('./active-players-helper')(), ctx);   // activePlayers / getPlayersActiveOn / isPlayerActiveOn… reales de app-players.js
+    vm.runInContext(require('./icon-helper')(), ctx);   // Icon real de security.js
     ['store.js', 'injury-management.js', 'app-sessions.js'].forEach(f => vm.runInContext(read(f), ctx, { filename: f }));
     return { ctx, els };
 }

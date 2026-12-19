@@ -65,6 +65,7 @@ function load() {
         window.trapFocus = () => () => {};
     `, ctx);
     vm.runInContext(require('./active-players-helper')(), ctx);
+    vm.runInContext(require('./icon-helper')(), ctx);   // Icon real de security.js
     ['store.js', 'injury-management.js', 'injury-management-2.js', 'app-sessions.js']
         .forEach(f => vm.runInContext(read(f), ctx, { filename: f }));
     return { ctx, els };
@@ -261,15 +262,15 @@ test('clearAbsenceOn sin nada que quitar no guarda', () => {
 // ============================================================
 console.log('\nNueva sesión (Paso 1)');
 
-test('chip de ausente: 🚫, clase "fuera" y control ✏️; chip normal: control 🚫 "Marcar ausente"', () => {
+test('chip de ausente: 🚫, clase "fuera" y control lápiz; chip normal: control ban "Marcar ausente"', () => {
     const t = make({ players: [P('a'), P('b')], availability: { a: { '2026-10-14': 'absent:seleccion' } } });
     t.renderPlayerButtonsMulti();
     const html = els.playerButtons.innerHTML;
     const a = btnOf(html, 'a'), b = btnOf(html, 'b');
-    assert.ok(a.includes('player-btn--out') && a.includes('Ausente: Selección') && a.includes('✏️'));
+    assert.ok(a.includes('player-btn--out') && a.includes('Ausente: Selección') && a.includes('#ti-pencil') && !a.includes('#ti-ban'));
     assert.ok(!a.includes('🏥'));
     assert.ok(a.includes('data-absent-player="a"'));
-    assert.ok(b.includes('data-absent-player="b"') && b.includes('Marcar ausente') && !b.includes('player-btn--out'));
+    assert.ok(b.includes('data-absent-player="b"') && b.includes('Marcar ausente') && b.includes('#ti-ban') && !b.includes('#ti-pencil') && !b.includes('player-btn--out'));
     assert.ok(!b.includes('player-btn-flag'));
 });
 
