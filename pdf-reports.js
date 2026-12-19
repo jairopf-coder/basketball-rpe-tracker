@@ -645,21 +645,21 @@ RPETracker.prototype.showPlayerReportMenu = function(playerId) {
                     style="background:none;border:none;font-size:1.25rem;cursor:pointer;color:var(--text-secondary)">✕</button>
             </div>
             <div style="display:flex;flex-direction:column;gap:0.6rem">
-                <button onclick="window.rpeTracker.generatePDFReport('${playerId}','weekly');document.getElementById('reportMenuOverlay').remove()"
-                    style="padding:0.7rem 1rem;border-radius:10px;border:1.5px solid var(--border);background:var(--bg-subtle);cursor:pointer;text-align:left;font-size:0.9rem">
-                    📅 Informe semanal
+                <button type="button" class="btn-ui" onclick="window.rpeTracker.generatePDFReport('${playerId}','weekly');document.getElementById('reportMenuOverlay').remove()"
+                    style="width:100%;justify-content:flex-start">
+                    ${Icon.html('calendar-week')}<span>Informe semanal</span>
                 </button>
-                <button onclick="window.rpeTracker.generatePDFReport('${playerId}','monthly');document.getElementById('reportMenuOverlay').remove()"
-                    style="padding:0.7rem 1rem;border-radius:10px;border:1.5px solid var(--border);background:var(--bg-subtle);cursor:pointer;text-align:left;font-size:0.9rem">
-                    📆 Informe mensual
+                <button type="button" class="btn-ui" onclick="window.rpeTracker.generatePDFReport('${playerId}','monthly');document.getElementById('reportMenuOverlay').remove()"
+                    style="width:100%;justify-content:flex-start">
+                    ${Icon.html('calendar')}<span>Informe mensual</span>
                 </button>
-                <button onclick="window.rpeTracker.generatePDFReport('${playerId}','seasonal');document.getElementById('reportMenuOverlay').remove()"
-                    style="padding:0.7rem 1rem;border-radius:10px;border:1.5px solid var(--border);background:var(--bg-subtle);cursor:pointer;text-align:left;font-size:0.9rem">
-                    📊 Informe trimestral
+                <button type="button" class="btn-ui" onclick="window.rpeTracker.generatePDFReport('${playerId}','seasonal');document.getElementById('reportMenuOverlay').remove()"
+                    style="width:100%;justify-content:flex-start">
+                    ${Icon.html('chart-bar')}<span>Informe trimestral</span>
                 </button>
-                <button onclick="window.rpeTracker.showCustomReportDialog('${playerId}');document.getElementById('reportMenuOverlay').remove()"
-                    style="padding:0.7rem 1rem;border-radius:10px;border:1.5px solid var(--border);background:var(--bg-subtle);cursor:pointer;text-align:left;font-size:0.9rem">
-                    📊 Informe personalizado…
+                <button type="button" class="btn-ui" onclick="window.rpeTracker.showCustomReportDialog('${playerId}');document.getElementById('reportMenuOverlay').remove()"
+                    style="width:100%;justify-content:flex-start">
+                    ${Icon.html('report-analytics')}<span>Informe personalizado…</span>
                 </button>
             </div>
         </div>`;
@@ -1258,9 +1258,9 @@ RPETracker.prototype.showTestsReportMenu = function() {
                 <div style="margin-bottom:1.25rem">
                     <label class="form-label">Rango de fechas</label>
                     <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.6rem">
-                        <button type="button" class="btn-secondary" style="font-size:0.8rem;padding:0.4rem 0.8rem" onclick="window.rpeTracker._setTestsReportRange(30)">Últimos 30 días</button>
-                        <button type="button" class="btn-secondary" style="font-size:0.8rem;padding:0.4rem 0.8rem" onclick="window.rpeTracker._setTestsReportRange(90)">Últimos 90 días</button>
-                        <button type="button" class="btn-secondary" style="font-size:0.8rem;padding:0.4rem 0.8rem" onclick="window.rpeTracker._setTestsReportRange(null)">Todo el historial</button>
+                        <button type="button" class="btn-ui btn-ui--sm" onclick="window.rpeTracker._setTestsReportRange(30)">Últimos 30 días</button>
+                        <button type="button" class="btn-ui btn-ui--sm" onclick="window.rpeTracker._setTestsReportRange(90)">Últimos 90 días</button>
+                        <button type="button" class="btn-ui btn-ui--sm" onclick="window.rpeTracker._setTestsReportRange(null)">Todo el historial</button>
                     </div>
                     <div style="display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap">
                         <input type="date" id="testsReportFrom" class="form-input" value="${earliestDate}" style="flex:1;min-width:130px">
@@ -1272,16 +1272,16 @@ RPETracker.prototype.showTestsReportMenu = function() {
                 <div style="margin-bottom:0.6rem;display:flex;justify-content:space-between;align-items:center">
                     <label class="form-label" style="margin:0">Tests a incluir</label>
                     <div style="display:flex;gap:0.5rem">
-                        <button type="button" class="btn-secondary" style="font-size:0.75rem;padding:0.3rem 0.6rem" onclick="window.rpeTracker._toggleAllTestsReportChecks(true)">Marcar todos</button>
-                        <button type="button" class="btn-secondary" style="font-size:0.75rem;padding:0.3rem 0.6rem" onclick="window.rpeTracker._toggleAllTestsReportChecks(false)">Ninguno</button>
+                        <button type="button" class="btn-ui btn-ui--sm" onclick="window.rpeTracker._toggleAllTestsReportChecks(true)">Marcar todos</button>
+                        <button type="button" class="btn-ui btn-ui--sm" onclick="window.rpeTracker._toggleAllTestsReportChecks(false)">Ninguno</button>
                     </div>
                 </div>
                 <div style="max-height:260px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;padding:0 0.75rem">${testChecks}</div>
 
-                <div style="margin-top:1.5rem;text-align:right">
-                    <button class="btn-secondary" onclick="document.getElementById('testsReportModal').classList.remove('active')" style="margin-right:0.5rem">Cancelar</button>
-                    <button class="btn-secondary" onclick="window.rpeTracker.generateTestsExcel()" style="margin-right:0.5rem" title="Descarga un Excel con estos mismos filtros">📥 Excel</button>
-                    <button class="btn-primary" onclick="window.rpeTracker.generateTestsReport()">📄 Generar informe</button>
+                <div style="margin-top:1.5rem;display:flex;justify-content:flex-end;flex-wrap:wrap;gap:0.5rem">
+                    <button type="button" class="btn-ui" onclick="document.getElementById('testsReportModal').classList.remove('active')">Cancelar</button>
+                    <button type="button" class="btn-ui" onclick="window.rpeTracker.generateTestsExcel()" title="Descarga un Excel con estos mismos filtros">${Icon.html('download')}<span>Excel</span></button>
+                    <button type="button" class="btn-ui btn-ui--primary" onclick="window.rpeTracker.generateTestsReport()">${Icon.html('file-text')}<span>Generar informe</span></button>
                 </div>
             </div>
         </div>`;

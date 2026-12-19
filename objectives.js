@@ -81,6 +81,9 @@
         }
         .obj-venue-wrap input { flex: 1; }
         .obj-venue-home-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
             padding: 0.4rem 0.7rem;
             border: 1px solid var(--border);
             border-radius: 8px;
@@ -111,26 +114,6 @@
             padding-top: 0.75rem;
             border-top: 1px solid var(--border);
         }
-        .obj-btn {
-            padding: 0.45rem 1.1rem;
-            border-radius: 8px;
-            font-size: 0.82rem;
-            font-weight: 500;
-            cursor: pointer;
-            border: 1px solid var(--border);
-            transition: background 0.15s;
-        }
-        .obj-btn-primary {
-            background: var(--primary);
-            color: #fff;
-            border-color: var(--primary);
-        }
-        .obj-btn-primary:hover { opacity: 0.88; }
-        .obj-btn-secondary {
-            background: var(--bg-subtle);
-            color: var(--text-secondary);
-        }
-        .obj-btn-secondary:hover { background: var(--bg-hover, var(--border)); }
         /* ── Lista de partidos ── */
         .obj-list { display: flex; flex-direction: column; gap: 0.6rem; }
         .obj-empty {
@@ -197,6 +180,8 @@
             align-items: flex-end;
         }
         .obj-icon-btn {
+            display: inline-flex;
+            align-items: center;
             background: none;
             border: 1px solid var(--border);
             border-radius: 6px;
@@ -274,7 +259,7 @@ RPETracker.prototype.renderObjectives = function () {
     <div class="obj-container">
         <div class="obj-header">
             <span class="obj-title">🎯 Próximos objetivos</span>
-            <button class="obj-btn obj-btn-primary" onclick="window.rpeTracker._objShowForm()">+ Añadir partido</button>
+            <button type="button" class="btn-ui btn-ui--primary btn-ui--sm" onclick="window.rpeTracker._objShowForm()">${Icon.html('plus')}<span>Añadir partido</span></button>
         </div>
 
         <div id="objFormWrap" style="display:none"></div>
@@ -327,8 +312,8 @@ RPETracker.prototype._objMatchCard = function (m, isNext, isPast) {
             ${resultHtml}
         </div>
         <div class="obj-match-actions">
-            <button class="obj-icon-btn" onclick="window.rpeTracker._objShowForm('${m.id}')" title="Editar">✏️</button>
-            <button class="obj-icon-btn" onclick="window.rpeTracker._objDelete('${m.id}')" title="Eliminar">🗑️</button>
+            <button type="button" class="obj-icon-btn" onclick="window.rpeTracker._objShowForm('${m.id}')" title="Editar" aria-label="Editar partido">${Icon.html('pencil')}</button>
+            <button type="button" class="obj-icon-btn" onclick="window.rpeTracker._objDelete('${m.id}')" title="Eliminar" aria-label="Eliminar partido">${Icon.html('trash')}</button>
         </div>
     </div>`;
 };
@@ -372,7 +357,7 @@ RPETracker.prototype._objShowForm = function (editId) {
                 <label>Lugar</label>
                 <div class="obj-venue-wrap">
                     <input type="text" id="objVenue" placeholder="Casa o nombre del pabellón" value="${esc(m ? (m.venue || '') : '')}">
-                    <button class="obj-venue-home-btn" type="button" onclick="document.getElementById('objVenue').value='casa'">🏠 Casa</button>
+                    <button class="obj-venue-home-btn" type="button" onclick="document.getElementById('objVenue').value='casa'">${Icon.html('home')}<span>Casa</span></button>
                 </div>
             </div>
             <div class="obj-field">
@@ -393,8 +378,8 @@ RPETracker.prototype._objShowForm = function (editId) {
             </div>
         </div>
         <div class="obj-form-actions">
-            <button class="obj-btn obj-btn-secondary" onclick="window.rpeTracker._objCloseForm()">Cancelar</button>
-            <button class="obj-btn obj-btn-primary" onclick="window.rpeTracker._objSave('${editId || ''}')">Guardar</button>
+            <button type="button" class="btn-ui" onclick="window.rpeTracker._objCloseForm()">Cancelar</button>
+            <button type="button" class="btn-ui btn-ui--primary" onclick="window.rpeTracker._objSave('${editId || ''}')">Guardar</button>
         </div>
     </div>`;
 
