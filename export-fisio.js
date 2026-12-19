@@ -251,8 +251,8 @@ RPETracker.prototype.openExportFisioModal = function() {
                 <div id="exportFisioResumen" style="font-size:0.9rem;"></div>
             </div>
             <div class="modal-footer">
-                <button class="btn-secondary" id="exportFisioCopyBtn" disabled onclick="window.rpeTracker?._exportFisioCopyMessage()">📋 Copiar mensaje</button>
-                <button class="btn-primary" id="exportFisioDownloadBtn" disabled onclick="window.rpeTracker?._exportFisioDownload()">📥 Descargar .xlsx</button>
+                <button type="button" class="btn-ui" id="exportFisioCopyBtn" disabled onclick="window.rpeTracker?._exportFisioCopyMessage()">${Icon.html('clipboard')}<span>Copiar mensaje</span></button>
+                <button type="button" class="btn-ui btn-ui--primary" id="exportFisioDownloadBtn" disabled onclick="window.rpeTracker?._exportFisioDownload()">${Icon.html('download')}<span>Descargar .xlsx</span></button>
             </div>
         </div>`;
     modal.classList.add('active');

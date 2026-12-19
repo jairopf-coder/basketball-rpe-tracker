@@ -51,6 +51,7 @@ const codigo = fs.readFileSync(path.join(__dirname, '..', 'auth.js'), 'utf8');
 vm.runInContext(codigo + '\n;globalThis.__AppAuth = AppAuth;', sandbox);
 // esc() vive en security.js
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'security.js'), 'utf8').split('// ── 2.')[0], sandbox);
+vm.runInContext(require('./icon-helper')(), sandbox);   // Icon (la lista de usuarios pinta iconos Tabler)
 const AppAuth = sandbox.__AppAuth;
 
 let fallos = 0;
