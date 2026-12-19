@@ -149,8 +149,8 @@ const AppConfirm = {
                         <input type="text" id="appConfirmInput" class="form-input" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;margin-top:0.5rem">` : ''}
                     </div>
                     <div class="modal-footer" style="gap:0.75rem">
-                        <button class="btn-secondary" id="appConfirmCancel">${esc(cancelText)}</button>
-                        <button class="${danger ? 'btn-danger' : 'btn-primary'}" id="appConfirmOk">${esc(confirmText)}</button>
+                        <button type="button" class="btn-ui" id="appConfirmCancel">${esc(cancelText)}</button>
+                        <button type="button" class="btn-ui ${danger ? 'btn-ui--danger' : 'btn-ui--primary'}" id="appConfirmOk">${esc(confirmText)}</button>
                     </div>
                 </div>`;
             document.body.appendChild(modal);
@@ -158,10 +158,10 @@ const AppConfirm = {
             const okBtn = document.getElementById('appConfirmOk');
             if (requireText) {
                 const input = document.getElementById('appConfirmInput');
-                okBtn.disabled = true; okBtn.style.opacity = '0.5';
+                okBtn.disabled = true;
                 input.addEventListener('input', () => {
                     const ok = this.matches(input.value, requireText);
-                    okBtn.disabled = !ok; okBtn.style.opacity = ok ? '1' : '0.5';
+                    okBtn.disabled = !ok;
                 });
             }
             okBtn.addEventListener('click', () => { if (!okBtn.disabled) this._done(true); });
@@ -217,7 +217,7 @@ const AppAlert = {
                         <p style="color:var(--text-secondary);line-height:1.5">${esc(message)}</p>
                     </div>
                     <div class="modal-footer">
-                        <button class="btn-primary" id="appAlertOk">Aceptar</button>
+                        <button type="button" class="btn-ui btn-ui--primary" id="appAlertOk">Aceptar</button>
                     </div>
                 </div>`;
             document.body.appendChild(modal);
@@ -286,8 +286,8 @@ const AppPrompt = {
                                value="${esc(defaultValue)}" style="font-size:1rem">
                     </div>
                     <div class="modal-footer" style="gap:.75rem">
-                        <button class="btn-secondary" id="appPromptCancel">Cancelar</button>
-                        <button class="btn-primary"   id="appPromptOk">Aceptar</button>
+                        <button type="button" class="btn-ui" id="appPromptCancel">Cancelar</button>
+                        <button type="button" class="btn-ui btn-ui--primary" id="appPromptOk">Aceptar</button>
                     </div>
                 </div>`;
             document.body.appendChild(modal);

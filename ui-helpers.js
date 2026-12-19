@@ -25,13 +25,13 @@ RPETracker.prototype.showTemplateManager = function() {
                     </small>
                 </div>
                 <div style="display: flex; gap: 0.5rem;">
-                    <button onclick="window.rpeTracker?.applyTemplate('${t.id}'); document.getElementById('${MODAL_ID}')?.remove();"
-                            class="btn-secondary" style="padding: 0.5rem 1rem;">
-                        ✅ Usar
+                    <button type="button" onclick="window.rpeTracker?.applyTemplate('${t.id}'); document.getElementById('${MODAL_ID}')?.remove();"
+                            class="btn-ui btn-ui--sm">
+                        ${Icon.html('check')}Usar
                     </button>
-                    <button onclick="window.rpeTracker?.deleteTemplate('${t.id}'); window.rpeTracker?.showTemplateManager();"
-                            class="btn-danger" style="padding: 0.5rem 1rem;">
-                        🗑️
+                    <button type="button" onclick="window.rpeTracker?.deleteTemplate('${t.id}'); window.rpeTracker?.showTemplateManager();"
+                            class="btn-ui btn-ui--sm btn-ui--icon btn-ui--danger" title="Eliminar plantilla" aria-label="Eliminar plantilla">
+                        ${Icon.html('trash')}
                     </button>
                 </div>
             </div>
@@ -52,9 +52,9 @@ RPETracker.prototype.showTemplateManager = function() {
             </div>
             <div style="padding: 1.5rem;">
                 ${templatesHTML}
-                <button onclick="window.rpeTracker?.createTemplate(); window.rpeTracker?.showTemplateManager();"
-                        class="btn-primary" style="width: 100%; margin-top: 1rem;">
-                    + Crear Nueva Plantilla
+                <button type="button" onclick="window.rpeTracker?.createTemplate(); window.rpeTracker?.showTemplateManager();"
+                        class="btn-ui btn-ui--primary" style="width: 100%; margin-top: 1rem;">
+                    ${Icon.html('plus')}Crear nueva plantilla
                 </button>
             </div>
         </div>
@@ -94,8 +94,8 @@ AppReady.dom(() => {
     if (sessionForm && typeof rpeTracker !== 'undefined') {
         const templateBtn = document.createElement('button');
         templateBtn.type = 'button';
-        templateBtn.className = 'btn-secondary';
-        templateBtn.textContent = '📋 Usar Plantilla';
+        templateBtn.className = 'btn-ui';
+        templateBtn.innerHTML = Icon.html('clipboard-list') + 'Usar plantilla';
         templateBtn.style.marginTop = '1rem';
         templateBtn.onclick = () => {
             if (rpeTracker.showTemplateManager) {
