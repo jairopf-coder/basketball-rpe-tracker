@@ -288,10 +288,10 @@ RPETracker.prototype.renderGymView = function() {
             <div class="str-header">
                 <h2>🏋️ Gimnasio</h2>
                 <div class="str-header-actions">
-                    <button class="btn-secondary" onclick="window.rpeTracker._gymSub='team';window.rpeTracker.renderGymView()">📊 Comparativa</button>
-                    <button class="btn-secondary" onclick="window.rpeTracker._openGymTemplates()">📋 Plantillas</button>
-                    <button class="btn-secondary" onclick="window.rpeTracker._openExerciseLibrary()">📚 Biblioteca</button>
-                    <button class="btn-primary" onclick="window.rpeTracker._openNewGymSession()">+ Nueva Sesión</button>
+                    <button type="button" class="btn-ui" onclick="window.rpeTracker._gymSub='team';window.rpeTracker.renderGymView()">${Icon.html('chart-bar')}Comparativa</button>
+                    <button type="button" class="btn-ui" onclick="window.rpeTracker._openGymTemplates()">${Icon.html('clipboard-list')}Plantillas</button>
+                    <button type="button" class="btn-ui" onclick="window.rpeTracker._openExerciseLibrary()">${Icon.html('books')}Biblioteca</button>
+                    <button type="button" class="btn-ui btn-ui--primary" onclick="window.rpeTracker._openNewGymSession()">${Icon.html('plus')}Nueva Sesión</button>
                 </div>
             </div>
             <div class="str-player-list">${playerCards}</div>
@@ -364,10 +364,8 @@ RPETracker.prototype._renderGymPlayer = function(el) {
                 ? `<span class="gym-status-badge gym-status-badge--plan">📋 Plan</span>`
                 : `<span class="gym-status-badge gym-status-badge--done">✅ Ejecutada</span>`;
             const actionBtn = isPlan
-                ? `<button class="btn-primary gym-exec-btn"
-                    onclick="event.stopPropagation();window.rpeTracker._openExecutionModal('${gs.id}')">
-                    Registrar ejecución
-                   </button>`
+                ? `<button type="button" class="btn-ui btn-ui--sm btn-ui--primary gym-exec-btn"
+                    onclick="event.stopPropagation();window.rpeTracker._openExecutionModal('${gs.id}')">${Icon.html('clipboard-check')}Registrar ejecución</button>`
                 : '';
             const preview = (gs.exercises||[]).slice(0,3).map(e => {
                 const ex = (this.exerciseLibrary||[]).find(x => x.id === e.exerciseId);
@@ -395,13 +393,13 @@ RPETracker.prototype._renderGymPlayer = function(el) {
     el.innerHTML = `
         <div class="str-container">
             <div class="str-header">
-                <button class="str-back-btn"
-                    onclick="window.rpeTracker._gymSub='list';window.rpeTracker._gymFilter='all';window.rpeTracker.renderGymView()">← Volver</button>
+                <button type="button" class="btn-ui btn-ui--sm"
+                    onclick="window.rpeTracker._gymSub='list';window.rpeTracker._gymFilter='all';window.rpeTracker.renderGymView()">${Icon.html('arrow-left')}Volver</button>
                 <div class="str-player-pill" style="background:${color}20;border-color:${color}40">
                     <div class="str-player-avatar str-player-avatar--sm" style="background:${color}">${esc(player.name.charAt(0))}</div>
                     <span style="color:${color};font-weight:600">${esc(player.name)}</span>
                 </div>
-                <button class="btn-primary" onclick="window.rpeTracker._openNewGymSession('${player.id}')">+ Nueva sesión</button>
+                <button type="button" class="btn-ui btn-ui--primary" onclick="window.rpeTracker._openNewGymSession('${player.id}')">${Icon.html('plus')}Nueva sesión</button>
             </div>
             ${suggHTML}
             ${progressHTML}
@@ -634,9 +632,7 @@ RPETracker.prototype._openGymSessionDetail = function(sessionId) {
     }).join('');
 
     const execBtn = isPlan
-        ? `<button class="btn-primary" onclick="document.getElementById('gymDetailModal').classList.remove('active');window.rpeTracker._openExecutionModal('${gs.id}')">
-               Registrar ejecución
-           </button>` : '';
+        ? `<button type="button" class="btn-ui btn-ui--primary" onclick="document.getElementById('gymDetailModal').classList.remove('active');window.rpeTracker._openExecutionModal('${gs.id}')">${Icon.html('clipboard-check')}Registrar ejecución</button>` : '';
 
     // Tonnage summary for executed sessions
     const tonnageHTML = !isPlan ? (() => {
@@ -831,10 +827,10 @@ RPETracker.prototype._renderExecModal = function(modal) {
                     ${tonSummary}
                 </div>
                 <div style="display:flex;gap:0.5rem">
-                    ${idx > 0 ? `<button class="btn-secondary" onclick="window.rpeTracker._execSaveCurrentAndGo(${idx-1})" title="Sesión anterior" aria-label="Sesión anterior">←</button>` : ''}
+                    ${idx > 0 ? `<button type="button" class="btn-ui btn-ui--icon" onclick="window.rpeTracker._execSaveCurrentAndGo(${idx-1})" title="Sesión anterior" aria-label="Sesión anterior">${Icon.html('chevron-left')}</button>` : ''}
                     ${!isLast
-                        ? `<button class="btn-primary" onclick="window.rpeTracker._execSaveCurrentAndGo(${idx+1})" title="Siguiente sesión" aria-label="Siguiente sesión">→</button>`
-                        : `<button class="btn-primary" onclick="window.rpeTracker._execSaveAll()">💾 Guardar todo</button>`}
+                        ? `<button type="button" class="btn-ui btn-ui--icon btn-ui--primary" onclick="window.rpeTracker._execSaveCurrentAndGo(${idx+1})" title="Siguiente sesión" aria-label="Siguiente sesión">${Icon.html('chevron-right')}</button>`
+                        : `<button type="button" class="btn-ui btn-ui--primary" onclick="window.rpeTracker._execSaveAll()">${Icon.html('device-floppy')}Guardar todo</button>`}
                 </div>
             </div>
         </div>`;
@@ -958,12 +954,12 @@ RPETracker.prototype._renderGymModal = function(modal) {
 
     const footer = this._gymStep === 1
         ? `<div class="gym-modal-footer">
-               <button class="btn-secondary" onclick="document.getElementById('gymSessionModal').classList.remove('active')">Cancelar</button>
-               <button class="btn-primary" onclick="window.rpeTracker._goToStep2()">Siguiente →</button>
+               <button type="button" class="btn-ui" onclick="document.getElementById('gymSessionModal').classList.remove('active')">Cancelar</button>
+               <button type="button" class="btn-ui btn-ui--primary" onclick="window.rpeTracker._goToStep2()">Siguiente${Icon.html('arrow-right')}</button>
            </div>`
         : `<div class="gym-modal-footer">
-               <button class="btn-secondary" onclick="window.rpeTracker._goToStep1()">← Volver</button>
-               <button class="btn-primary" onclick="window.rpeTracker._saveGymSession()">💾 Guardar plan</button>
+               <button type="button" class="btn-ui" onclick="window.rpeTracker._goToStep1()">${Icon.html('arrow-left')}Volver</button>
+               <button type="button" id="gymSaveBtn" class="btn-ui btn-ui--primary" onclick="window.rpeTracker._saveGymSession()">${Icon.html('device-floppy')}<span class="btn-label">Guardar plan</span></button>
            </div>`;
 
     modal.innerHTML = `
@@ -1128,9 +1124,7 @@ RPETracker.prototype._renderStep2 = function() {
                         onchange="window.rpeTracker._updateDefault('${row.exId}','defaultRpe',this.value)">
                     <button class="gym-apply-btn" onclick="window.rpeTracker._applyDefaults('${row.exId}')">Aplicar</button>
                 </div>
-                <button class="gym-expand-btn" onclick="window.rpeTracker._toggleExpand('${row.exId}')">
-                    ${row.expanded?'▲ Ocultar':'▼ Ver series'}
-                </button>
+                <button type="button" class="gym-expand-btn" onclick="window.rpeTracker._toggleExpand('${row.exId}')">${RPETracker.prototype._expandBtnHtml(row.expanded)}</button>
             </div>
             <div class="gym-ex-sets-detail ${row.expanded?'':'gym-ex-sets-detail--hidden'}" id="exsets_${row.exId}">
                 ${setsHTML}
@@ -1237,6 +1231,11 @@ RPETracker.prototype._applyDefaults = function(exId) {
     }
 };
 
+// Contenido del botón «Ver series / Ocultar» (icono + texto)
+RPETracker.prototype._expandBtnHtml = function(expanded) {
+    return expanded ? Icon.html('chevron-up') + 'Ocultar' : Icon.html('chevron-down') + 'Ver series';
+};
+
 RPETracker.prototype._toggleExpand = function(exId) {
     const all=[...this._gymSharedRows,...this._gymModalPlayers.flatMap(p=>p.rows||[])];
     const row=all.find(r=>r.exId===exId); if(!row) return;
@@ -1245,7 +1244,7 @@ RPETracker.prototype._toggleExpand = function(exId) {
     const detail=document.getElementById(`exsets_${exId}`);
     const btn=document.querySelector(`#exblock_${exId} .gym-expand-btn`);
     if (detail) detail.classList.toggle('gym-ex-sets-detail--hidden',!row.expanded);
-    if (btn)    btn.textContent=row.expanded?'▲ Ocultar':'▼ Ver series';
+    if (btn)    btn.innerHTML=this._expandBtnHtml(row.expanded);
 };
 
 RPETracker.prototype._updateSet2 = function(exId,si,field,val) {
@@ -1302,14 +1301,22 @@ RPETracker.prototype._removeSet2 = function(exId,si) {
 };
 
 // ── Guardar plan ──
+// Estado del botón «Guardar plan» del paso 2 (bloqueado + «Guardando…» mientras se guarda)
+RPETracker.prototype._setGymSaveBusy = function(busy) {
+    const btn = document.getElementById('gymSaveBtn');
+    if (!btn) return;
+    btn.disabled = busy;
+    const label = btn.querySelector('.btn-label');
+    if (label) label.textContent = busy ? 'Guardando…' : 'Guardar plan';
+};
+
 RPETracker.prototype._saveGymSession = function() {
     if (this._savingGymSession) return;
     this._savingGymSession = true;
-    const gymSaveBtn = document.querySelector('#gymSessionModal .btn-primary');
-    if (gymSaveBtn) { gymSaveBtn.disabled = true; gymSaveBtn.textContent = '⏳ Guardando…'; }
+    this._setGymSaveBusy(true);
     const _resetGymBtn = () => {
         this._savingGymSession = false;
-        if (gymSaveBtn) { gymSaveBtn.disabled = false; gymSaveBtn.textContent = '💾 Guardar plan'; }
+        this._setGymSaveBusy(false);
     };
 
     const dateEl=document.getElementById('gymDate');
@@ -1378,7 +1385,7 @@ RPETracker.prototype._renderGymTeamView = function(el) {
     if (topExIds.length === 0) {
         el.innerHTML = `<div class="str-container">
             <div class="str-header">
-                <button class="str-back-btn" onclick="window.rpeTracker._gymSub='list';window.rpeTracker.renderGymView()">← Volver</button>
+                <button type="button" class="btn-ui btn-ui--sm" onclick="window.rpeTracker._gymSub='list';window.rpeTracker.renderGymView()">${Icon.html('arrow-left')}Volver</button>
                 <h2>📊 Comparativa del Equipo</h2>
             </div>
             <p class="str-empty">Sin sesiones ejecutadas para comparar.</p>
@@ -1430,7 +1437,7 @@ RPETracker.prototype._renderGymTeamView = function(el) {
 
     el.innerHTML = `<div class="str-container">
         <div class="str-header">
-            <button class="str-back-btn" onclick="window.rpeTracker._gymSub='list';window.rpeTracker.renderGymView()">← Volver</button>
+            <button type="button" class="btn-ui btn-ui--sm" onclick="window.rpeTracker._gymSub='list';window.rpeTracker.renderGymView()">${Icon.html('arrow-left')}Volver</button>
             <h2>📊 Comparativa del Equipo</h2>
         </div>
         <div class="str-section">
@@ -1493,8 +1500,8 @@ RPETracker.prototype._renderTemplatesModal = function(modal) {
                     <div style="font-size:0.75rem;color:var(--text-faint)">${t.exercises.length} ejercicios</div>
                 </div>
                 <div class="lib-row-actions">
-                    <button class="lib-btn" onclick="window.rpeTracker._applyTemplate(${i})" title="Usar plantilla">▶️</button>
-                    <button class="lib-btn lib-btn--del" onclick="window.rpeTracker._deleteTemplate(${i})">🗑</button>
+                    <button type="button" class="lib-btn" onclick="window.rpeTracker._applyTemplate(${i})" title="Usar plantilla" aria-label="Usar plantilla">${Icon.html('player-play')}</button>
+                    <button type="button" class="lib-btn lib-btn--del" onclick="window.rpeTracker._deleteTemplate(${i})" title="Eliminar plantilla" aria-label="Eliminar plantilla">${Icon.html('trash')}</button>
                 </div>
             </div>`).join('');
 
@@ -1513,7 +1520,7 @@ RPETracker.prototype._renderTemplatesModal = function(modal) {
                     <h3 style="font-size:0.85rem;font-weight:600;margin-bottom:0.5rem">Guardar sesión actual como plantilla</h3>
                     <div style="display:flex;gap:0.5rem;align-items:center">
                         <input type="text" id="tplName" class="form-input" placeholder="Nombre de la plantilla" style="flex:1">
-                        <button class="btn-primary" onclick="window.rpeTracker._saveCurrentAsTemplate()">Guardar</button>
+                        <button type="button" class="btn-ui btn-ui--primary" onclick="window.rpeTracker._saveCurrentAsTemplate()">${Icon.html('device-floppy')}Guardar</button>
                     </div>
                     <p style="font-size:0.72rem;color:var(--text-faint);margin-top:0.35rem">
                         Guarda los ejercicios compartidos del plan actual (series, reps, kg y RPE por defecto).
@@ -1602,8 +1609,8 @@ RPETracker.prototype._renderLibraryModal = function(modal) {
                 <span class="lib-ex-name">${esc(ex.name)}</span>
                 <span class="lib-ex-meta">${ex.bilateral ? 'Bilateral' : 'Unilateral'}</span>
                 <div class="lib-row-actions">
-                    <button class="lib-btn lib-btn--edit" onclick="window.rpeTracker._editExercise('${ex.id}')">✏️</button>
-                    <button class="lib-btn lib-btn--del" onclick="window.rpeTracker._deleteExercise('${ex.id}')">🗑</button>
+                    <button type="button" class="lib-btn lib-btn--edit" onclick="window.rpeTracker._editExercise('${ex.id}')" title="Editar ejercicio" aria-label="Editar ejercicio">${Icon.html('pencil')}</button>
+                    <button type="button" class="lib-btn lib-btn--del" onclick="window.rpeTracker._deleteExercise('${ex.id}')" title="Eliminar ejercicio" aria-label="Eliminar ejercicio">${Icon.html('trash')}</button>
                 </div>
             </div>`).join('');
         return `<div class="lib-section"><div class="lib-section-title">${label}</div>${items}</div>`;
@@ -1640,7 +1647,7 @@ RPETracker.prototype._renderLibraryModal = function(modal) {
                                 <option value="false">Unilateral</option>
                             </select>
                         </div>
-                        <button class="btn-primary" onclick="window.rpeTracker._addExercise()" style="margin-bottom:1px">Añadir</button>
+                        <button type="button" class="btn-ui btn-ui--primary" onclick="window.rpeTracker._addExercise()" style="margin-bottom:1px">${Icon.html('plus')}Añadir</button>
                     </div>
                 </div>
             </div>
