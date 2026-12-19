@@ -7490,7 +7490,7 @@ details[open] .ewma-toggle-hint { display: none; }
     flex-wrap: wrap;
 }
 .str-header h2 { margin: 0; flex: 1; font-size: 1.35rem; font-weight: 700; }
-.str-header-actions { display: flex; gap: 0.5rem; }
+.str-header-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
 .str-back-btn {
     background: none;
@@ -8111,6 +8111,9 @@ details[open] .ewma-toggle-hint { display: none; }
 }
 .gym-apply-btn:hover { opacity: 0.85; }
 .gym-expand-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
     font-size: 0.75rem;
     color: var(--text-muted);
     background: none;
@@ -8204,11 +8207,7 @@ details[open] .ewma-toggle-hint { display: none; }
 }
 .str-session-card-left  { display: flex; align-items: center; gap: 0.5rem; }
 .str-session-card-right { display: flex; align-items: center; gap: 0.5rem; }
-.gym-exec-btn {
-    font-size: 0.75rem !important;
-    padding: 0.25rem 0.65rem !important;
-    white-space: nowrap;
-}
+.gym-exec-btn { white-space: nowrap; }
 
 /* ── Plan vs Real: detalle ── */
 .pvr-ex-block {
