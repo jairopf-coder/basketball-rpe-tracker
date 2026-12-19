@@ -250,7 +250,8 @@ test('el botón está en el modal de informe, el script se carga y está en la c
     const html = read('index.html');
     assert.ok(html.indexOf('tests-export.js') > html.indexOf('tests-wizard.js'));
     assert.ok(read('sw.js').includes("'tests-export.js'"));
-    assert.ok(read('strength.js').includes('📄 Informe / Excel') && read('tests-team.js').includes('📄 Informe / Excel'));
+    const informe = "${Icon.html('file-text')}Informe / Excel";   // 8b: el emoji 📄 pasó a icono Tabler
+    assert.ok(read('strength.js').includes(informe) && read('tests-team.js').includes(informe));
 });
 
 (async () => {

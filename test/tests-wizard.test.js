@@ -48,6 +48,7 @@ const ctx = vm.createContext({
     toLocalISODate: d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'),
 });
 vm.runInContext('function RPETracker() {}', ctx);
+vm.runInContext(require('./icon-helper')(), ctx);   // Icon REAL (security.js)
 ['gps-tracking.js', 'app-players.js', 'injury-management.js', 'strength.js', 'tests-wizard.js']
     .forEach(f => vm.runInContext(read(f), ctx, { filename: f }));
 const L = vm.runInContext('TestWizardLogic', ctx);

@@ -52,9 +52,9 @@ test('plantillas y biblioteca: Guardar y Añadir naranjas; lib-btn conservan su 
     assert.strictEqual(lib.length, 4);
     lib.forEach(b => assert.ok(/aria-label="[^"]+"/.test(b) && /<\/?|Icon\.html/.test(b) && !/\p{Extended_Pictographic}/u.test(b), b));
 });
-test('los 3 «Volver» de Gimnasio son .btn-ui--sm con arrow-left (el de Tests queda para 8b)', () => {
+test('los 3 «Volver» de Gimnasio son .btn-ui--sm con arrow-left (el de Tests se migró en 8b)', () => {
     assert.strictEqual((GYM.match(/class="btn-ui btn-ui--sm"[^>]*>\$\{Icon\.html\('arrow-left'\)\}Volver/g) || []).length, 3);
-    assert.ok(S.includes('class="str-back-btn"'), 'el de Tests sigue pendiente (8b)');
+    assert.ok(!S.includes('str-back-btn') && !css.includes('str-back-btn'), 'str-back-btn retirado (8b)');
 });
 
 console.log('\nEstado del botón «Guardar plan»');

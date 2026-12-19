@@ -449,8 +449,8 @@ RPETracker.prototype._twStep1Html = function() {
         <div class="tw-banner">
             <div>📝 Tienes un borrador sin guardar: <strong>${esc(draftDef.name)}</strong> · ${esc(this._twShortDate(draft.date))} · ${draft.playerIds.length} jugadora(s)</div>
             <div class="tw-banner-actions">
-                <button type="button" class="btn-primary" onclick="window.rpeTracker._twResumeDraft()">Continuar</button>
-                <button type="button" class="btn-secondary" onclick="window.rpeTracker._twDiscardDraft()">Descartar</button>
+                <button type="button" class="btn-ui btn-ui--sm btn-ui--primary" onclick="window.rpeTracker._twResumeDraft()">Continuar</button>
+                <button type="button" class="btn-ui btn-ui--sm" onclick="window.rpeTracker._twDiscardDraft()">Descartar</button>
             </div>
         </div>` : '';
 
@@ -474,9 +474,9 @@ RPETracker.prototype._twStep1Html = function() {
             <p class="tw-hint">🏥 = fuera del grupo ese día (viene desmarcada, pero puedes marcarla).</p>
         </div>
         <div class="tw-footer">
-            <button type="button" class="btn-secondary" onclick="window.rpeTracker._twClose()">Cancelar</button>
-            <button type="button" class="btn-primary" ${ready ? '' : 'disabled'} onclick="window.rpeTracker._twContinue()">
-                Continuar${ready ? ` (${tw.playerIds.size})` : ''} →
+            <button type="button" class="btn-ui" onclick="window.rpeTracker._twClose()">Cancelar</button>
+            <button type="button" class="btn-ui btn-ui--primary" ${ready ? '' : 'disabled'} onclick="window.rpeTracker._twContinue()">
+                Continuar${ready ? ` (${tw.playerIds.size})` : ''}${Icon.html('arrow-right')}
             </button>
         </div>`;
 };
@@ -624,7 +624,7 @@ RPETracker.prototype._twRowHtml = function(def, p) {
                 ${existingTag}
                 <span class="tw-row-last">${prevText}</span>
                 <button type="button" class="tw-note-btn ${note ? 'tw-note-btn--on' : ''}" title="Nota de esta jugadora" aria-label="Nota de esta jugadora"
-                    onclick="window.rpeTracker._twToggleNote('${esc(pid)}')">📝</button>
+                    onclick="window.rpeTracker._twToggleNote('${esc(pid)}')">${Icon.html('notebook')}</button>
             </div>
             <div class="tw-row-fields">${fields}${weight}</div>
             <div class="tw-calc" data-calc="${esc(pid)}"></div>
@@ -653,8 +653,8 @@ RPETracker.prototype._twStep2Html = function() {
             <div class="tw-rows">${rows}</div>
         </div>
         <div class="tw-footer">
-            <button type="button" class="btn-secondary" onclick="window.rpeTracker._twBack()">← Atrás</button>
-            <button type="button" class="btn-primary" id="twSaveBtn" onclick="window.rpeTracker._twSave()">💾 Guardar</button>
+            <button type="button" class="btn-ui" onclick="window.rpeTracker._twBack()">${Icon.html('arrow-left')}Atrás</button>
+            <button type="button" class="btn-ui btn-ui--primary" id="twSaveBtn" onclick="window.rpeTracker._twSave()">${Icon.html('device-floppy')}<span class="btn-label">Guardar</span></button>
         </div>`;
 };
 
@@ -739,7 +739,8 @@ RPETracker.prototype._twUpdateSaveBtn = function() {
     const btn = document.getElementById('twSaveBtn');
     if (!btn) return;
     const n = this._twItems().length;
-    btn.textContent = n ? `💾 Guardar (${n})` : '💾 Guardar';
+    const label = btn.querySelector('.btn-label');
+    if (label) label.textContent = n ? `Guardar (${n})` : 'Guardar';
 };
 
 /** Variación respecto al test anterior, con flecha según suba o baje el valor y color según mejore o empeore */
@@ -862,9 +863,9 @@ RPETracker.prototype._twStep3Html = function() {
             <p class="tw-hint">▲▼ = cambio frente al test anterior de cada jugadora (verde = mejora, rojo = empeora) · 🏅 = mejor marca personal.</p>
         </div>
         <div class="tw-footer">
-            <button type="button" class="btn-secondary" onclick="window.rpeTracker._twClose()">Cerrar</button>
-            <button type="button" class="btn-secondary" onclick="window.rpeTracker._twShowTeamView()">📈 Ver evolución del equipo</button>
-            <button type="button" class="btn-primary" onclick="window.rpeTracker._twAnother()">➕ Registrar otro test</button>
+            <button type="button" class="btn-ui" onclick="window.rpeTracker._twClose()">Cerrar</button>
+            <button type="button" class="btn-ui" onclick="window.rpeTracker._twShowTeamView()">${Icon.html('chart-line')}Ver evolución del equipo</button>
+            <button type="button" class="btn-ui btn-ui--primary" onclick="window.rpeTracker._twAnother()">${Icon.html('plus')}Registrar otro test</button>
         </div>`;
 };
 

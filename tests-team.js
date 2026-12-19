@@ -373,9 +373,9 @@ RPETracker.prototype._openTestFreqSettings = function() {
                 <div class="tt-freq-list">${rows}</div>
             </div>
             <div class="tw-footer">
-                <button type="button" class="btn-secondary" onclick="window.rpeTracker._resetTestFreqInputs()">Valores propuestos</button>
-                <button type="button" class="btn-secondary" onclick="window.rpeTracker._closeTestModal('testFreqModal')">Cancelar</button>
-                <button type="button" class="btn-primary" onclick="window.rpeTracker._submitTestFreqSettings()">Guardar</button>
+                <button type="button" class="btn-ui" onclick="window.rpeTracker._resetTestFreqInputs()">Valores propuestos</button>
+                <button type="button" class="btn-ui" onclick="window.rpeTracker._closeTestModal('testFreqModal')">Cancelar</button>
+                <button type="button" class="btn-ui btn-ui--primary" onclick="window.rpeTracker._submitTestFreqSettings()">${Icon.html('device-floppy')}Guardar</button>
             </div>
         </div>`;
 };
@@ -445,12 +445,12 @@ RPETracker.prototype._openTestAlerts = function(playerId) {
     const f = v => TestWizardLogic.fmt(v);
     const dm = iso => this._ttFmtDate(iso);
     const pid = esc(playerId);
-    const actions = (testId, registerLabel) => `
+    const actions = (testId, registerIcon, registerLabel) => `
         <div class="tt-alert-actions">
-            <button type="button" class="btn-secondary" data-pid="${pid}" data-test="${esc(testId)}"
-                onclick="window.rpeTracker._testAlertGo('view', this.dataset.pid, this.dataset.test)">📈 Ver evolución</button>
-            <button type="button" class="btn-primary" data-pid="${pid}" data-test="${esc(testId)}"
-                onclick="window.rpeTracker._testAlertGo('register', this.dataset.pid, this.dataset.test)">${registerLabel}</button>
+            <button type="button" class="btn-ui" data-pid="${pid}" data-test="${esc(testId)}"
+                onclick="window.rpeTracker._testAlertGo('view', this.dataset.pid, this.dataset.test)">${Icon.html('chart-line')}Ver evolución</button>
+            <button type="button" class="btn-ui btn-ui--primary" data-pid="${pid}" data-test="${esc(testId)}"
+                onclick="window.rpeTracker._testAlertGo('register', this.dataset.pid, this.dataset.test)">${Icon.html(registerIcon)}${registerLabel}</button>
         </div>`;
 
     const asymHtml = al.asym.map(a => {
@@ -462,7 +462,7 @@ RPETracker.prototype._openTestAlerts = function(playerId) {
             <div class="tt-alert-item-title">🦵 ${esc(d.name)} · ${esc(dm(a.date))}</div>
             <div>I <strong>${esc(f(a.left))}</strong> · D <strong>${esc(f(a.right))}</strong> ${esc(d.unit)} → asimetría <strong style="color:var(--color-danger,#f44336)">${esc(a.asym.toFixed(1))}%</strong></div>
             <p class="tw-hint">La pierna ${weaker} rinde peor. Una diferencia de este tamaño entre piernas (la app la marca en rojo desde el ${TestTeamLogic.ASYM_ALERT_PCT} %) conviene vigilarla: compárala con sus tests anteriores y valora trabajar la pierna más débil. El aviso desaparece cuando un test posterior baje de ese umbral.</p>
-            ${actions(a.testId, '🔁 Repetir este test')}
+            ${actions(a.testId, 'refresh', 'Repetir este test')}
         </div>`;
     }).join('');
 
@@ -476,7 +476,7 @@ RPETracker.prototype._openTestAlerts = function(playerId) {
         <div class="tt-alert-item tt-alert-item--repeat">
             <div class="tt-alert-item-title">⏱ ${esc(d.name)}</div>
             <div>${why}</div>
-            ${actions(a.testId, `➕ Registrar ${esc(d.name)}`)}
+            ${actions(a.testId, 'plus', `Registrar ${esc(d.name)}`)}
         </div>`;
     }).join('');
 
@@ -492,8 +492,8 @@ RPETracker.prototype._openTestAlerts = function(playerId) {
                 ${repeatHtml ? `<div class="tw-section-title">Toca repetir</div>${repeatHtml}` : ''}
             </div>
             <div class="tw-footer">
-                <button type="button" class="btn-secondary" onclick="window.rpeTracker._closeTestModal('testAlertsModal'); window.rpeTracker._openTestFreqSettings()">⚙️ Ajustar frecuencias</button>
-                <button type="button" class="btn-primary" onclick="window.rpeTracker._closeTestModal('testAlertsModal')">Cerrar</button>
+                <button type="button" class="btn-ui" onclick="window.rpeTracker._closeTestModal('testAlertsModal'); window.rpeTracker._openTestFreqSettings()">${Icon.html('settings')}Ajustar frecuencias</button>
+                <button type="button" class="btn-ui" onclick="window.rpeTracker._closeTestModal('testAlertsModal')">Cerrar</button>
             </div>
         </div>`;
 };
@@ -559,9 +559,9 @@ RPETracker.prototype._renderTestByTest = function(el) {
         <div class="str-header">
             <h2>📊 Tests de Rendimiento</h2>
             <div class="str-header-actions">
-                <button class="btn-secondary" onclick="window.rpeTracker.showTestsReportMenu()" title="Informe en PDF o Excel">📄 Informe / Excel</button>
-                <button class="btn-secondary" onclick="window.rpeTracker._openTestFreqSettings()" title="Cada cuánto repetir cada test" aria-label="Frecuencias de repetición">⚙️</button>
-                <button class="btn-primary" onclick="window.rpeTracker._openTestWizard(null, window.rpeTracker._tt && window.rpeTracker._tt.testId)" title="Nuevo test" aria-label="Nuevo test">+</button>
+                <button type="button" class="btn-ui" onclick="window.rpeTracker.showTestsReportMenu()" title="Informe en PDF o Excel">${Icon.html('file-text')}Informe / Excel</button>
+                <button type="button" class="btn-ui btn-ui--icon" onclick="window.rpeTracker._openTestFreqSettings()" title="Cada cuánto repetir cada test" aria-label="Frecuencias de repetición">${Icon.html('settings')}</button>
+                <button type="button" class="btn-ui btn-ui--icon btn-ui--primary" onclick="window.rpeTracker._openTestWizard(null, window.rpeTracker._tt && window.rpeTracker._tt.testId)" title="Nuevo test" aria-label="Nuevo test">${Icon.html('plus')}</button>
             </div>
         </div>
         ${this._testsTabsHtml('byTest')}`;

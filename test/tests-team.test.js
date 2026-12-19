@@ -45,6 +45,7 @@ const ctx = vm.createContext({
     Chart: function(canvas, config) { charts.push(config); this.destroy = () => {}; },
 });
 vm.runInContext('function RPETracker() {}', ctx);
+vm.runInContext(require('./icon-helper')(), ctx);   // Icon REAL (security.js)
 ['gps-tracking.js', 'app-players.js', 'injury-management.js', 'strength.js', 'tests-wizard.js', 'tests-team.js']
     .forEach(f => vm.runInContext(read(f), ctx, { filename: f }));
 const L = vm.runInContext('TestWizardLogic', ctx);
