@@ -409,7 +409,7 @@ const AppAuth = {
                         <small style="color:var(--text-secondary)">Así sus respuestas de wellness se asociarán a su ficha automáticamente.</small>
                     </div>
                     <div id="um-create-error" class="login-error" style="display:none"></div>
-                    <button class="btn-primary" id="um-create-btn" onclick="AppAuth.createUser()">Crear cuenta</button>
+                    <button type="button" class="btn-ui btn-ui--primary" id="um-create-btn" onclick="AppAuth.createUser()"><span class="btn-label">Crear cuenta</span></button>
                 </div>
 
                 <div class="um-section" id="um-session-section" style="display:none;margin-top:1.5rem">
@@ -419,7 +419,7 @@ const AppAuth = {
                         Esta lista desaparece al recargar la app y no se guarda en ningún sitio.
                     </p>
                     <div id="um-session-list" class="um-session-list"></div>
-                    <button class="btn-secondary" style="margin-top:0.5rem" onclick="AppAuth._copySessionAccounts()">📋 Copiar todas</button>
+                    <button type="button" class="btn-ui btn-ui--sm" style="margin-top:0.5rem" onclick="AppAuth._copySessionAccounts()">${Icon.html('clipboard')}<span>Copiar todas</span></button>
                 </div>
 
                 <div class="um-section" style="margin-top:1.5rem">
@@ -431,7 +431,7 @@ const AppAuth = {
                 </div>
 
                 <div class="modal-footer">
-                    <button class="btn-secondary" onclick="document.getElementById('userMgmtModal').remove()">Cerrar</button>
+                    <button type="button" class="btn-ui" onclick="document.getElementById('userMgmtModal').remove()">Cerrar</button>
                 </div>
             </div>
         `;
@@ -548,13 +548,20 @@ const AppAuth = {
         if (group) group.style.display = role === 'player' ? '' : 'none';
     },
 
+    _setUserCreateBusy(busy) {
+        const btn = document.getElementById('um-create-btn');
+        if (!btn) return;
+        btn.disabled = busy;
+        const label = btn.querySelector('.btn-label');
+        if (label) label.textContent = busy ? 'Creando…' : 'Crear cuenta';
+    },
+
     async createUser() {
         const displayName = document.getElementById('um-displayName')?.value?.trim();
         const emailRaw    = document.getElementById('um-emailUser')?.value?.trim();
         const password    = document.getElementById('um-password')?.value?.trim();
         const role        = document.getElementById('um-role')?.value;
         const errEl       = document.getElementById('um-create-error');
-        const btn         = document.getElementById('um-create-btn');
 
         // Email: si contiene @ se usa tal cual, si no se añade @rpe.app
         const email = emailRaw.includes('@') ? emailRaw : `${emailRaw}@rpe.app`;
@@ -569,8 +576,7 @@ const AppAuth = {
         const previousOwner = this._accountOwnerOf(linkedPlayerId);
         if (previousOwner && !(await this._confirmTakeOver(linkedPlayerId, previousOwner))) return;
 
-        btn.disabled    = true;
-        btn.textContent = 'Creando…';
+        this._setUserCreateBusy(true);
         if (errEl) errEl.style.display = 'none';
 
         let secondaryApp = null;
@@ -633,8 +639,7 @@ const AppAuth = {
             }
             try { if (secondaryApp) await secondaryApp.delete(); } catch (_) { /* la app secundaria es desechable */ }
         } finally {
-            btn.disabled    = false;
-            btn.textContent = 'Crear cuenta';
+            this._setUserCreateBusy(false);
         }
     },
 
@@ -673,9 +678,9 @@ const AppAuth = {
                         <span class="um-user-email">${esc(u.email || '—')}${u.role === 'player' ? (u.playerId && playersById[u.playerId] ? ` · vinculada a ${esc(playersById[u.playerId])}` : ' · sin vincular') : ''}</span>
                     </div>
                     <span class="um-user-role um-role-${esc(u.role)}">${roleLabel[u.role] || esc(u.role)}</span>
-                    <button class="um-edit-btn" onclick="AppAuth._umEdit('${uid}')" title="Editar usuario">✏️</button>
-                    <button class="um-reset-btn" onclick="AppAuth._umReset('${uid}')" title="Cambiar email o resetear contraseña en Firebase Console">🔒</button>
-                    <button class="um-delete-btn" onclick="AppAuth._umDelete('${uid}')" title="Eliminar usuario">🗑</button>
+                    <button type="button" class="um-edit-btn" onclick="AppAuth._umEdit('${uid}')" title="Editar usuario" aria-label="Editar usuario">${Icon.html('pencil')}</button>
+                    <button type="button" class="um-reset-btn" onclick="AppAuth._umReset('${uid}')" title="Cambiar email o resetear contraseña en Firebase Console" aria-label="Cambiar email o resetear contraseña">${Icon.html('lock')}</button>
+                    <button type="button" class="um-delete-btn" onclick="AppAuth._umDelete('${uid}')" title="Eliminar usuario" aria-label="Eliminar usuario">${Icon.html('trash')}</button>
                 </div>
             `).join('');
 
@@ -800,8 +805,8 @@ const AppAuth = {
                         <div id="ue-error" class="login-error" style="display:none"></div>
                     </div>
                     <div class="modal-footer" style="gap:0.75rem">
-                        <button class="btn-secondary" onclick="document.getElementById('um-edit-modal').remove()">Cancelar</button>
-                        <button class="btn-primary" onclick="AppAuth.saveEditUser('${uid}')">Guardar</button>
+                        <button type="button" class="btn-ui" onclick="document.getElementById('um-edit-modal').remove()">Cancelar</button>
+                        <button type="button" class="btn-ui btn-ui--primary" onclick="AppAuth.saveEditUser('${uid}')">Guardar</button>
                     </div>
                 </div>
             `;
@@ -1248,8 +1253,8 @@ const AppAuth = {
                     <div id="cp-error" class="login-error" style="display:none"></div>
                 </div>
                 <div class="modal-footer">
-                    <button class="btn-secondary" onclick="document.getElementById('changePwdModal').remove()">Cancelar</button>
-                    <button class="btn-primary" id="cp-submit-btn" onclick="AppAuth._submitPasswordChange()">Guardar</button>
+                    <button type="button" class="btn-ui" onclick="document.getElementById('changePwdModal').remove()">Cancelar</button>
+                    <button type="button" class="btn-ui btn-ui--primary" id="cp-submit-btn" onclick="AppAuth._submitPasswordChange()"><span class="btn-label">Guardar</span></button>
                 </div>
             </div>
         `;
@@ -1264,12 +1269,19 @@ const AppAuth = {
         document.getElementById('cp-current')?.focus();
     },
 
+    _setPasswordChangeBusy(busy) {
+        const btn = document.getElementById('cp-submit-btn');
+        if (!btn) return;
+        btn.disabled = busy;
+        const label = btn.querySelector('.btn-label');
+        if (label) label.textContent = busy ? 'Guardando…' : 'Guardar';
+    },
+
     async _submitPasswordChange() {
         const current = document.getElementById('cp-current')?.value || '';
         const next    = document.getElementById('cp-new')?.value || '';
         const next2   = document.getElementById('cp-new2')?.value || '';
         const errorEl = document.getElementById('cp-error');
-        const btn     = document.getElementById('cp-submit-btn');
         const showErr = msg => { if (errorEl) { errorEl.textContent = msg; errorEl.style.display = 'block'; } };
         if (errorEl) errorEl.style.display = 'none';
 
@@ -1281,7 +1293,7 @@ const AppAuth = {
         if (!user || !user.email) { showErr('No se pudo identificar tu sesión. Vuelve a entrar e inténtalo de nuevo.'); return; }
         if (!window.firebase?.auth?.EmailAuthProvider) { showErr('No se pudo cargar el módulo de seguridad. Recarga la página e inténtalo de nuevo.'); return; }
 
-        if (btn) { btn.disabled = true; btn.textContent = 'Guardando…'; }
+        this._setPasswordChangeBusy(true);
         try {
             const credential = window.firebase.auth.EmailAuthProvider.credential(user.email, current);
             await user.reauthenticateWithCredential(credential);
@@ -1298,7 +1310,7 @@ const AppAuth = {
                 'auth/network-request-failed': 'Sin conexión. Comprueba tu red.',
             };
             showErr(map[e.code] || `No se pudo cambiar la contraseña (${e.code || e.message}).`);
-            if (btn) { btn.disabled = false; btn.textContent = 'Guardar'; }
+            this._setPasswordChangeBusy(false);
         }
     },
 

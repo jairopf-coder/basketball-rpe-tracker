@@ -210,9 +210,9 @@ RPETracker.prototype.exportSeasonAndClear = function() {
                 <span id="clearChallengeError" class="clear-challenge-error" style="display:none">Resultado incorrecto</span>
             </div>
             <div class="clear-confirm-actions">
-                <button class="btn-secondary" onclick="document.getElementById('clearConfirmOverlay').remove()">Cancelar</button>
-                <button class="btn-danger" onclick="window.rpeTracker?._confirmSeasonClear(${answer})">
-                    🗂️ Exportar y borrar
+                <button type="button" class="btn-ui" onclick="document.getElementById('clearConfirmOverlay').remove()">Cancelar</button>
+                <button type="button" class="btn-ui btn-ui--danger" onclick="window.rpeTracker?._confirmSeasonClear(${answer})">
+                    ${Icon.html('archive')}<span>Exportar y borrar</span>
                 </button>
             </div>
         </div>`;
@@ -301,9 +301,9 @@ RPETracker.prototype.showFullResetModal = function() {
                 <span id="fullResetError" class="clear-challenge-error" style="display:none">No coincide. Escribe exactamente BORRAR TODO</span>
             </div>
             <div class="clear-confirm-actions">
-                <button class="btn-secondary" onclick="document.getElementById('fullResetOverlay').remove()">Cancelar</button>
-                <button class="btn-danger" id="fullResetConfirmBtn" onclick="window.rpeTracker?._confirmFullReset()">
-                    🧨 Borrar todo y empezar de 0
+                <button type="button" class="btn-ui" onclick="document.getElementById('fullResetOverlay').remove()">Cancelar</button>
+                <button type="button" class="btn-ui btn-ui--danger" id="fullResetConfirmBtn" onclick="window.rpeTracker?._confirmFullReset()">
+                    ${Icon.html('trash')}<span class="btn-label">Borrar todo y empezar de 0</span>
                 </button>
             </div>
         </div>`;
@@ -312,10 +312,17 @@ RPETracker.prototype.showFullResetModal = function() {
     setTimeout(() => document.getElementById('fullResetInput')?.focus(), 100);
 };
 
+RPETracker.prototype._setFullResetBusy = function(busy) {
+    const btn = document.getElementById('fullResetConfirmBtn');
+    if (!btn) return;
+    btn.disabled = busy;
+    const label = btn.querySelector('.btn-label');
+    if (label) label.textContent = busy ? 'Borrando…' : 'Borrar todo y empezar de 0';
+};
+
 RPETracker.prototype._confirmFullReset = async function() {
     const input = document.getElementById('fullResetInput');
     const errorEl = document.getElementById('fullResetError');
-    const btn = document.getElementById('fullResetConfirmBtn');
     const given = (input?.value || '').trim().toUpperCase();
 
     if (given !== 'BORRAR TODO') {
@@ -324,7 +331,7 @@ RPETracker.prototype._confirmFullReset = async function() {
         return;
     }
 
-    if (btn) { btn.disabled = true; btn.textContent = 'Borrando…'; }
+    this._setFullResetBusy(true);
 
     try {
         // 1. Backup completo antes de borrar nada
@@ -386,7 +393,7 @@ RPETracker.prototype._confirmFullReset = async function() {
             errorEl.textContent = 'Error al borrar: ' + (e.message || e);
             errorEl.style.display = 'block';
         }
-        if (btn) { btn.disabled = false; btn.textContent = '🧨 Borrar todo y empezar de 0'; }
+        this._setFullResetBusy(false);
     }
 };
 
@@ -471,7 +478,7 @@ RPETracker.prototype._showSeasonViewer = function(data, filename) {
             </div>
             <div class="sv-footer">
                 <span class="sv-filename">${filename}</span>
-                <button class="btn-secondary" onclick="document.getElementById('seasonViewerOverlay').remove()">Cerrar</button>
+                <button type="button" class="btn-ui" onclick="document.getElementById('seasonViewerOverlay').remove()">Cerrar</button>
             </div>
         </div>`;
 
