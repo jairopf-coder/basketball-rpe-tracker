@@ -1741,9 +1741,9 @@ RPETracker.prototype.renderTestsView = function() {
             <div class="str-header">
                 <h2>📊 Tests de Rendimiento</h2>
                 <div class="str-header-actions">
-                    <button class="btn-secondary" onclick="window.rpeTracker.showTestsReportMenu()" title="Informe en PDF o Excel">📄 Informe / Excel</button>
-                    <button class="btn-secondary" onclick="window.rpeTracker._openTestFreqSettings()" title="Cada cuánto repetir cada test" aria-label="Frecuencias de repetición">⚙️</button>
-                    <button class="btn-primary" onclick="window.rpeTracker._openTestWizard()" title="Nuevo test" aria-label="Nuevo test">+</button>
+                    <button type="button" class="btn-ui" onclick="window.rpeTracker.showTestsReportMenu()" title="Informe en PDF o Excel">${Icon.html('file-text')}Informe / Excel</button>
+                    <button type="button" class="btn-ui btn-ui--icon" onclick="window.rpeTracker._openTestFreqSettings()" title="Cada cuánto repetir cada test" aria-label="Frecuencias de repetición">${Icon.html('settings')}</button>
+                    <button type="button" class="btn-ui btn-ui--icon btn-ui--primary" onclick="window.rpeTracker._openTestWizard()" title="Nuevo test" aria-label="Nuevo test">${Icon.html('plus')}</button>
                 </div>
             </div>
             ${typeof this._testsTabsHtml === 'function' ? this._testsTabsHtml('list') : ''}
@@ -1897,8 +1897,8 @@ RPETracker.prototype._renderTestPlayer = function(el) {
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem">
                     <strong>${ts.date}</strong>${ts.bodyWeight ? `<span style="font-size:0.75rem;color:var(--text-muted)">Peso: ${ts.bodyWeight} kg</span>` : ''}
                     <div style="display:flex;gap:0.4rem">
-                        <button class="str-del-btn" onclick="window.rpeTracker._openNewTest(null, '${ts.id}')" title="Editar">✏️</button>
-                        <button class="str-del-btn" onclick="window.rpeTracker._deleteTestSession('${ts.id}')" title="Eliminar">🗑</button>
+                        <button type="button" class="str-del-btn" onclick="window.rpeTracker._openNewTest(null, '${ts.id}')" title="Editar" aria-label="Editar test">${Icon.html('pencil')}</button>
+                        <button type="button" class="str-del-btn" onclick="window.rpeTracker._deleteTestSession('${ts.id}')" title="Eliminar" aria-label="Eliminar test">${Icon.html('trash')}</button>
                     </div>
                 </div>
                 ${rowsHTML}
@@ -1908,12 +1908,12 @@ RPETracker.prototype._renderTestPlayer = function(el) {
     el.innerHTML = `
         <div class="str-container">
             <div class="str-header">
-                <button class="str-back-btn" onclick="window.rpeTracker._testSub='list';window.rpeTracker.renderTestsView()">← Volver</button>
+                <button type="button" class="btn-ui btn-ui--sm" onclick="window.rpeTracker._testSub='list';window.rpeTracker.renderTestsView()">${Icon.html('arrow-left')}Volver</button>
                 <div class="str-player-pill" style="background:${color}20;border-color:${color}40">
                     <div class="str-player-avatar str-player-avatar--sm" style="background:${color}">${esc(player.name.charAt(0))}</div>
                     <span style="color:${color};font-weight:600">${esc(player.name)}</span>
                 </div>
-                <button class="btn-primary" onclick="window.rpeTracker._openTestWizard('${player.id}')" title="Nuevo test" aria-label="Nuevo test">+</button>
+                <button type="button" class="btn-ui btn-ui--icon btn-ui--primary" onclick="window.rpeTracker._openTestWizard('${player.id}')" title="Nuevo test" aria-label="Nuevo test">${Icon.html('plus')}</button>
             </div>
             ${summaryHTML}
             ${buildChartHTML()}
@@ -2182,9 +2182,9 @@ RPETracker.prototype._openNewTest = function(preselectedPlayerId, editSessionId)
                 </div>
                 <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:1rem">Rellena solo los tests realizados hoy. Los campos vacíos no se guardan${isEdit ? ' (si borras un valor que ya existía, se eliminará al guardar)' : ''}. El peso es solo para esta sesión de test (no se guarda en la ficha de la jugadora) y se usa para calcular la potencia de salto en CMJ y SJ.</p>
                 <div class="test-inputs-grid">${testsHTML}</div>
-                <div style="margin-top:1.5rem;text-align:right">
-                    <button class="btn-secondary" onclick="document.getElementById('testModal').classList.remove('active')" style="margin-right:0.5rem">Cancelar</button>
-                    <button class="btn-primary" onclick="window.rpeTracker._saveTestSession(${isEdit ? `'${editSessionId}'` : 'null'})">💾 ${isEdit ? 'Guardar cambios' : 'Guardar test'}</button>
+                <div style="margin-top:1.5rem;display:flex;justify-content:flex-end;flex-wrap:wrap;gap:0.5rem">
+                    <button type="button" class="btn-ui" onclick="document.getElementById('testModal').classList.remove('active')">Cancelar</button>
+                    <button type="button" class="btn-ui btn-ui--primary" onclick="window.rpeTracker._saveTestSession(${isEdit ? `'${editSessionId}'` : 'null'})">${Icon.html('device-floppy')}${isEdit ? 'Guardar cambios' : 'Guardar test'}</button>
                 </div>
             </div>
         </div>`;

@@ -7492,16 +7492,6 @@ details[open] .ewma-toggle-hint { display: none; }
 .str-header h2 { margin: 0; flex: 1; font-size: 1.35rem; font-weight: 700; }
 .str-header-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
-.str-back-btn {
-    background: none;
-    border: none;
-    color: var(--primary);
-    font-size: 0.9rem;
-    cursor: pointer;
-    padding: 0.25rem 0;
-    font-weight: 500;
-}
-
 .str-player-pill {
     display: flex;
     align-items: center;
@@ -11093,7 +11083,6 @@ textarea:focus-visible,
     display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem;
     padding: 0.85rem 1.25rem; border-top: 1px solid var(--border); background: var(--bg-surface);
 }
-.tw-footer .btn-primary[disabled] { opacity: 0.45; cursor: not-allowed; }
 
 .tw-rows { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 0.75rem; }
 .tw-row {
