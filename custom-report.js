@@ -676,7 +676,7 @@ RPETracker.prototype.showCustomReportDialog = function(playerId) {
     ).join('');
     const styleOptions = kind => Object.entries(CR_STYLES).filter(([, v]) => v.kind === kind).map(([k, v]) => `<option value="${k}">${esc(v.label)}</option>`).join('');
     const chip = (key, label, handler) =>
-        `<button type="button" class="btn-secondary crChip" data-key="${key}" style="font-size:0.8rem;padding:0.4rem 0.8rem" onclick="window.rpeTracker.${handler}('${key}')">${label}</button>`;
+        `<button type="button" class="btn-ui btn-ui--sm crChip" data-key="${key}" aria-pressed="false" onclick="window.rpeTracker.${handler}('${key}')">${label}</button>`;
     const check = (id, label, on) =>
         `<label style="display:flex;align-items:center;gap:0.5rem;padding:0.45rem 0;border-bottom:1px solid var(--border);cursor:pointer">
             <input type="checkbox" id="${id}" ${on ? 'checked' : ''} onchange="window.rpeTracker._crRefreshInfo()"><span>${label}</span></label>`;
@@ -761,9 +761,9 @@ RPETracker.prototype.showCustomReportDialog = function(playerId) {
                 </div>
                 <div id="crInfo" style="font-size:0.85rem;color:var(--text-secondary)"></div>
                 <div id="crWarnings"></div>
-                <div style="margin-top:1.25rem;text-align:right">
-                    <button class="btn-secondary" onclick="document.getElementById('customReportModal').classList.remove('active')" style="margin-right:0.5rem">Cancelar</button>
-                    <button class="btn-primary" onclick="window.rpeTracker.generateCustomReport()">📄 Generar PDF</button>
+                <div style="margin-top:1.25rem;display:flex;justify-content:flex-end;flex-wrap:wrap;gap:0.5rem">
+                    <button type="button" class="btn-ui" onclick="document.getElementById('customReportModal').classList.remove('active')">Cancelar</button>
+                    <button type="button" class="btn-ui btn-ui--primary" onclick="window.rpeTracker.generateCustomReport()">${Icon.html('file-text')}<span>Generar PDF</span></button>
                 </div>
             </div>
         </div>`;
@@ -785,12 +785,18 @@ RPETracker.prototype.showCustomReportDialog = function(playerId) {
     }
 };
 
-// Resalta el atajo activo (btn-primary) y apaga el resto del mismo grupo de atajos
+// Marca o apaga un atajo: naranja relleno (btn-ui--primary) y aria-pressed para lectores de pantalla
+function _crSetChipActive(chip, active) {
+    chip.classList.toggle('btn-ui--primary', active);
+    chip.setAttribute('aria-pressed', active ? 'true' : 'false');
+}
+
+// Resalta el atajo activo y apaga el resto del mismo grupo de atajos
 RPETracker.prototype._crMarkChip = function(selector) {
     const el = document.querySelector(selector);
     if (!el) return;
-    el.parentElement.querySelectorAll('.crChip').forEach(c => { c.classList.remove('btn-primary'); c.classList.add('btn-secondary'); });
-    el.classList.remove('btn-secondary'); el.classList.add('btn-primary');
+    el.parentElement.querySelectorAll('.crChip').forEach(c => _crSetChipActive(c, false));
+    _crSetChipActive(el, true);
 };
 
 RPETracker.prototype._crSetPeriod = function(kind) {
@@ -809,7 +815,7 @@ RPETracker.prototype._crSetPeriod = function(kind) {
 RPETracker.prototype._crDatesEdited = function() {
     this._crPeriodKind = 'custom';
     document.querySelectorAll('#customReportModal .crChip').forEach(c => {
-        if (CR_PERIOD_KINDS.includes(c.dataset.key)) { c.classList.remove('btn-primary'); c.classList.add('btn-secondary'); }
+        if (CR_PERIOD_KINDS.includes(c.dataset.key)) _crSetChipActive(c, false);
     });
     this._crRefreshInfo();
 };

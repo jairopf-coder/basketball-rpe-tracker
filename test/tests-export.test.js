@@ -246,7 +246,7 @@ console.log('\nCableado');
 test('el botón está en el modal de informe, el script se carga y está en la caché offline', () => {
     const pdf = read('pdf-reports.js');
     assert.ok(pdf.includes('window.rpeTracker.generateTestsExcel()'));
-    assert.ok(pdf.includes('📥 Excel'));
+    assert.ok(pdf.includes("${Icon.html('download')}<span>Excel</span>"));   // 9d: el emoji 📥 pasó a icono Tabler
     const html = read('index.html');
     assert.ok(html.indexOf('tests-export.js') > html.indexOf('tests-wizard.js'));
     assert.ok(read('sw.js').includes("'tests-export.js'"));
