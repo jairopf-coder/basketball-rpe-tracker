@@ -1472,7 +1472,7 @@ RPETracker.prototype._renderPlayerRpeInbox = function() {
                             onkeydown="if(event.key==='Enter'){window.rpeTracker?.addPendingPlayerRpe('${k}')}">
                         <button type="button" class="pri-add" onclick="window.rpeTracker?.addPendingPlayerRpe('${k}')">Añadir</button>
                         <button type="button" class="pri-dismiss" title="Descartar" aria-label="Descartar RPE de ${esc(it.playerName)}"
-                            onclick="window.rpeTracker?.dismissPendingPlayerRpe('${k}')">✕</button>
+                            onclick="window.rpeTracker?.dismissPendingPlayerRpe('${k}')">${Icon.html('x')}</button>
                     </div>
                 </div>`;
             }).join('')}
@@ -1490,7 +1490,7 @@ RPETracker.prototype._renderPlayerRpeInbox = function() {
                 </div>
                 <div class="pri-actions">
                     <button type="button" class="pri-dismiss" title="Descartar" aria-label="Descartar"
-                        onclick="window.rpeTracker?.dismissPendingPlayerRpe('${esc(it.key)}')">✕</button>
+                        onclick="window.rpeTracker?.dismissPendingPlayerRpe('${esc(it.key)}')">${Icon.html('x')}</button>
                 </div>
             </div>`).join('')}
             <p class="pri-hint">Vincula esa cuenta a su jugadora en la sección Jugadoras para que aparezca con su nombre.</p>
@@ -1498,7 +1498,7 @@ RPETracker.prototype._renderPlayerRpeInbox = function() {
 
     return `<div class="pri-card">
         <h3 class="pri-title">📥 RPE de jugadoras pendientes <span class="pri-count">${pending.length + unlinked.length}</span></h3>
-        <p class="pri-sub">Escribe los minutos de cada una y pulsa <strong>Añadir</strong>: se guarda como una sesión normal. Si un RPE no lo quieres, pulsa ✕.</p>
+        <p class="pri-sub">Escribe los minutos de cada una y pulsa <strong>Añadir</strong>: se guarda como una sesión normal. Si un RPE no lo quieres, pulsa la X.</p>
         ${groupsHtml}${unlinkedHtml}
     </div>`;
 };

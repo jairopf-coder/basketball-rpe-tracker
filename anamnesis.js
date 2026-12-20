@@ -403,7 +403,7 @@ window.AnamnesisModule = {
           <span style="color:${markColor(m.type)}">●</span>
           ${esc(MARK_TYPES.find(t=>t.id===m.type)?.label||m.type)}
           ${m.date ? `· ${esc(m.date)}` : ''}
-          <button class="bmf-del" data-mid="${m.id}">✕</button>
+          <button class="bmf-del" data-mid="${m.id}" aria-label="Quitar marca">${Icon.html('x')}</button>
         </div>`).join('')}
       <hr style="margin:0.5rem 0;border-color:var(--border)">
     ` : '';
@@ -414,7 +414,7 @@ window.AnamnesisModule = {
     form.innerHTML = `
       <div class="bmf-header">
         <strong>${zone.label}</strong>
-        <button class="bmf-close">✕</button>
+        <button class="bmf-close" aria-label="Cerrar">${Icon.html('x')}</button>
       </div>
       ${existingHTML}
       <div class="bmf-title">Añadir marca</div>

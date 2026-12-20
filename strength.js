@@ -1042,7 +1042,7 @@ RPETracker.prototype._renderStep1 = function() {
             <span class="gym-summary-label">Seleccionados (${allSelected.length}):</span>
             ${allSelected.map(({r,label})=>{
                 const ex=(this.exerciseLibrary||[]).find(e=>e.id===r.exId);
-                return `<span class="gym-summary-chip">${esc(ex?.name||r.exId)}${multi?`<span class="gym-summary-owner">${esc(label)}</span>`:''}<button onclick="window.rpeTracker._removeExerciseFromSelection('${r.exId}')">✕</button></span>`;
+                return `<span class="gym-summary-chip">${esc(ex?.name||r.exId)}${multi?`<span class="gym-summary-owner">${esc(label)}</span>`:''}<button onclick="window.rpeTracker._removeExerciseFromSelection('${r.exId}')" aria-label="Quitar ejercicio">${Icon.html('x')}</button></span>`;
             }).join('')}
         </div>`;
 
@@ -1103,7 +1103,7 @@ RPETracker.prototype._renderStep2 = function() {
                 <span class="gym-set-sep">kg RPE</span>
                 <input type="number" class="gym-set-input gym-set-input--rpe" value="${s.rpe||''}" placeholder="RPE" min="1" max="10"
                     oninput="window.rpeTracker._updateSet2('${row.exId}',${i},'rpe',this.value)">
-                ${row.sets.length>1?`<button class="gym-del-set-btn" onclick="window.rpeTracker._removeSet2('${row.exId}',${i})">✕</button>`:'<span style="width:20px"></span>'}
+                ${row.sets.length>1?`<button class="gym-del-set-btn" onclick="window.rpeTracker._removeSet2('${row.exId}',${i})" aria-label="Quitar serie">${Icon.html('x')}</button>`:'<span style="width:20px"></span>'}
             </div>`).join('');
 
         return `<div class="gym-ex-block" id="exblock_${row.exId}">
@@ -1224,7 +1224,7 @@ RPETracker.prototype._applyDefaults = function(exId) {
                 <span class="gym-set-sep">kg RPE</span>
                 <input type="number" class="gym-set-input gym-set-input--rpe" value="${s.rpe||''}" min="1" max="10"
                     oninput="window.rpeTracker._updateSet2('${exId}',${i},'rpe',this.value)">
-                ${row.sets.length>1?`<button class="gym-del-set-btn" onclick="window.rpeTracker._removeSet2('${exId}',${i})">✕</button>`:'<span style="width:20px"></span>'}
+                ${row.sets.length>1?`<button class="gym-del-set-btn" onclick="window.rpeTracker._removeSet2('${exId}',${i})" aria-label="Quitar serie">${Icon.html('x')}</button>`:'<span style="width:20px"></span>'}
             </div>`).join('') +
             `<button class="gym-add-set-btn" onclick="window.rpeTracker._addSet2('${exId}')">+ Serie</button>`;
         this.showToast('✅ Aplicado','success');
@@ -1272,7 +1272,7 @@ RPETracker.prototype._addSet2 = function(exId) {
             <span class="gym-set-sep">kg RPE</span>
             <input type="number" class="gym-set-input gym-set-input--rpe" value="${s.rpe||''}" min="1" max="10"
                 oninput="window.rpeTracker._updateSet2('${exId}',${si},'rpe',this.value)">
-            <button class="gym-del-set-btn" onclick="window.rpeTracker._removeSet2('${exId}',${si})">✕</button>`;
+            <button class="gym-del-set-btn" onclick="window.rpeTracker._removeSet2('${exId}',${si})" aria-label="Quitar serie">${Icon.html('x')}</button>`;
         const btn=detail.querySelector('.gym-add-set-btn'); detail.insertBefore(div,btn);
     }
 };
@@ -1294,7 +1294,7 @@ RPETracker.prototype._removeSet2 = function(exId,si) {
                 <span class="gym-set-sep">kg RPE</span>
                 <input type="number" class="gym-set-input gym-set-input--rpe" value="${s.rpe||''}" min="1" max="10"
                     oninput="window.rpeTracker._updateSet2('${exId}',${i},'rpe',this.value)">
-                ${row.sets.length>1?`<button class="gym-del-set-btn" onclick="window.rpeTracker._removeSet2('${exId}',${i})">✕</button>`:'<span style="width:20px"></span>'}
+                ${row.sets.length>1?`<button class="gym-del-set-btn" onclick="window.rpeTracker._removeSet2('${exId}',${i})" aria-label="Quitar serie">${Icon.html('x')}</button>`:'<span style="width:20px"></span>'}
             </div>`).join('') +
             `<button class="gym-add-set-btn" onclick="window.rpeTracker._addSet2('${exId}')">+ Serie</button>`;
     }

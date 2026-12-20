@@ -254,7 +254,7 @@ RPETracker.prototype._dashAlertsPanelHtml = function() {
 
     return `<div class="db-alerts-pop${info.seen ? ' db-alerts-pop--seen' : ''}" id="dashAlertsPop" role="dialog" aria-label="Alertas de hoy" tabindex="-1">
         <div class="db-alerts-head"><span class="db-alerts-title">${this._dashAlertsTitle(a, info)}</span>`
-        + `<button type="button" class="db-alerts-x" aria-label="Cerrar" onclick="window.rpeTracker?.closeDashAlerts(true)">×</button></div>
+        + `<button type="button" class="db-alerts-x" aria-label="Cerrar" onclick="window.rpeTracker?.closeDashAlerts(true)">${Icon.html('x')}</button></div>
         <div class="db-alerts-body">${body}</div>
         <div class="db-alerts-foot">${seenBtn}${analyticsBtn}</div>
     </div>`;

@@ -283,7 +283,7 @@
                 <div class="players-search-bar" style="display:none">
                     <span class="players-search-icon">🔍</span>
                     <input type="text" id="playerSearchInput" placeholder="Buscar jugadora…" oninput="window.rpeTracker?.filterPlayersList(this.value)" autocomplete="off">
-                    <button class="players-search-clear" id="playerSearchClear" onclick="window.rpeTracker?.clearPlayerSearch()" title="Limpiar">✕</button>
+                    <button class="players-search-clear" id="playerSearchClear" onclick="window.rpeTracker?.clearPlayerSearch()" title="Limpiar" aria-label="Limpiar búsqueda"><svg class="ti" aria-hidden="true" focusable="false"><use href="#ti-x"/></svg></button>
                 </div>
                 <div id="playersNamesBanner"></div>
                 <div id="playersList"></div>
