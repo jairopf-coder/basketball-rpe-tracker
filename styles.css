@@ -9988,6 +9988,9 @@ details[open] .ewma-toggle-hint { display: none; }
 }
 
 .bn-more-close .ti { font-size: 1rem; pointer-events: none; }
+/* Botones pequeños de quitar/descartar (10c): el icono no recibe el clic */
+.gym-del-set-btn .ti, .gym-summary-chip button .ti, .bmf-close .ti, .bmf-del .ti,
+.pri-dismiss .ti, .players-search-clear .ti, .db-alerts-x .ti { pointer-events: none; }
 /* Cierres que no tenían CSS propio: solo se evita que el icono reciba el clic; el resto del aspecto no cambia */
 .modal-close .ti, .modal-header .close-btn .ti { pointer-events: none; }
 

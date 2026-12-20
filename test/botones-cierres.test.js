@@ -1,6 +1,7 @@
 // test/botones-cierres.test.js
 // Fase 10: cierres (✕ y ×) migrados al icono Tabler "x", cada uno con su clase y con aria-label.
-// 10a = .btn-close; 10b = .modal-close, .wb-close, .bn-more-close y el cierre de wellness. 10c añade sus familias a FAMILIAS.
+// 10a = .btn-close; 10b = .modal-close, .wb-close, .bn-more-close y el cierre de wellness;
+// 10c = botones pequeños de quitar/descartar. Solo quedan ✕ en las ventanas imprimibles (no se tocan).
 // Ejecutar con:  node test/botones-cierres.test.js
 'use strict';
 const assert = require('assert');
@@ -34,6 +35,13 @@ const FAMILIAS = [
     { clase: 'modal-close', min: 15 },
     { clase: 'wb-close', min: 2 },
     { clase: 'bn-more-close', min: 1 },
+    // 10c: botones pequeños de quitar/descartar
+    { clase: 'gym-del-set-btn', min: 4 },
+    { clase: 'bmf-del', min: 1 },
+    { clase: 'bmf-close', min: 1 },
+    { clase: 'pri-dismiss', min: 2 },
+    { clase: 'players-search-clear', min: 1 },
+    { clase: 'db-alerts-x', min: 1 },
 ];
 
 console.log('\nCierres con icono Tabler');
@@ -61,6 +69,23 @@ test('wellness.js: el cierre del modal de bienestar (.close-btn) lleva icono x y
     assert.ok(b[0].includes("Icon.html('x')") && /aria-label="Cerrar"/.test(b[0]) && !GLIFO.test(b[0]));
 });
 
+test('el chip de ejercicio de strength.js y el menú de informe de pdf-reports.js (sin clase) llevan icono x y aria-label', () => {
+    const chip = read('strength.js').match(/<button onclick="window\.rpeTracker\._removeExerciseFromSelection[^>]*>[\s\S]*?<\/button>/);
+    assert.ok(chip && chip[0].includes("Icon.html('x')") && /aria-label="Quitar ejercicio"/.test(chip[0]) && !GLIFO.test(chip[0]));
+    const rep = read('pdf-reports.js').match(/<button onclick="document\.getElementById\('reportMenuOverlay'\)\.remove\(\)"[\s\S]*?<\/button>/);
+    assert.ok(rep && rep[0].includes("Icon.html('x')") && /aria-label="Cerrar"/.test(rep[0]) && !GLIFO.test(rep[0]));
+});
+test('el texto de ayuda de RPE pendientes ya no habla de ✕', () => {
+    assert.ok(!/pulsa ✕/.test(read('app-sessions.js')));
+});
+test('los únicos glifos ✕/× de cierre que quedan son los de ventanas imprimibles (window.close())', () => {
+    const resto = [];
+    for (const f of archivos) read(f).split('\n').forEach((l, i) => {
+        if (/✕|✖|&times;/.test(l) && !l.includes('window.close()')) resto.push(`${f}:${i + 1}`);
+    });
+    assert.deepStrictEqual(resto, []);
+});
+
 console.log('\nSprite y CSS');
 test('el símbolo ti-x existe con los dos trazos oficiales de Tabler', () => {
     const m = html.match(/<symbol id="ti-x"[\s\S]*?<\/symbol>/);
@@ -75,6 +100,13 @@ test('Icon.html("x") apunta a #ti-x con aria-hidden (icono decorativo)', () => {
 test('.btn-close centra el icono y el icono no recibe el clic (pointer-events: none)', () => {
     assert.ok(/\.btn-close\s*\{[^}]*display:\s*flex[^}]*align-items:\s*center[^}]*justify-content:\s*center/.test(css));
     assert.ok(/\.btn-close \.ti\s*\{[^}]*pointer-events:\s*none/.test(css));
+});
+test('los botones pequeños de la 10c impiden que el icono reciba el clic', () => {
+    ['gym-del-set-btn', 'gym-summary-chip button', 'bmf-close', 'bmf-del', 'pri-dismiss', 'players-search-clear', 'db-alerts-x'].forEach(sel => {
+        const esc = sel.replace(/[-]/g, '\\-');
+        assert.ok(new RegExp('\\.' + sel.replace(/ /g, '\\s+') + ' \\.ti[^{]*\\{|\\.' + sel.replace(/ /g, '\\s+') + ' \\.ti,').test(css), sel);
+    });
+    assert.ok(/pointer-events:\s*none/.test(css.slice(css.indexOf('Botones pequeños de quitar/descartar'))));
 });
 test('modal-close y el close-btn del modal de wellness impiden que el icono reciba el clic; bn-more-close ajusta el tamaño', () => {
     assert.ok(/\.modal-close \.ti[^{]*\{[^}]*pointer-events:\s*none/.test(css));

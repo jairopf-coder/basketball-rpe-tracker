@@ -23,6 +23,7 @@ const ctx = vm.createContext({
     AppConfirm: { answer: true, show() { return Promise.resolve(this.answer); } },
     getCurrentSeasonWindowStart: () => '2026-08-01',
 });
+vm.runInContext(require('./icon-helper')(), ctx);   // Icon real de security.js (la bandeja pinta el icono x)
 vm.runInContext('function RPETracker() {}', ctx);
 require('./store-dates')(vm, ctx);   // formatDM/formatWeekdayDM reales de store.js
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'app-sessions.js'), 'utf8'), ctx);

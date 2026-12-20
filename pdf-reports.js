@@ -642,7 +642,7 @@ RPETracker.prototype.showPlayerReportMenu = function(playerId) {
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem">
                 <h3 style="margin:0;font-size:1rem">📄 Informe — ${esc(this.playerFullName(player))}</h3>
                 <button onclick="document.getElementById('reportMenuOverlay').remove()"
-                    style="background:none;border:none;font-size:1.25rem;cursor:pointer;color:var(--text-secondary)">✕</button>
+                    aria-label="Cerrar" style="background:none;border:none;font-size:1.25rem;cursor:pointer;color:var(--text-secondary)">${Icon.html('x')}</button>
             </div>
             <div style="display:flex;flex-direction:column;gap:0.6rem">
                 <button type="button" class="btn-ui" onclick="window.rpeTracker.generatePDFReport('${playerId}','weekly');document.getElementById('reportMenuOverlay').remove()"

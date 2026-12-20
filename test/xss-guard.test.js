@@ -97,6 +97,7 @@ function loadTracker(file, ctxExtra) {
         getCurrentSeasonWindowStart: () => '2026-08-01',
     }, ctxExtra || {}));
     vm.runInContext(secSrc + '\n;globalThis.esc = esc; globalThis.SafeData = SafeData;', ctx);
+    vm.runInContext(require('./icon-helper')(), ctx);   // Icon real (las plantillas pintan iconos)
     vm.runInContext('function RPETracker() {}', ctx);
     require('./store-dates')(vm, ctx);   // formatDM/formatWeekdayDM reales de store.js
     vm.runInContext(fs.readFileSync(path.join(ROOT, file), 'utf8'), ctx);

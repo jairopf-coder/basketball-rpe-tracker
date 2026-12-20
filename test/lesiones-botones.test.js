@@ -92,8 +92,8 @@ test('_showSavedFeedback (código real): muestra icono + «Guardado» en verde y
 
 console.log('\nLimpieza');
 
-test('sin clases antiguas; en anamnesis.js solo quedan los 2 ✕ de quitar/cerrar del selector de músculos (fase 10c)', () => {
-    [['injury-management.js', IM, 0], ['injury-management-2.js', IM2, 0], ['anamnesis.js', AN, 2]].forEach(([f, src, ex]) => {
+test('sin clases antiguas; ya no quedan ✕ en botones (los cierres usan el icono x, fases 10b y 10c)', () => {
+    [['injury-management.js', IM, 0], ['injury-management-2.js', IM2, 0], ['anamnesis.js', AN, 0]].forEach(([f, src, ex]) => {
         const r = analizar({ [f]: src }).totales;
         assert.strictEqual(r.primary + r.secondary + r.danger, 0, f);
         assert.strictEqual(r.lineasEmoji, ex, f);
