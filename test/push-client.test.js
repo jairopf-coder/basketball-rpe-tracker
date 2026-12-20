@@ -278,6 +278,7 @@ function loadPlayerView(pushStub, lang) {
             body: { appendChild() {} }, querySelectorAll: () => [],
         } });
     if (pushStub) ctx.PushClient = pushStub;
+    vm.runInContext(require('./icon-helper')(), ctx);   // Icon real de security.js (la pantalla de jugadora pinta iconos)
     vm.runInContext(read('player-i18n.js') + ';' + read('player-view.js') + ';this.PV = PlayerView; this.I18N = PlayerI18n;', ctx);
     return { PV: ctx.PV, I18N: ctx.I18N, html: () => els[els.length - 1].innerHTML, ctx };
 }

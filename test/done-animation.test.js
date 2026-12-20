@@ -45,6 +45,7 @@ function render(header, call) {
         _screenEl: screen,
         _shell: html => html,
         _esc: s => s,
+        _backButton: () => '',
         PlayerI18n: { t: k => k },
     });
     vm.runInContext(`${fnSource(header)}\n${call};`, ctx);
