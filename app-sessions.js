@@ -160,7 +160,7 @@ RPETracker.prototype.openAbsentModal = function(playerId) {
         <div class="modal-content" style="max-width:420px">
             <div class="modal-header">
                 <h2>🚫 Ausente</h2>
-                <button type="button" class="btn-close" id="absentClose" aria-label="Cerrar">&times;</button>
+                <button type="button" class="btn-close" id="absentClose" aria-label="Cerrar">${Icon.html('x')}</button>
             </div>
             <div class="modal-body" style="padding:1.25rem 1.5rem">
                 <p style="margin:0 0 1rem"><strong>${esc(player.name)}</strong> · desde el ${esc(day.split('-').reverse().join('/'))}</p>

@@ -364,7 +364,7 @@ RPETracker.prototype.showDaySessions = function(year, month, day) {
         <div class="modal-content cal-modal-content">
             <div class="modal-header">
                 <h2 id="${labelId}">Sesiones del ${day}/${month + 1}/${year}</h2>
-                <button onclick="document.getElementById('${MODAL_ID}')?.remove()" class="btn-close" aria-label="Cerrar">&times;</button>
+                <button onclick="document.getElementById('${MODAL_ID}')?.remove()" class="btn-close" aria-label="Cerrar">${Icon.html('x')}</button>
             </div>
             <div class="cal-modal-body">${html}</div>
         </div>
@@ -558,7 +558,7 @@ RPETracker.prototype.openSeasonBlockModal = function(blockId) {
         <div class="modal-content" style="max-width:420px">
             <div class="modal-header">
                 <h2 id="${labelId}">${existing ? 'Editar bloque' : 'Nuevo bloque de temporada'}</h2>
-                <button onclick="document.getElementById('${MODAL_ID}')?.remove()" class="btn-close" aria-label="Cerrar">&times;</button>
+                <button onclick="document.getElementById('${MODAL_ID}')?.remove()" class="btn-close" aria-label="Cerrar">${Icon.html('x')}</button>
             </div>
             <div class="modal-body" style="padding:1.25rem;display:flex;flex-direction:column;gap:1rem">
                 <div>

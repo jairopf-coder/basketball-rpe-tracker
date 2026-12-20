@@ -1035,7 +1035,7 @@ RPETracker.prototype.showDashboardDaySummary = function(dateStr) {
         <div class="modal-content cal-modal-content">
             <div class="modal-header">
                 <h2 id="${labelId}">${weekday} ${day} de ${month}</h2>
-                <button onclick="document.getElementById('${MODAL_ID}')?.remove()" class="btn-close" aria-label="Cerrar">&times;</button>
+                <button onclick="document.getElementById('${MODAL_ID}')?.remove()" class="btn-close" aria-label="Cerrar">${Icon.html('x')}</button>
             </div>
             <div class="cal-modal-body">${html}</div>
         </div>

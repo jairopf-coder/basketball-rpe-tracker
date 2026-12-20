@@ -179,7 +179,7 @@ RPETracker.prototype._renderPreSessionModal = function() {
                     <div class="presession-date">${dateLabel}</div>
                 </div>
             </div>
-            <button class="btn-close" onclick="document.getElementById('preSessionModal')?.remove()">&times;</button>
+            <button class="btn-close" aria-label="Cerrar" onclick="document.getElementById('preSessionModal')?.remove()">${Icon.html('x')}</button>
         </div>
         <div class="presession-body">
             ${allClear ? `

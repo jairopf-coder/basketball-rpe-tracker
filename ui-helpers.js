@@ -48,7 +48,7 @@ RPETracker.prototype.showTemplateManager = function() {
         <div class="modal-content">
             <div class="modal-header">
                 <h2 id="${labelId}">📋 Plantillas de Sesión</h2>
-                <button onclick="document.getElementById('${MODAL_ID}')?.remove()" class="btn-close" aria-label="Cerrar">&times;</button>
+                <button onclick="document.getElementById('${MODAL_ID}')?.remove()" class="btn-close" aria-label="Cerrar">${Icon.html('x')}</button>
             </div>
             <div style="padding: 1.5rem;">
                 ${templatesHTML}

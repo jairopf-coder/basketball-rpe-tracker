@@ -543,7 +543,12 @@ header h1 {
     padding: 0;
     width: 40px;
     height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
+/* El icono no recibe el clic: event.target sigue siendo el botón */
+.btn-close .ti { font-size: 1.5rem; pointer-events: none; }
 
 /* Session List */
 .session-list {
@@ -9240,6 +9245,7 @@ details[open] .ewma-toggle-hint { display: none; }
     padding: 0.1rem 0.3rem;
 }
 .presession-header .btn-close:hover { color: #fff; }
+.presession-header .btn-close .ti { font-size: 1.25rem; }
 .presession-title-wrap {
     display: flex;
     align-items: center;

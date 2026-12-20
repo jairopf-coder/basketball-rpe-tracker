@@ -379,7 +379,7 @@ const AppAuth = {
             <div class="modal-content" style="max-width:520px">
                 <div class="modal-header">
                     <h2 id="userMgmtModalTitle">👥 Gestión de usuarios</h2>
-                    <button class="btn-close" aria-label="Cerrar" onclick="document.getElementById('userMgmtModal').remove()">&times;</button>
+                    <button class="btn-close" aria-label="Cerrar" onclick="document.getElementById('userMgmtModal').remove()">${Icon.html('x')}</button>
                 </div>
 
                 <div class="modal-body">
@@ -784,7 +784,7 @@ const AppAuth = {
                 <div class="modal-content" style="max-width:420px">
                     <div class="modal-header">
                         <h2 id="umEditModalTitle">✏️ Editar usuario</h2>
-                        <button class="btn-close" aria-label="Cerrar" onclick="document.getElementById('um-edit-modal').remove()">&times;</button>
+                        <button class="btn-close" aria-label="Cerrar" onclick="document.getElementById('um-edit-modal').remove()">${Icon.html('x')}</button>
                     </div>
                     <div class="um-section">
                         <div class="form-group">
@@ -1252,7 +1252,7 @@ const AppAuth = {
             <div class="modal-content" style="max-width:420px">
                 <div class="modal-header">
                     <h2 id="changePwdModalTitle">🔑 Cambiar mi contraseña</h2>
-                    <button class="btn-close" aria-label="Cerrar" onclick="document.getElementById('changePwdModal').remove()">&times;</button>
+                    <button class="btn-close" aria-label="Cerrar" onclick="document.getElementById('changePwdModal').remove()">${Icon.html('x')}</button>
                 </div>
                 <div class="modal-body">
                     <div class="form-group">
