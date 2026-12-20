@@ -16,6 +16,8 @@ const PlayerI18n = (() => {
             loginEmail: 'Email',
             loginPassword: 'Contraseña',
             loginBtn: 'Entrar',
+            loginBusy: 'Entrando…',
+            loginShowPwd: 'Mostrar contraseña',
             installHelpToggle: '¿No tienes la app instalada? Ver cómo añadirla',
 
             // Pantalla / ayuda de instalación
@@ -48,7 +50,7 @@ const PlayerI18n = (() => {
             pvDateLabel: '📅 Fecha',
             pvSubmit: 'Registrar',
             pvSaving: 'Guardando…',
-            pvLogout: '🔒 Salir',
+            pvLogout: 'Salir',
             pvErrorSave: 'Error al guardar. Inténtalo de nuevo.',
             pvDoneTitle: '¡Registrado!',
             pvDoneSub: 'Tus datos han sido enviados al cuerpo técnico.<br>¡Hasta mañana!',
@@ -76,7 +78,7 @@ const PlayerI18n = (() => {
             // Menú principal (Wellness / RPE)
             menuWellnessBtn: 'Wellness diario',
             menuRpeBtn: 'RPE de sesión',
-            backBtn: '← Volver',
+            backBtn: 'Volver',
             backToMenuBtn: 'Volver al menú',
 
             // Selección de tipo de sesión para el RPE
@@ -101,6 +103,8 @@ const PlayerI18n = (() => {
             loginEmail: 'Email',
             loginPassword: 'Password',
             loginBtn: 'Sign in',
+            loginBusy: 'Signing in…',
+            loginShowPwd: 'Show password',
             installHelpToggle: "Don't have the app installed? See how to add it",
 
             installTitle: 'Install the app first',
@@ -131,7 +135,7 @@ const PlayerI18n = (() => {
             pvDateLabel: '📅 Date',
             pvSubmit: 'Submit',
             pvSaving: 'Saving…',
-            pvLogout: '🔒 Log out',
+            pvLogout: 'Log out',
             pvErrorSave: 'Error saving. Please try again.',
             pvDoneTitle: 'Submitted!',
             pvDoneSub: 'Your data has been sent to the coaching staff.<br>See you tomorrow!',
@@ -159,7 +163,7 @@ const PlayerI18n = (() => {
             // Main menu (Wellness / RPE)
             menuWellnessBtn: 'Daily wellness',
             menuRpeBtn: 'Session RPE',
-            backBtn: '← Back',
+            backBtn: 'Back',
             backToMenuBtn: 'Back to menu',
 
             // Session type selection for RPE

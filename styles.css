@@ -4194,9 +4194,11 @@ header h1 {
 .login-input:focus { outline: none; border-color: var(--accent, #ff6600); }
 .login-input-wrap .login-input { padding-right: 3rem; }
 .login-eye {
-    position: absolute; right: 0.75rem; top: 50%; transform: translateY(-50%);
-    background: none; border: none; cursor: pointer; font-size: 1.1rem;
-    color: var(--text-muted); padding: 0.25rem;
+    position: absolute; right: 0.25rem; top: 50%; transform: translateY(-50%);
+    display: flex; align-items: center; justify-content: center;
+    width: 2.5rem; height: 2.5rem; padding: 0;
+    background: none; border: none; cursor: pointer; font-size: 1.25rem;
+    color: var(--text-muted);
 }
 .login-error {
     background: rgba(244,67,54,0.12);
@@ -4207,19 +4209,7 @@ header h1 {
     border-radius: 8px;
     margin-bottom: 1rem;
 }
-.login-btn {
-    width: 100%; padding: 0.85rem;
-    background: var(--accent, #ff6600);
-    color: #fff;
-    border: none; border-radius: 10px;
-    font-size: 1rem; font-weight: 600;
-    cursor: pointer; transition: opacity 0.15s, transform 0.1s;
-    touch-action: manipulation;
-    margin-top: 0.5rem;
-}
-.login-btn:hover:not(:disabled) { opacity: 0.9; }
-.login-btn:active:not(:disabled) { transform: scale(0.98); }
-.login-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.login-form > .btn-ui { width: 100%; margin-top: 0.5rem; }
 .login-version { margin: 1.5rem 0 0; font-size: 0.75rem; color: var(--text-faint); }
 
 /* Selector de idioma ES/EN reutilizable (login, install gate, player view) */
@@ -4298,6 +4288,7 @@ header h1 {
 }
 .pv-container  { max-width: 480px; margin: 0 auto; padding: 2rem 1.25rem 5rem; }
 .pv-preview-banner {
+    display: flex; align-items: center; justify-content: center; gap: 0.4rem;
     background: var(--warning-soft);
     color: var(--warning);
     border: 1px solid var(--warning);
@@ -4384,7 +4375,6 @@ header h1 {
 .pv-push-card { margin-top: 0.9rem; padding: 0.9rem 1rem; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-surface); text-align: center; }
 .pv-push-title { font-weight: 700; font-size: 1rem; color: var(--text-primary); }
 .pv-push-desc { font-size: 0.85rem; color: var(--text-secondary); margin: 0.3rem 0 0.7rem; }
-.pv-push-btn { width: 100%; padding: 0.7rem 0.9rem; border: none; border-radius: 10px; background: var(--primary, #ff6600); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
 .pv-push-status { font-size: 0.9rem; font-weight: 600; color: var(--text-primary); }
 .pv-push-status.ok { color: #2e7d32; }
 .pv-push-status.warn { color: #e65100; font-weight: 500; }
@@ -4408,7 +4398,7 @@ header h1 {
 .pv-menu-btn-check { font-size: 1.15rem; }
 
 /* Botón "volver" */
-.pv-back-btn { background: none; border: none; color: var(--text-muted); font-size: 0.85rem; cursor: pointer; padding: 0.5rem 0; margin-bottom: 0.5rem; }
+.pv-back-btn { display: inline-flex; align-items: center; gap: 0.3rem; background: none; border: none; color: var(--text-muted); font-size: 0.85rem; cursor: pointer; padding: 0.5rem 0; margin-bottom: 0.5rem; }
 
 /* Selección de tipo de sesión (Mañana / Tarde / Partido) */
 .pv-type-row  { display: flex; flex-direction: column; gap: 0.75rem; }
@@ -4438,9 +4428,7 @@ header h1 {
 .pv-date-input { flex: 1; border: none; background: transparent; color: var(--text-primary); font-size: 16px; text-align: right; outline: none; cursor: pointer; }
 
 /* Botón Registrar */
-.pv-submit     { width: 100%; padding: 1rem; background: var(--primary); color: #fff; border: none; border-radius: 12px; font-size: 1rem; font-weight: 700; cursor: pointer; margin-top: 0.25rem; transition: opacity 0.2s; }
-.pv-submit:disabled { opacity: 0.4; cursor: not-allowed; }
-.pv-submit:not(:disabled):active { opacity: 0.85; }
+#pv-step-form > .btn-ui, .pv-container > .btn-ui { margin-top: 0.5rem; }
 
 /* Confirmación */
 .pv-done-icon  { font-size: 4rem; text-align: center; margin-bottom: 1rem; }
@@ -4469,8 +4457,9 @@ header h1 {
 .pv-screen-in { animation: viewFadeIn 0.2s ease; }
 
 /* Error / logout */
+.pv-back-btn .ti, .pv-logout .ti { font-size: 1rem; }
 .pv-error      { color: var(--danger, #c62828); font-size: 0.85rem; text-align: center; margin-bottom: 0.5rem; }
-.pv-logout     { display: block; margin: 2rem auto 0; background: none; border: none; color: var(--text-faint); font-size: 0.82rem; cursor: pointer; padding: 0.5rem; }
+.pv-logout     { display: flex; align-items: center; gap: 0.35rem; width: fit-content; margin: 2rem auto 0; background: none; border: none; color: var(--text-faint); font-size: 0.82rem; cursor: pointer; padding: 0.5rem; }
 
 /* Dark mode overrides */
 [data-theme="dark"] .pv-question   { background: var(--bg-surface); border-color: var(--border); }
@@ -4532,15 +4521,14 @@ header h1 {
 .wl-scale-btn.selected { background: #ff6600; border-color: #ff6600; color: white; }
 .wl-scale-num { font-size: 1.1rem; font-weight: 700; line-height: 1; }
 .wl-scale-lbl { font-size: 0.62rem; margin-top: 3px; line-height: 1.2; }
-.wl-submit { width: 100%; padding: 1rem; background: #ff6600; color: white; border: none; border-radius: 12px; font-size: 1rem; font-weight: 700; cursor: pointer; margin-top: 1rem; transition: opacity 0.2s; }
-.wl-submit:disabled { opacity: 0.4; cursor: not-allowed; }
-.wl-submit:not(:disabled):active { opacity: 0.85; }
+.wl-step > .btn-ui { margin-top: 1rem; }
+.wl-container > .btn-ui { margin-top: 0.75rem; }
 .wl-step { }
 .wl-done-icon { font-size: 4rem; text-align: center; margin-bottom: 1rem; }
 .wl-done-title { font-size: 1.5rem; font-weight: 700; text-align: center; margin: 0 0 0.5rem; }
 .wl-done-sub { color: var(--text-muted); text-align: center; font-size: 0.9rem; margin-bottom: 2rem; }
-.wl-btn-secondary { display: block; width: 100%; padding: 0.85rem; background: var(--bg-surface); border: 0.5px solid var(--border); border-radius: 12px; font-size: 0.95rem; cursor: pointer; color: var(--text-secondary); touch-action: manipulation; }
-.wl-logout { display: block; margin: 2rem auto 0; background: none; border: none; color: var(--text-faint); font-size: 0.82rem; cursor: pointer; padding: 0.5rem; }
+.wl-logout { display: flex; align-items: center; gap: 0.35rem; width: fit-content; margin: 2rem auto 0; background: none; border: none; color: var(--text-faint); font-size: 0.82rem; cursor: pointer; padding: 0.5rem; }
+.wl-logout .ti { font-size: 1rem; }
 
 /* ===== WELLNESS COACH VIEW ===== */
 .wc-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.5rem; }
@@ -5933,7 +5921,6 @@ header h1 {
 [data-theme="dark"] .wl-scale-btn { background: var(--bg-surface); border-color: var(--border-input); color: var(--text-primary); }
 [data-theme="dark"] .wl-scale-btn:hover { border-color: var(--primary); }
 [data-theme="dark"] .wl-player-selected { background: rgba(255,102,0,0.15); color: var(--primary); }
-[data-theme="dark"] .wl-btn-secondary { background: var(--bg-surface); border-color: var(--border); color: var(--text-secondary); }
 [data-theme="dark"] .wl-question { border-color: var(--border); }
 
 /* Wellness Coach */

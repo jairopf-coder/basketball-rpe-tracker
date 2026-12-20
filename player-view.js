@@ -199,14 +199,14 @@ const PlayerView = (() => {
     // ---- Render: piezas reutilizables ----
     function _shell(inner) {
         const name = _previewMode
-            ? '👁️ Vista previa (staff)'
+            ? 'Vista previa (staff)'
             : (AppAuth._currentUser?.displayName || PlayerI18n.t('pvDefaultName'));
         const exitBtn = _previewMode
-            ? `<button class="pv-logout" onclick="PlayerView.exitPreview()">← Volver al panel de staff</button>`
-            : `<button class="pv-logout" onclick="AppAuth.logout()">${_esc(PlayerI18n.t('pvLogout'))}</button>`;
+            ? `<button type="button" class="pv-logout" onclick="PlayerView.exitPreview()">${Icon.html('arrow-left')}<span>Volver al panel de staff</span></button>`
+            : `<button type="button" class="pv-logout" onclick="AppAuth.logout()">${Icon.html('logout')}<span>${_esc(PlayerI18n.t('pvLogout'))}</span></button>`;
         return `
         <div class="pv-container">
-            ${_previewMode ? '<div class="pv-preview-banner">👁️ Vista previa — nada de lo que hagas aquí se guarda de verdad</div>' : ''}
+            ${_previewMode ? `<div class="pv-preview-banner">${Icon.html('eye')}<span>Vista previa — nada de lo que hagas aquí se guarda de verdad</span></div>` : ''}
             <div class="pv-lang-row">${PlayerI18n.toggleHTML('PlayerView._onLangChange')}</div>
             <div class="pv-header">
                 <div class="pv-logo"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round"><line x1="10" y1="1.5" x2="14" y2="1.5" stroke-width="1.6"/><line x1="12" y1="1.5" x2="12" y2="4" stroke-width="1.6"/><line x1="18.5" y1="4.5" x2="20" y2="3" stroke-width="1.4"/><circle cx="12" cy="13" r="9.5" stroke-width="1.4"/><polyline points="6,13 8.3,13 9.5,9.5 11,16.5 12.3,11 13.3,13 18,13" stroke-width="1.4"/></svg></div>
@@ -216,6 +216,10 @@ const PlayerView = (() => {
             ${inner}
             ${exitBtn}
         </div>`;
+    }
+
+    function _backButton(action) {
+        return `<button type="button" class="pv-back-btn" onclick="${action}">${Icon.html('arrow-left')}<span>${_esc(PlayerI18n.t('backBtn'))}</span></button>`;
     }
 
     function _renderWellnessButtons() {
@@ -299,7 +303,7 @@ const PlayerView = (() => {
             body = `<div class="pv-push-status ok">${t('pvPushActive')}</div>
                     <button type="button" class="pv-push-link" onclick="PlayerView._onDisablePush()">${t('pvPushDisable')}</button>`;
         } else if (_pushState === 'ready') {
-            body = `<button type="button" class="pv-push-btn" onclick="PlayerView._onEnablePush()">${t('pvPushEnable')}</button>`;
+            body = `<button type="button" class="btn-ui btn-ui--primary" onclick="PlayerView._onEnablePush()">${t('pvPushEnable')}</button>`;
         } else if (_pushState === 'denied') {
             body = `<div class="pv-push-status warn">${t('pvPushDenied')}</div>`;
         } else if (_pushState === 'unsupported') {
@@ -334,19 +338,18 @@ const PlayerView = (() => {
     function _renderWellnessForm() {
         if (_hasAnsweredWellnessToday()) { _view = 'wellnessDone'; return _renderWellnessDone(false); }
         _screenEl.innerHTML = _shell(`
-            <button class="pv-back-btn" onclick="PlayerView._goMenu()">${_esc(PlayerI18n.t('backBtn'))}</button>
+            ${_backButton('PlayerView._goMenu()')}
             <div id="pv-step-form">
                 ${_renderWellnessButtons()}
                 ${_renderPeriodToggle()}
                 ${_renderDateField()}
                 <button
-                    class="pv-submit"
+                    type="button"
+                    class="btn-ui btn-ui--primary"
                     id="pv-submit-btn"
                     onclick="PlayerView._onSubmitWellness()"
                     ${_allWellnessAnswered() ? '' : 'disabled'}
-                >
-                    ${_esc(PlayerI18n.t('pvSubmit'))}
-                </button>
+                ><span class="btn-label">${_esc(PlayerI18n.t('pvSubmit'))}</span></button>
             </div>
         `);
     }
@@ -354,7 +357,7 @@ const PlayerView = (() => {
     function _renderWellnessDone(justSubmitted) {
         const anim = justSubmitted ? ' pv-anim' : '';   // solo se anima justo al enviar, no al reabrir la pantalla
         _screenEl.innerHTML = _shell(`
-            <button class="pv-back-btn" onclick="PlayerView._goMenu()">${_esc(PlayerI18n.t('backBtn'))}</button>
+            ${_backButton('PlayerView._goMenu()')}
             <div class="pv-done-icon${anim}">✅</div>
             <h2 class="pv-done-title${anim}">${_esc(PlayerI18n.t(justSubmitted ? 'pvDoneTitle' : 'pvAlreadyTitle'))}</h2>
             <p class="pv-done-sub${anim}">${PlayerI18n.t(justSubmitted ? 'pvDoneSub' : 'pvAlreadySub')}</p>
@@ -371,7 +374,7 @@ const PlayerView = (() => {
             </button>`;
         }).join('');
         _screenEl.innerHTML = _shell(`
-            <button class="pv-back-btn" onclick="PlayerView._goMenu()">${_esc(PlayerI18n.t('backBtn'))}</button>
+            ${_backButton('PlayerView._goMenu()')}
             <div class="pv-question">
                 <div class="pv-q-label">${_esc(PlayerI18n.t('rpeSelectTypeTitle'))}</div>
                 <div class="pv-type-row">${rows}</div>
@@ -392,7 +395,7 @@ const PlayerView = (() => {
             return `<button class="pv-rpe-btn${n === v ? ' selected' : ''}" style="${style}" onclick="PlayerView._onRpeValue(${n})">${n}</button>`;
         }).join('');
         _screenEl.innerHTML = _shell(`
-            <button class="pv-back-btn" onclick="PlayerView._goRpeType()">${_esc(PlayerI18n.t('backBtn'))}</button>
+            ${_backButton('PlayerView._goRpeType()')}
             <div class="pv-question">
                 <div class="pv-q-label">${_esc(PlayerI18n.t('pvRpeLabel'))}</div>
                 <div class="pv-q-sub">${_esc(PlayerI18n.t('rpeSelectValueSub'))}</div>
@@ -400,13 +403,12 @@ const PlayerView = (() => {
                 <div class="pv-rpe-desc" style="color:${descColor}">${_esc(desc)}</div>
             </div>
             <button
-                class="pv-submit"
+                type="button"
+                class="btn-ui btn-ui--primary"
                 id="pv-rpe-submit-btn"
                 onclick="PlayerView._onSubmitRpe()"
                 ${v > 0 ? '' : 'disabled'}
-            >
-                ${_esc(PlayerI18n.t('rpeSubmit'))}
-            </button>
+            ><span class="btn-label">${_esc(PlayerI18n.t('rpeSubmit'))}</span></button>
         `);
     }
 
@@ -641,16 +643,24 @@ const PlayerView = (() => {
         _render();
     }
 
+    /** Bloquea/desbloquea un botón de envío cambiando solo su .btn-label (idleKey = clave i18n del texto en reposo) */
+    function _setSubmitBusy(btn, busy, idleKey) {
+        if (!btn) return;
+        btn.disabled = busy;
+        const label = btn.querySelector('.btn-label');
+        if (label) label.textContent = PlayerI18n.t(busy ? 'pvSaving' : idleKey);
+    }
+
     async function _onSubmitWellness() {
         if (!_allWellnessAnswered()) return;
         const btn = document.getElementById('pv-submit-btn');
-        if (btn) { btn.disabled = true; btn.textContent = PlayerI18n.t('pvSaving'); }
+        _setSubmitBusy(btn, true, 'pvSubmit');
         try {
             await _saveWellness();
             _view = 'wellnessDone';
             _renderWellnessDone(true);
         } catch (e) {
-            if (btn) { btn.disabled = false; btn.textContent = PlayerI18n.t('pvSubmit'); }
+            _setSubmitBusy(btn, false, 'pvSubmit');
             _showInlineError(btn, PlayerI18n.t('pvErrorSave'));
         }
     }
@@ -658,13 +668,13 @@ const PlayerView = (() => {
     async function _onSubmitRpe() {
         if (!_rpeState.value) return;
         const btn = document.getElementById('pv-rpe-submit-btn');
-        if (btn) { btn.disabled = true; btn.textContent = PlayerI18n.t('pvSaving'); }
+        _setSubmitBusy(btn, true, 'rpeSubmit');
         try {
             await _saveRpe();
             _view = 'rpeDone';
             _renderRpeDone(true);
         } catch (e) {
-            if (btn) { btn.disabled = false; btn.textContent = PlayerI18n.t('rpeSubmit'); }
+            _setSubmitBusy(btn, false, 'rpeSubmit');
             _showInlineError(btn, PlayerI18n.t('pvErrorSave'));
         }
     }

@@ -174,15 +174,13 @@ const AppAuth = {
                                 placeholder="••••••••"
                                 autocomplete="current-password"
                             >
-                            <button class="login-eye" type="button" onclick="AppAuth._togglePassword()" aria-label="Mostrar contraseña" tabindex="-1">👁</button>
+                            <button class="login-eye" id="login-eye" type="button" onclick="AppAuth._togglePassword()" aria-label="${esc(t('loginShowPwd'))}" aria-pressed="false" tabindex="-1">${Icon.html('eye')}</button>
                         </div>
                     </div>
 
                     <div id="login-error" class="login-error" style="display:${errorMsg ? 'block' : 'none'}">${errorMsg ? esc(errorMsg) : ''}</div>
 
-                    <button class="login-btn" id="login-btn" onclick="AppAuth.handleLogin()">
-                        ${esc(t('loginBtn'))}
-                    </button>
+                    <button type="button" class="btn-ui btn-ui--primary" id="login-btn" onclick="AppAuth.handleLogin()"><span class="btn-label">${esc(t('loginBtn'))}</span></button>
                 </div>
 
                 <details class="login-install-help">
@@ -216,13 +214,26 @@ const AppAuth = {
     _togglePassword() {
         const input = document.getElementById('login-password');
         if (!input) return;
-        input.type = input.type === 'password' ? 'text' : 'password';
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        const eye = document.getElementById('login-eye');
+        if (eye) {
+            eye.innerHTML = show ? Icon.html('eye-off') : Icon.html('eye');
+            eye.setAttribute('aria-pressed', show ? 'true' : 'false');
+        }
+    },
+
+    _setLoginBusy(busy) {
+        const btn = document.getElementById('login-btn');
+        if (!btn) return;
+        btn.disabled = busy;
+        const label = btn.querySelector('.btn-label');
+        if (label) label.textContent = PlayerI18n.t(busy ? 'loginBusy' : 'loginBtn');
     },
 
     async handleLogin() {
         const email    = document.getElementById('login-email')?.value?.trim();
         const password = document.getElementById('login-password')?.value;
-        const btn      = document.getElementById('login-btn');
         const errorEl  = document.getElementById('login-error');
 
         if (!email || !password) {
@@ -230,16 +241,14 @@ const AppAuth = {
             return;
         }
 
-        btn.disabled    = true;
-        btn.textContent = 'Entrando…';
+        this._setLoginBusy(true);
         if (errorEl) errorEl.style.display = 'none';
 
         try {
             const cred = await window.firebaseAuth.signInWithEmailAndPassword(email, password);
             // onAuthStateChanged se dispara automáticamente y gestiona el resto
         } catch (e) {
-            btn.disabled    = false;
-            btn.textContent = 'Entrar';
+            this._setLoginBusy(false);
             this._showLoginError(this._authErrorMsg(e.code));
         }
     },
@@ -959,20 +968,18 @@ const AppAuth = {
                                 </button>`).join('')}
                         </div>
                     </div>
-                    <button class="wl-submit" id="wl-submit-btn" onclick="AppAuth.submitWellness()" disabled>
-                        Enviar respuestas
-                    </button>
+                    <button type="button" class="btn-ui btn-ui--primary" id="wl-submit-btn" onclick="AppAuth.submitWellness()" disabled><span class="btn-label">Enviar respuestas</span></button>
                 </div>
 
                 <div id="wl-step-done" class="wl-step" style="display:none">
                     <div class="wl-done-icon">✅</div>
                     <h2 class="wl-done-title">¡Gracias!</h2>
                     <p class="wl-done-sub">Tus respuestas han sido enviadas al cuerpo técnico.</p>
-                    <button class="wl-btn-secondary" onclick="AppAuth.resetWellness()">Responder de nuevo</button>
+                    <button type="button" class="btn-ui" onclick="AppAuth.resetWellness()">Responder de nuevo</button>
                 </div>
 
-                <button class="wl-btn-secondary" onclick="AppAuth.showChangePasswordModal()">🔐 Cambiar mi contraseña</button>
-                <button class="wl-logout" onclick="AppAuth.logout()">🔒 Salir</button>
+                <button type="button" class="btn-ui" onclick="AppAuth.showChangePasswordModal()">${Icon.html('key')}<span>Cambiar mi contraseña</span></button>
+                <button type="button" class="wl-logout" onclick="AppAuth.logout()">${Icon.html('logout')}<span>Salir</span></button>
             </div>
         `;
         document.body.appendChild(screen);
@@ -1040,14 +1047,24 @@ const AppAuth = {
     },
 
     async submitWellness() {
-        const btn = document.getElementById('wl-submit-btn');
-        if (btn) { btn.disabled = true; btn.textContent = 'Enviando...'; }
+        this._setWellnessBusy(true);
         await this.saveWellness(this._selectedPlayerId, this._wellness);
         document.getElementById('wl-step-questions').style.display = 'none';
         document.getElementById('wl-step-done').style.display = '';
     },
 
+    _setWellnessBusy(busy) {
+        const btn = document.getElementById('wl-submit-btn');
+        if (!btn) return;
+        btn.disabled = busy;
+        const label = btn.querySelector('.btn-label');
+        if (label) label.textContent = busy ? 'Enviando…' : 'Enviar respuestas';
+    },
+
     resetWellness() {
+        this._setWellnessBusy(false);   // texto otra vez "Enviar respuestas"…
+        const submit = document.getElementById('wl-submit-btn');
+        if (submit) submit.disabled = true;   // …y desactivado hasta contestar las tres
         this._wellness = { sleep: 0, fatigue: 0, pain: 0 };
         this._selectedPlayerId = null;
         document.getElementById('wl-step-done').style.display    = 'none';
