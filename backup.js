@@ -454,7 +454,7 @@ RPETracker.prototype._showSeasonViewer = function(data, filename) {
                     <div class="sv-title">📅 Temporada archivada</div>
                     <div class="sv-subtitle">${season} · Exportado ${exportDate}</div>
                 </div>
-                <button class="wb-close" onclick="document.getElementById('seasonViewerOverlay').remove()">✕</button>
+                <button class="wb-close" onclick="document.getElementById('seasonViewerOverlay').remove()" aria-label="Cerrar">${Icon.html('x')}</button>
             </div>
             <div class="sv-kpis">
                 <div class="sv-kpi"><div class="sv-kpi-num">${totalPlayers}</div><div class="sv-kpi-lbl">Jugadoras</div></div>

@@ -234,7 +234,7 @@ RPETracker.prototype.openExportFisioModal = function() {
         <div class="modal-content" style="max-width:520px;max-height:85vh;max-height:85dvh;">
             <div class="modal-header">
                 <h2>🩺 Exportar para el fisio</h2>
-                <button class="modal-close" onclick="window.rpeTracker?.closeExportFisio()">✕</button>
+                <button class="modal-close" onclick="window.rpeTracker?.closeExportFisio()" aria-label="Cerrar">${Icon.html('x')}</button>
             </div>
             <div class="modal-body">
                 <p style="font-size:0.9rem;opacity:.8;margin-bottom:12px;">

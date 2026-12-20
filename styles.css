@@ -9987,6 +9987,10 @@ details[open] .ewma-toggle-hint { display: none; }
     -webkit-tap-highlight-color: transparent;
 }
 
+.bn-more-close .ti { font-size: 1rem; pointer-events: none; }
+/* Cierres que no tenían CSS propio: solo se evita que el icono reciba el clic; el resto del aspecto no cambia */
+.modal-close .ti, .modal-header .close-btn .ti { pointer-events: none; }
+
 .bn-more-section { padding: 0 0.75rem; }
 
 .bn-more-title {

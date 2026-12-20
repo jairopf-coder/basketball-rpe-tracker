@@ -366,7 +366,7 @@ RPETracker.prototype._openTestFreqSettings = function() {
         <div class="modal-content">
             <div class="modal-header">
                 <div class="modal-header-inner"><h2>⚙️ Cada cuánto repetir cada test</h2></div>
-                <button class="modal-close" onclick="window.rpeTracker._closeTestModal('testFreqModal')" aria-label="Cerrar">✕</button>
+                <button class="modal-close" onclick="window.rpeTracker._closeTestModal('testFreqModal')" aria-label="Cerrar">${Icon.html('x')}</button>
             </div>
             <div class="modal-body tw-body">
                 <p class="tw-hint" style="margin-top:0">Si una jugadora pasa más tiempo sin repetir un test, aparece un aviso ⏱ junto a su nombre en Tests. Deja el campo vacío (o 0) para no recibir avisos de ese test. Son valores propuestos: cámbialos a tu gusto.</p>
@@ -485,7 +485,7 @@ RPETracker.prototype._openTestAlerts = function(playerId) {
         <div class="modal-content">
             <div class="modal-header">
                 <div class="modal-header-inner"><h2>⚠️ Avisos de tests · ${esc(this.playerDisplayName(p))}</h2></div>
-                <button class="modal-close" onclick="window.rpeTracker._closeTestModal('testAlertsModal')" aria-label="Cerrar">✕</button>
+                <button class="modal-close" onclick="window.rpeTracker._closeTestModal('testAlertsModal')" aria-label="Cerrar">${Icon.html('x')}</button>
             </div>
             <div class="modal-body tw-body">
                 ${asymHtml ? `<div class="tw-section-title">Asimetría entre piernas</div>${asymHtml}` : ''}

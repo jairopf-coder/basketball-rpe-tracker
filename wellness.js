@@ -897,7 +897,7 @@ RPETracker.prototype._renderWModal = function(today) {
             <div class="modal-header">
                 <div class="modal-header-inner">
                     <h2 class="modal-title">❤️ Registrar Bienestar</h2>
-                    <button class="close-btn" onclick="window.rpeTracker?.closeWellnessModal()">✕</button>
+                    <button class="close-btn" onclick="window.rpeTracker?.closeWellnessModal()" aria-label="Cerrar">${Icon.html('x')}</button>
                 </div>
             </div>
             <div class="modal-body" style="padding:1.25rem">
@@ -1279,7 +1279,7 @@ RPETracker.prototype.openWellnessQuick = function() {
                     <span class="wq-modal-title">⚡ Wellness rápido del equipo</span>
                     <span class="wq-modal-date">${this._wFmtDate(today)}</span>
                 </div>
-                <button class="wb-close" onclick="document.getElementById('wellnessQuickOverlay')?.remove()">✕</button>
+                <button class="wb-close" onclick="document.getElementById('wellnessQuickOverlay')?.remove()" aria-label="Cerrar">${Icon.html('x')}</button>
             </div>
             <div class="wq-modal-body">
                 <div class="wq-table-header wq-row wq-row--header">

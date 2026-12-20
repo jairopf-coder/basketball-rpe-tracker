@@ -40,7 +40,7 @@
         @keyframes splashColor { from { color: #8a8a93; } }
         @keyframes splashPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
     </style>
-    <link rel="stylesheet" href="styles.min.css?v=v143-b334">
+    <link rel="stylesheet" href="styles.min.css?v=v143-b335">
 
     <!-- Dark mode aplicado inmediatamente para evitar flash blanco -->
     <script>
@@ -62,8 +62,8 @@
     <script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
     <script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
     <script defer src="firebase-config.js"></script>
-    <script defer src="app-core.min.js?v=v143-b334"></script>
-    <meta name="staff-bundle" content="app-staff.min.js?v=v143-b334">
+    <script defer src="app-core.min.js?v=v143-b335"></script>
+    <meta name="staff-bundle" content="app-staff.min.js?v=v143-b335">
 </head>
 <body>
     <!-- Pantalla de carga: primer hijo del body para pintarse en cuanto el parser llega aquí. La retira auth.js -->
@@ -710,7 +710,7 @@
         </div>
     </div>
 
-    <script defer src="app.min.js?v=v143-b334"></script>
+    <script defer src="app.min.js?v=v143-b335"></script>
     <script>
         function toggleAdvancedFilters() {
             const panel = document.getElementById('advancedFiltersPanel');
@@ -796,7 +796,7 @@
     <div id="bnMoreMenu" class="bn-more-menu" role="dialog" aria-modal="true" aria-label="Más secciones" aria-hidden="true">
         <div class="bn-more-header">
             <span>Más secciones</span>
-            <button class="bn-more-close" onclick="BottomNav.closeMore()" aria-label="Cerrar menú">✕</button>
+            <button class="bn-more-close" onclick="BottomNav.closeMore()" aria-label="Cerrar menú"><svg class="ti" aria-hidden="true" focusable="false"><use href="#ti-x"/></svg></button>
         </div>
         <div class="bn-more-body" id="bnMoreBody"></div>
     </div>

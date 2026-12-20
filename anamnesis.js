@@ -509,7 +509,7 @@ window.AnamnesisModule = {
           🩺 <span>Anamnesis — </span><span id="anamnesis-player-name" style="color:var(--primary)"></span>
         </h2>
       </div>
-      <button class="modal-close" id="anamnesisModalClose">✕</button>
+      <button class="modal-close" id="anamnesisModalClose" aria-label="Cerrar">${Icon.html('x')}</button>
     </div>
 
     <div class="modal-body" style="padding:1.5rem;display:flex;flex-direction:column;gap:1.5rem">
