@@ -167,7 +167,7 @@ RPETracker.prototype.updateRTPPhase = function(injuryId) {
         <div class="modal-content">
             <div class="modal-header">
                 <h2>🔄 Actualizar Fase RTP — ${esc(player.name)}</h2>
-                <button onclick="this.closest('.modal').remove()" class="btn-close">&times;</button>
+                <button onclick="this.closest('.modal').remove()" class="btn-close" aria-label="Cerrar">${Icon.html('x')}</button>
             </div>
             <div class="modal-body" style="padding:1.5rem">
                 <div style="background:var(--bg-subtle);padding:1rem;border-radius:8px;margin-bottom:1rem">
@@ -313,7 +313,7 @@ RPETracker.prototype.showRTPProgram = function(injuryId) {
         <div class="modal-content" style="max-width: 900px;">
             <div class="modal-header">
                 <h2>📋 Programa Return to Play - ${esc(player.name)}</h2>
-                <button onclick="this.closest('.modal').remove()" class="btn-close">&times;</button>
+                <button onclick="this.closest('.modal').remove()" class="btn-close" aria-label="Cerrar">${Icon.html('x')}</button>
             </div>
             <div style="padding: 1.5rem; max-height: 70vh; overflow-y: auto;">
                 <div style="background: #f5f5f5; padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem;">
@@ -554,7 +554,7 @@ RPETracker.prototype.openClinicalNotesPanel = function(filterPlayerId) {
         <div class="modal-content" style="max-width:720px">
             <div class="modal-header">
                 <h2>📓 Diario de Notas Clínicas</h2>
-                <button onclick="this.closest('.modal').remove()" class="btn-close">&times;</button>
+                <button onclick="this.closest('.modal').remove()" class="btn-close" aria-label="Cerrar">${Icon.html('x')}</button>
             </div>
             <div id="clinicalNotesPanelContent" style="padding:1.5rem;max-height:75vh;overflow-y:auto"></div>
         </div>`;

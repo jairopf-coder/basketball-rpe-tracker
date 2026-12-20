@@ -1030,7 +1030,7 @@ class RPETracker {
             <div class="modal-content modal-small">
                 <div class="modal-header">
                     <h2>📥 Exportar CSV</h2>
-                    <button class="btn-close" onclick="document.getElementById('csvExportModal').remove()">&times;</button>
+                    <button class="btn-close" aria-label="Cerrar" onclick="document.getElementById('csvExportModal').remove()">${Icon.html('x')}</button>
                 </div>
                 <div class="form-group">
                     <label>Rango de fechas</label>

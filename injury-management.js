@@ -614,7 +614,7 @@ RPETracker.prototype.openAddInjuryModal = function(playerId = null) {
         <div class="modal-content">
             <div class="modal-header">
                 <h2>🏥 Registrar Lesión</h2>
-                <button onclick="this.closest('.modal').remove()" class="btn-close">&times;</button>
+                <button onclick="this.closest('.modal').remove()" class="btn-close" aria-label="Cerrar">${Icon.html('x')}</button>
             </div>
             <form id="injuryForm" style="display:flex;flex-direction:column;flex:1;min-height:0">
                 <div class="modal-body" style="padding: 1.5rem">
@@ -781,7 +781,7 @@ RPETracker.prototype.editInjuryModal = function(injuryId) {
         <div class="modal-content">
             <div class="modal-header">
                 <h2>✏️ Editar Lesión</h2>
-                <button onclick="this.closest('.modal').remove()" class="btn-close">&times;</button>
+                <button onclick="this.closest('.modal').remove()" class="btn-close" aria-label="Cerrar">${Icon.html('x')}</button>
             </div>
             <form id="editInjuryForm" style="display:flex;flex-direction:column;flex:1;min-height:0">
                 <div class="modal-body" style="padding: 1.5rem">
