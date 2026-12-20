@@ -57,7 +57,7 @@ const hoverMoving = rules.filter(r => r.selector.includes(':hover') && MOVES.tes
 console.log('\nstyles.css');
 
 test('hay :hover con transform que comprobar (el análisis no está vacío)', () => {
-    assert.ok(hoverMoving.length >= 17, `solo se encontraron ${hoverMoving.length}`);
+    assert.ok(hoverMoving.length >= 15, `solo se encontraron ${hoverMoving.length}`);
 });
 
 test('ningún :hover con transform queda fuera de @media (hover: hover)', () => {
@@ -72,8 +72,8 @@ test('el @media (hover: hover) solo envuelve reglas :hover', () => {
 
 test('el feedback al pulsar (:active) sigue después de todos esos :hover', () => {
     const lastHover = Math.max(...hoverMoving.map(r => r.at));
-    const active = rules.find(r => r.selector.includes('.btn-primary:active:not(:disabled)'));
-    assert.ok(active, 'no se encontró la regla .btn-primary:active');
+    const active = rules.find(r => r.selector.includes('.btn-icon:active:not(:disabled)'));
+    assert.ok(active, 'no se encontró la regla .btn-icon:active');
     assert.ok(active.at > lastHover, 'el bloque :active quedó antes de algún :hover con transform');
 });
 

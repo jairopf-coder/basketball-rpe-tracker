@@ -503,40 +503,12 @@ header h1 {
 }
 
 /* Buttons */
-.btn-primary, .btn-secondary, .btn-danger, .btn-close {
+.btn-close {
     border: none;
-    padding: 0.75rem 1.5rem;
     border-radius: 8px;
-    font-size: 1rem;
     font-weight: 600;
     cursor: pointer;
     transition: all 0.3s;
-}
-
-.btn-primary {
-    background: var(--primary);
-    color: white;
-}
-
-@media (hover: hover) {
-    .btn-primary:hover {
-        background: #e55a00;
-        transform: translateY(-2px);
-        box-shadow: 0 4px 12px rgba(255, 102, 0, 0.3);
-    }
-}
-
-.btn-secondary {
-    background: var(--gray);
-    color: white;
-}
-
-.btn-danger {
-    background: var(--danger);
-    color: white;
-}
-
-.btn-close {
     background: transparent;
     color: var(--gray);
     font-size: 2rem;
@@ -2795,13 +2767,6 @@ header h1 {
         font-size: 0.85rem;
     }
 
-    /* Botones generales más grandes (mínimo 44px para toque) */
-    .btn-primary, .btn-secondary, .btn-danger {
-        min-height: 44px;
-        padding: 0.6rem 1rem;
-        font-size: 0.9rem;
-    }
-
     /* Dashboard y analíticas */
     .dashboard-container, .analytics-container,
     .players-container, .injury-container,
@@ -3469,28 +3434,6 @@ header h1 {
     .filter-select:focus {
         border-color: var(--primary);
         box-shadow: 0 0 0 3px rgba(255,102,0,0.08);
-    }
-
-    /* Botones generales más refinados */
-    .btn-primary {
-        border-radius: 8px;
-        font-size: 0.9rem;
-        padding: 0.6rem 1.25rem;
-        font-weight: 600;
-    }
-
-    @media (hover: hover) {
-        .btn-primary:hover {
-            transform: none;
-            box-shadow: 0 4px 12px rgba(255,102,0,0.25);
-        }
-    }
-
-    .btn-secondary {
-        border-radius: 8px;
-        font-size: 0.9rem;
-        padding: 0.6rem 1.1rem;
-        font-weight: 500;
     }
 
     /* RPE step 2 items */
@@ -11202,9 +11145,6 @@ textarea:focus-visible,
 /* Feedback al pulsar (botones y chips). Va casi al final a propósito: gana a los :hover por orden
    (los de botón llevan además :not(:disabled), que les da más especificidad).
    La transición corta solo afecta al momento de pulsar; al soltar vuelve con la transición base. */
-.btn-primary:active:not(:disabled),
-.btn-secondary:active:not(:disabled),
-.btn-danger:active:not(:disabled),
 .btn-filters-toggle:active:not(:disabled) {
     transform: scale(0.97);
     transition-duration: 0.1s;

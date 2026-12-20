@@ -42,7 +42,7 @@ test('descargar gráfico (×2) e imprimir informe: solo icono, .btn-ui--sm y ari
 test('gps-tracking-analytics.js: sin clases antiguas ni emojis en botones (salvo la ventana imprimible)', () => {
     const r = analizar({ f: AN }).totales;
     assert.strictEqual(r.primary + r.secondary + r.danger, 0);
-    assert.strictEqual(r.lineasEmoji, 2, 'solo quedan print-btn y close-btn de la ventana imprimible');
+    assert.strictEqual(r.lineasExcepcion, 2, 'solo quedan print-btn y close-btn de la ventana imprimible');
     assert.ok(/<button class="print-btn" onclick="window\.print\(\)">/.test(AN));
 });
 

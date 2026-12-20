@@ -34,7 +34,7 @@ test('dashboard-renderer.js y dashboard-alerts.js: ninguna línea de botón con 
         assert.strictEqual(analizar({ [f]: read(f) }).totales.lineasEmoji, 0, f));
 });
 test('team-status.js: solo quedan los 2 botones del informe imprimible (ventana propia, sin sprite)', () => {
-    assert.strictEqual(analizar({ f: read('team-status.js') }).totales.lineasEmoji, 2);
+    assert.strictEqual(analizar({ f: read('team-status.js') }).totales.lineasExcepcion, 2);
 });
 test('cada Icon.html(...) de Inicio existe en el sprite', () => {
     const usados = new Set();
