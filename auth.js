@@ -180,7 +180,7 @@ const AppAuth = {
 
                     <div id="login-error" class="login-error" style="display:${errorMsg ? 'block' : 'none'}">${errorMsg ? esc(errorMsg) : ''}</div>
 
-                    <button type="button" class="btn-ui btn-ui--primary" id="login-btn" onclick="AppAuth.handleLogin()"><span class="btn-label">${esc(t('loginBtn'))}</span></button>
+                    <button type="button" class="btn-ui btn-ui--primary btn-ui--lg" id="login-btn" onclick="AppAuth.handleLogin()"><span class="btn-label">${esc(t('loginBtn'))}</span></button>
                 </div>
 
                 <details class="login-install-help">
@@ -968,7 +968,7 @@ const AppAuth = {
                                 </button>`).join('')}
                         </div>
                     </div>
-                    <button type="button" class="btn-ui btn-ui--primary" id="wl-submit-btn" onclick="AppAuth.submitWellness()" disabled><span class="btn-label">Enviar respuestas</span></button>
+                    <button type="button" class="btn-ui btn-ui--primary btn-ui--lg" id="wl-submit-btn" onclick="AppAuth.submitWellness()" disabled><span class="btn-label">Enviar respuestas</span></button>
                 </div>
 
                 <div id="wl-step-done" class="wl-step" style="display:none">

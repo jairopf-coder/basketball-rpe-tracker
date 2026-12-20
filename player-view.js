@@ -345,7 +345,7 @@ const PlayerView = (() => {
                 ${_renderDateField()}
                 <button
                     type="button"
-                    class="btn-ui btn-ui--primary"
+                    class="btn-ui btn-ui--primary btn-ui--lg"
                     id="pv-submit-btn"
                     onclick="PlayerView._onSubmitWellness()"
                     ${_allWellnessAnswered() ? '' : 'disabled'}
@@ -404,7 +404,7 @@ const PlayerView = (() => {
             </div>
             <button
                 type="button"
-                class="btn-ui btn-ui--primary"
+                class="btn-ui btn-ui--primary btn-ui--lg"
                 id="pv-rpe-submit-btn"
                 onclick="PlayerView._onSubmitRpe()"
                 ${v > 0 ? '' : 'disabled'}

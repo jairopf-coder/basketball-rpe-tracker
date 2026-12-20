@@ -9801,6 +9801,9 @@ details[open] .ewma-toggle-hint { display: none; }
 .btn-ui--sm { min-height: 32px; padding: 0 0.7rem; gap: 0.35rem; font-size: 0.8rem; }
 .btn-ui--sm.btn-ui--icon { width: 32px; padding: 0; }
 .btn-ui--sm .ti { font-size: 1rem; }
+/* Grande (envíos de la jugadora, pensados para el pulgar): 48 px de alto, por encima de los 44 px recomendados */
+.btn-ui--lg { min-height: 48px; padding: 0 1.25rem; font-size: 1rem; }
+.btn-ui--lg .ti { font-size: 1.3rem; }
 /* Acción principal (naranja relleno) y destructiva (rojo relleno); Cancelar/Cerrar son el .btn-ui normal */
 .btn-ui--primary { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
 .btn-ui--danger { background: var(--danger); border-color: var(--danger); color: #fff; font-weight: 600; }
