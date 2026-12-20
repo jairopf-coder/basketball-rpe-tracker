@@ -1,6 +1,6 @@
 // test/botones-cierres.test.js
 // Fase 10: cierres (✕ y ×) migrados al icono Tabler "x", cada uno con su clase y con aria-label.
-// 10a = .btn-close. Las siguientes subfases (10b, 10c) añaden sus familias a FAMILIAS.
+// 10a = .btn-close; 10b = .modal-close, .wb-close, .bn-more-close y el cierre de wellness. 10c añade sus familias a FAMILIAS.
 // Ejecutar con:  node test/botones-cierres.test.js
 'use strict';
 const assert = require('assert');
@@ -31,6 +31,9 @@ function botonesConClase(clase) {
 // Cada familia: clase y mínimo de botones esperados (red de seguridad contra perder alguno)
 const FAMILIAS = [
     { clase: 'btn-close', min: 20 },
+    { clase: 'modal-close', min: 15 },
+    { clase: 'wb-close', min: 2 },
+    { clase: 'bn-more-close', min: 1 },
 ];
 
 console.log('\nCierres con icono Tabler');
@@ -51,6 +54,13 @@ FAMILIAS.forEach(({ clase, min }) => {
     });
 });
 
+// close-btn también lo usan las ventanas imprimibles (otro documento, no se tocan): solo se comprueba el de la app
+test('wellness.js: el cierre del modal de bienestar (.close-btn) lleva icono x y aria-label', () => {
+    const b = read('wellness.js').match(/<button class="close-btn"[^>]*closeWellnessModal[^>]*>[\s\S]*?<\/button>/);
+    assert.ok(b, 'no encuentro el botón');
+    assert.ok(b[0].includes("Icon.html('x')") && /aria-label="Cerrar"/.test(b[0]) && !GLIFO.test(b[0]));
+});
+
 console.log('\nSprite y CSS');
 test('el símbolo ti-x existe con los dos trazos oficiales de Tabler', () => {
     const m = html.match(/<symbol id="ti-x"[\s\S]*?<\/symbol>/);
@@ -65,6 +75,11 @@ test('Icon.html("x") apunta a #ti-x con aria-hidden (icono decorativo)', () => {
 test('.btn-close centra el icono y el icono no recibe el clic (pointer-events: none)', () => {
     assert.ok(/\.btn-close\s*\{[^}]*display:\s*flex[^}]*align-items:\s*center[^}]*justify-content:\s*center/.test(css));
     assert.ok(/\.btn-close \.ti\s*\{[^}]*pointer-events:\s*none/.test(css));
+});
+test('modal-close y el close-btn del modal de wellness impiden que el icono reciba el clic; bn-more-close ajusta el tamaño', () => {
+    assert.ok(/\.modal-close \.ti[^{]*\{[^}]*pointer-events:\s*none/.test(css));
+    assert.ok(/\.modal-header \.close-btn \.ti[^{]*\{[^}]*pointer-events:\s*none/.test(css));
+    assert.ok(/\.bn-more-close \.ti\s*\{[^}]*font-size[^}]*pointer-events:\s*none/.test(css));
 });
 test('la cabecera de pre-sesión ajusta el tamaño del icono', () => {
     assert.ok(/\.presession-header \.btn-close \.ti\s*\{[^}]*font-size/.test(css));

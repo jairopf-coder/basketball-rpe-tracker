@@ -1244,7 +1244,7 @@ RPETracker.prototype.showTestsReportMenu = function() {
         <div class="modal-content modal-content--wide">
             <div class="modal-header">
                 <div class="modal-header-inner"><h2>📊 Informe y Excel de Tests Físicos</h2></div>
-                <button class="modal-close" onclick="document.getElementById('testsReportModal').classList.remove('active')">✕</button>
+                <button class="modal-close" onclick="document.getElementById('testsReportModal').classList.remove('active')" aria-label="Cerrar">${Icon.html('x')}</button>
             </div>
             <div class="modal-body" style="padding:1.25rem">
                 <div style="margin-bottom:1.25rem">

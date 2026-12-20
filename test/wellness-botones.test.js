@@ -59,11 +59,12 @@ test('modal de registro y modal rápido: Cancelar contorneado y Guardar naranja 
 
 console.log('\nLimpieza');
 
-test('sin clases antiguas ni emojis en botones (solo quedan los dos ✕ de cierre, para la pasada final)', () => {
+test('sin clases antiguas, sin emojis ni ✕ en botones (los dos cierres ya usan el icono x, fase 10b)', () => {
     const r = analizar({ W }).totales;
     assert.strictEqual(r.primary + r.secondary + r.danger, 0);
-    assert.strictEqual(r.lineasEmoji, 2);
-    assert.ok(/class="close-btn"[^>]*>✕/.test(W) && /class="wb-close"[^>]*>✕/.test(W));
+    assert.strictEqual(r.lineasEmoji, 0);
+    assert.ok(!W.includes('✕'));
+    assert.ok(/class="close-btn"[^>]*closeWellnessModal[^>]*>\$\{Icon\.html\('x'\)\}/.test(W) && /class="wb-close"[^>]*>\$\{Icon\.html\('x'\)\}/.test(W));
 });
 test('.btn-danger-sm ya no existe y .wh-more no fuerza display:block', () => {
     assert.ok(!W.includes('btn-danger-sm'));

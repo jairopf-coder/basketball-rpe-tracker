@@ -349,7 +349,7 @@ RPETracker.prototype.openGpsImportFromTab = function() {
         <div class="modal-content" style="max-width:480px;">
             <div class="modal-header">
                 <h2>📤 Importar CSV de Oli</h2>
-                <button class="modal-close" onclick="document.getElementById('gpsImportPickSessionModal').classList.remove('active')">✕</button>
+                <button class="modal-close" onclick="document.getElementById('gpsImportPickSessionModal').classList.remove('active')" aria-label="Cerrar">${Icon.html('x')}</button>
             </div>
             <div class="modal-body">
                 <p style="font-size:0.9rem;color:var(--text-secondary,#666);margin-bottom:12px;">
@@ -489,7 +489,7 @@ RPETracker.prototype._showGpsImportConfirmModal = function(sessionGroupId, match
         <div class="modal-content" style="max-width:560px;max-height:85vh;max-height:85dvh;">
             <div class="modal-header">
                 <h2>📡 Confirmar datos GPS importados</h2>
-                <button class="modal-close" onclick="document.getElementById('gpsImportModal').classList.remove('active')">✕</button>
+                <button class="modal-close" onclick="document.getElementById('gpsImportModal').classList.remove('active')" aria-label="Cerrar">${Icon.html('x')}</button>
             </div>
             <div class="modal-body">
                 ${dateWarningHtml}

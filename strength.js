@@ -659,7 +659,7 @@ RPETracker.prototype._openGymSessionDetail = function(sessionId) {
                     <h2>${isPlan ? '📋 Plan' : '📊 Plan vs Real'} — ${gs.date}</h2>
                 </div>
                 <button class="modal-close"
-                    onclick="document.getElementById('gymDetailModal').classList.remove('active')">✕</button>
+                    onclick="document.getElementById('gymDetailModal').classList.remove('active')" aria-label="Cerrar">${Icon.html('x')}</button>
             </div>
             <div class="modal-body" style="padding:1.25rem;max-height:70vh;overflow-y:auto">
                 ${tonnageHTML}
@@ -804,7 +804,7 @@ RPETracker.prototype._renderExecModal = function(modal) {
                     <h2>✅ Registrar ejecución — ${gs.date}</h2>
                 </div>
                 <button class="modal-close"
-                    onclick="window.rpeTracker._execDraft={};window.rpeTracker._execSessions=[];document.getElementById('execModal').classList.remove('active')">✕</button>
+                    onclick="window.rpeTracker._execDraft={};window.rpeTracker._execSessions=[];document.getElementById('execModal').classList.remove('active')" aria-label="Cerrar">${Icon.html('x')}</button>
             </div>
             <div class="modal-body" style="padding:0;overflow:hidden;display:flex;flex-direction:column;max-height:75vh">
                 ${navHTML}
@@ -973,7 +973,7 @@ RPETracker.prototype._renderGymModal = function(modal) {
                         <span class="gym-step-dot ${this._gymStep===2?'active':''}">2</span>
                     </div>
                 </div>
-                <button class="modal-close" onclick="document.getElementById('gymSessionModal').classList.remove('active')">✕</button>
+                <button class="modal-close" onclick="document.getElementById('gymSessionModal').classList.remove('active')" aria-label="Cerrar">${Icon.html('x')}</button>
             </div>
             <div class="modal-body gym-modal-body">
                 <div class="gym-modal-top">
@@ -1512,7 +1512,7 @@ RPETracker.prototype._renderTemplatesModal = function(modal) {
         <div class="modal-content modal-content--wide">
             <div class="modal-header">
                 <div class="modal-header-inner"><h2>📋 Plantillas de Sesión</h2></div>
-                <button class="modal-close" onclick="document.getElementById('gymTemplatesModal').classList.remove('active')">✕</button>
+                <button class="modal-close" onclick="document.getElementById('gymTemplatesModal').classList.remove('active')" aria-label="Cerrar">${Icon.html('x')}</button>
             </div>
             <div class="modal-body" style="padding:1.25rem">
                 <div class="lib-section">${listHTML}</div>
@@ -1620,7 +1620,7 @@ RPETracker.prototype._renderLibraryModal = function(modal) {
         <div class="modal-content modal-content--wide">
             <div class="modal-header">
                 <div class="modal-header-inner"><h2>📚 Biblioteca de Ejercicios</h2></div>
-                <button class="modal-close" onclick="document.getElementById('exerciseLibraryModal').classList.remove('active')">✕</button>
+                <button class="modal-close" onclick="document.getElementById('exerciseLibraryModal').classList.remove('active')" aria-label="Cerrar">${Icon.html('x')}</button>
             </div>
             <div class="modal-body" style="padding:1.25rem">
                 ${sectionsHTML}
@@ -2162,7 +2162,7 @@ RPETracker.prototype._openNewTest = function(preselectedPlayerId, editSessionId)
         <div class="modal-content modal-content--wide">
             <div class="modal-header">
                 <div class="modal-header-inner"><h2>${isEdit ? '✏️ Editar Test de Rendimiento' : '📊 Nuevo Test de Rendimiento'}</h2></div>
-                <button class="modal-close" onclick="document.getElementById('testModal').classList.remove('active')">✕</button>
+                <button class="modal-close" onclick="document.getElementById('testModal').classList.remove('active')" aria-label="Cerrar">${Icon.html('x')}</button>
             </div>
             <div class="modal-body" style="padding:1.25rem">
                 <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;margin-bottom:1.5rem">

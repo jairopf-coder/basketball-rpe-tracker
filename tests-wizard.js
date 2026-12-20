@@ -394,7 +394,7 @@ RPETracker.prototype._twRender = function() {
         <div class="modal-content modal-content--wide">
             <div class="modal-header">
                 <div class="modal-header-inner"><h2>${titles[step]}</h2></div>
-                <button class="modal-close" onclick="window.rpeTracker._twClose()" aria-label="Cerrar">✕</button>
+                <button class="modal-close" onclick="window.rpeTracker._twClose()" aria-label="Cerrar">${Icon.html('x')}</button>
             </div>
             ${body}
         </div>`;
