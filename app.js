@@ -903,7 +903,7 @@ class RPETracker {
             this._matchesListenerSet = true;
             window.firebaseSync.onMatchesChange((updated) => {
                 this.matches = updated.sort((a, b) => a.date.localeCompare(b.date));
-                if (this.currentView === 'calendar') this.renderObjectives();
+                if (this.currentView === 'calendar') this._refreshMatchViews();
                 this._scheduleRender('dashboard');
             });
         }

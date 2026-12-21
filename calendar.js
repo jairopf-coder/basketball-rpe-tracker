@@ -70,7 +70,8 @@ RPETracker.prototype.renderCalendar = function(year, month) {
             }
         }
 
-        dayData.push({ day, isToday, slots, avgRatio, ratioColor, individualCount });
+        const matches = this._calMatchesOn(toLocalISODate(currentDate));
+        dayData.push({ day, isToday, slots, avgRatio, ratioColor, individualCount, matches });
     }
 
     const isMobile = window.matchMedia('(max-width: 768px)').matches;
@@ -113,8 +114,9 @@ RPETracker.prototype._renderCalendarGrid = function(year, month, dayData, slotLa
         html += '<div class="calendar-day empty"></div>';
     }
 
-    dayData.forEach(({ day, isToday, slots, avgRatio, ratioColor, individualCount }) => {
-        const dayClass = 'calendar-day' + (isToday ? ' today' : '') + (slots.length > 0 ? ' has-sessions' : '');
+    dayData.forEach(({ day, isToday, slots, avgRatio, ratioColor, individualCount, matches = [] }) => {
+        const dayClass = 'calendar-day' + (isToday ? ' today' : '') + (slots.length > 0 ? ' has-sessions' : '')
+            + (matches.length > 0 && slots.length === 0 ? ' match-only' : '');
 
         let sessionHTML = '';
         if (slots.length === 1) {
@@ -139,6 +141,7 @@ RPETracker.prototype._renderCalendarGrid = function(year, month, dayData, slotLa
             sessionHTML += `<span class="ratio-badge" style="background:${ratioColor};color:white;">${avgRatio.toFixed(1)}</span>`;
         }
         sessionHTML += this._calIndividualBadge(individualCount);
+        sessionHTML = this._calMatchLines(matches, slots) + sessionHTML;
 
         html += `
             <div class="${dayClass}" onclick="window.rpeTracker?.showDaySessions(${year},${month},${day})"
@@ -163,13 +166,14 @@ RPETracker.prototype._renderCalendarAgenda = function(year, month, dayData, slot
     const FIRST_COL_DAYS = 15; // columna izquierda: días 1-15; la derecha: del 16 al final
     const rows = [];
 
-    dayData.forEach(({ day, isToday, slots, avgRatio, ratioColor, individualCount }) => {
+    dayData.forEach(({ day, isToday, slots, avgRatio, ratioColor, individualCount, matches = [] }) => {
         const dow = (new Date(year, month, day).getDay() + 6) % 7;
-        const rowClass = 'cal-agenda-row' + (isToday ? ' today' : '') + (slots.length > 0 ? ' has-sessions' : '');
+        const rowClass = 'cal-agenda-row' + (isToday ? ' today' : '') + (slots.length > 0 ? ' has-sessions' : '')
+            + (matches.length > 0 && slots.length === 0 ? ' match-only' : '');
 
         let sessionHTML = '';
         if (slots.length === 0) {
-            sessionHTML = individualCount > 0 ? '' : '<span class="cal-agenda-empty">—</span>';
+            sessionHTML = individualCount > 0 || matches.length > 0 ? '' : '<span class="cal-agenda-empty">—</span>';
         } else if (slots.length === 1) {
             const slot   = slots[0];
             const avgRPE = (slot.entries.reduce((s, x) => s + x.rpe, 0) / slot.entries.length).toFixed(1);
@@ -192,6 +196,7 @@ RPETracker.prototype._renderCalendarAgenda = function(year, month, dayData, slot
             sessionHTML += `<span class="ratio-badge" style="background:${ratioColor};color:white;">${avgRatio.toFixed(1)}</span>`;
         }
         sessionHTML += this._calIndividualBadge(individualCount);
+        sessionHTML = this._calMatchLines(matches, slots) + sessionHTML;
 
         rows.push(`
             <div class="${rowClass}" onclick="window.rpeTracker?.showDaySessions(${year},${month},${day})"
@@ -211,6 +216,41 @@ RPETracker.prototype._renderCalendarAgenda = function(year, month, dayData, slot
         + '<div class="cal-agenda-col">' + rows.slice(0, FIRST_COL_DAYS).join('') + '</div>'
         + '<div class="cal-agenda-col">' + rows.slice(FIRST_COL_DAYS).join('') + '</div>'
         + '</div>';
+};
+
+// ========== PARTIDOS PROGRAMADOS (Próximos objetivos) ==========
+
+RPETracker.prototype._calMatchesOn = function(dateStr) {
+    return (this.matches || []).filter(m => m.date === dateStr);
+};
+
+// Línea «vs Rival» de cada partido del día. Si ya hay una sesión de tipo partido,
+// va sin icono porque la línea de la sesión ya lo muestra. No cuenta en RPE ni ratio.
+RPETracker.prototype._calMatchLines = function(matches, slots) {
+    const icon = slots.some(s => s.type === 'match') ? '' : '🏟️ ';
+    return matches.map(m => {
+        const rival = esc(m.rival || '—');
+        return `<span class="cal-match" title="Partido vs ${rival}">${icon}vs ${rival}</span>`;
+    }).join('');
+};
+
+// Bloque con los datos del partido, arriba en el detalle del día.
+RPETracker.prototype._calMatchDetail = function(m) {
+    const hasValue = v => v !== '' && v !== undefined && v !== null;
+    const competition = m.competition === 'friendly' ? 'Amistoso' : (m.competition || 'Liga');
+    const result = hasValue(m.localScore) && hasValue(m.visitorScore)
+        ? `${m.localTeam || 'Local'} ${m.localScore} – ${m.visitorScore} ${m.visitorTeam || 'Visitante'}`
+        : '';
+    const meta = [m.time, m.venue === 'casa' ? 'Casa' : m.venue, competition, result]
+        .filter(Boolean).map(v => esc(v)).join(' &nbsp;·&nbsp; ');
+    return `
+        <div class="cal-modal-slot">
+            <div class="cal-modal-slot-header">
+                <span class="cal-modal-slot-title">🏟️ vs ${esc(m.rival || '—')}</span>
+                <span class="cal-modal-slot-meta">${meta}</span>
+            </div>
+        </div>
+    `;
 };
 
 // Marca pequeña en un día con sesiones INDIVIDUALES (jugadoras lesionadas o no disponibles ese
@@ -237,6 +277,7 @@ RPETracker.prototype._renderCalendarInfoCard = function() {
                 <ul style="margin-left:1.25rem;color:var(--gray);line-height:1.5">
                     <li><strong>🏀 / 🏟️ + número:</strong> tipo de sesión (entrenamiento o partido) y cuántas jugadoras tienen RPE registrado ese día.</li>
                     <li><strong>RPE 6.2:</strong> media del esfuerzo percibido (escala 1–10) de esas jugadoras en la sesión.</li>
+                    <li><strong>vs Rival:</strong> partido de «Próximos objetivos». Con borde discontinuo si todavía no hay ninguna sesión registrada ese día.</li>
                     <li><strong>2 sesiones:</strong> si hay más de una sesión el mismo día, aparece una línea por turno (Mañana, Tarde o Noche) con su RPE medio.</li>
                     <li><strong>Etiqueta de color (ej. 1.1):</strong> ratio A:C medio de las jugadoras que entrenaron ese día, calculado con las sesiones hasta esa fecha. Compara la carga reciente (agudo) con la habitual (crónico).
                         <div style="margin-top:0.25rem">
@@ -263,14 +304,16 @@ RPETracker.prototype.showDaySessions = function(year, month, day) {
     const date    = new Date(year, month, day);
     const entries = this.sessions.filter(s => s.date.slice(0, 10) === toLocalISODate(date));
 
-    if (entries.length === 0) { AppAlert.show('No hay sesiones en este día'); return; }
+    const matches = this._calMatchesOn(toLocalISODate(date));
+
+    if (entries.length === 0 && matches.length === 0) { AppAlert.show('No hay sesiones en este día'); return; }
 
     const slots     = this.groupSessionsBySlot(entries);
     const slotLabel = { morning: 'Mañana', afternoon: 'Tarde', evening: 'Noche' };
     const slotOrder = { morning: 0, afternoon: 1, evening: 2 };
     slots.sort((a, b) => (slotOrder[a.timeOfDay] ?? 9) - (slotOrder[b.timeOfDay] ?? 9));
 
-    let html = '';
+    let html = matches.map(m => this._calMatchDetail(m)).join('');
     let anyOut = false;   // ¿hay alguna jugadora fuera del grupo ese día?
 
     slots.forEach(slot => {
@@ -363,7 +406,7 @@ RPETracker.prototype.showDaySessions = function(year, month, day) {
     modal.innerHTML = `
         <div class="modal-content cal-modal-content">
             <div class="modal-header">
-                <h2 id="${labelId}">Sesiones del ${day}/${month + 1}/${year}</h2>
+                <h2 id="${labelId}">${entries.length ? 'Sesiones' : 'Partido'} del ${day}/${month + 1}/${year}</h2>
                 <button onclick="document.getElementById('${MODAL_ID}')?.remove()" class="btn-close" aria-label="Cerrar">${Icon.html('x')}</button>
             </div>
             <div class="cal-modal-body">${html}</div>
