@@ -16,7 +16,7 @@ RPETracker.prototype.groupSessionsBySlot = function(entries) {
 // ========== CALENDAR VIEW ==========
 
 RPETracker.prototype.renderCalendar = function(year, month) {
-    const container = document.getElementById('calendarView');
+    const container = document.getElementById('calendarContainer');
     if (!container) return;
 
     const firstDay           = new Date(year, month, 1);

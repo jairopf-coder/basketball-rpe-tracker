@@ -188,7 +188,7 @@ RPETracker.prototype.renderDashboard = function() {
                 <span class="db-kpi-val">${this.activePlayers.length - pendingCount}/${this.activePlayers.length}</span>
                 <span class="db-kpi-lbl">wellness hoy</span>
             </div>
-            <div class="db-kpi db-kpi--match" onclick="window.rpeTracker?.switchView('objectives')" title="Ver próximos objetivos">
+            <div class="db-kpi db-kpi--match" onclick="window.rpeTracker?.goToObjectives()" title="Ver próximos objetivos">
                 <span class="db-kpi-val db-kpi-val--match">${nextMatchHtml}</span>
                 <span class="db-kpi-lbl">${nextMatchSub}</span>
             </div>`;
@@ -1050,7 +1050,7 @@ RPETracker.prototype.showDashboardDaySummary = function(dateStr) {
 // Abre el formulario de edición de un partido desde el resumen del día
 RPETracker.prototype._dbCalGoEditMatch = function(matchId) {
     document.getElementById('dbDaySummaryModal')?.remove();
-    this.switchView('objectives');
+    this.goToObjectives();
     if (typeof this._objShowForm === 'function') this._objShowForm(matchId);
 };
 
