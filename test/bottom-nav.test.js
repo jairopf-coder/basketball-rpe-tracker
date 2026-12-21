@@ -135,7 +135,7 @@ test('"Más" pasa de 14 a solo Equipo y Rendimiento, cada uno con su título', (
     assert.deepStrictEqual(J(e.BN.moreGroups()), ['equipo', 'rendimiento']);
     const h = e.els.bnMoreBody.innerHTML;
     assert.ok(/bn-more-title">Equipo</.test(h) && /bn-more-title">Rendimiento</.test(h));
-    assert.strictEqual((h.match(/class="bn-more-item"/g) || []).length, 5);
+    assert.strictEqual((h.match(/class="bn-more-item"/g) || []).length, 4);
     assert.ok(/bn-more-icon" aria-hidden="true"><svg class="ti"[^>]*><use href="#ti-barbell"\/><\/svg><\/span>/.test(h) && />Gimnasio</.test(h), 'icono Tabler y texto separados del label');
     assert.ok(!/🏋️/.test(h), 'el emoji no se duplica');
 });
@@ -161,7 +161,7 @@ test('para CADA pantalla se resalta exactamente UN botón, y el correcto', () =>
 
 test('Equipo y Rendimiento resaltan "Más"; Carga y Salud resaltan su propia pestaña', () => {
     const e = loadBottomNav();
-    const expect = { players: 'more', teamstatus: 'more', objectives: 'more', gym: 'more', tests: 'more',
+    const expect = { players: 'more', teamstatus: 'more', gym: 'more', tests: 'more',
                      teamload: 'carga', calendar: 'carga', wellness: 'salud', rehab: 'salud', dashboard: 'dashboard' };
     for (const [view, tab] of Object.entries(expect)) { e.BN.syncToView(view); assert.deepStrictEqual(J(e.activeGroups()), [tab], view); }
 });
@@ -265,9 +265,9 @@ test('píldora: aparece en CADA pantalla de un grupo con items (Carga, Salud, Eq
 
 test('píldora: muestra icono y nombre del apartado activo (label "<emoji> <texto>" separado por el primer espacio)', () => {
     const e = loadBottomNav();
-    e.BN.syncToView('objectives');
-    assert.ok(e.els.bnPillIcon.innerHTML.includes('<use href="#ti-target"/>'), 'icono Tabler en la píldora');
-    assert.strictEqual(e.els.bnPillLabel.textContent, 'Próximos objetivos');
+    e.BN.syncToView('teamstatus');
+    assert.ok(e.els.bnPillIcon.innerHTML.includes('<use href="#ti-traffic-lights"/>'), 'icono Tabler en la píldora');
+    assert.strictEqual(e.els.bnPillLabel.textContent, 'Estado equipo');
     e.BN.syncToView('gpsanalytics');
     assert.strictEqual(e.els.bnPillLabel.textContent, 'GPS');
 });
@@ -286,11 +286,11 @@ test('lista: se genera desde NavMenu.groups, un botón por apartado, y marca SOL
     assert.strictEqual(e.els.bnPanel.attrs['aria-label'], 'Salud', 'la lista se nombra con el grupo');
 });
 
-test('lista: icono y texto van separados, y "Próximos objetivos" llega entero (el recorte es cosa del CSS)', () => {
-    const e = loadBottomNav(); e.BN.syncToView('objectives');
+test('lista: icono y texto van separados, y "Estado equipo" llega entero (el recorte es cosa del CSS)', () => {
+    const e = loadBottomNav(); e.BN.syncToView('teamstatus');
     const h = e.els.bnPanelList.innerHTML;
-    assert.ok(/bn-panel-icon" aria-hidden="true"><svg class="ti"[^>]*><use href="#ti-target"\/><\/svg><\/span>/.test(h) && />Próximos objetivos</.test(h));
-    assert.ok(!/🎯/.test(h), 'el emoji no se duplica');
+    assert.ok(/bn-panel-icon" aria-hidden="true"><svg class="ti"[^>]*><use href="#ti-traffic-lights"\/><\/svg><\/span>/.test(h) && />Estado equipo</.test(h));
+    assert.ok(!/🚦/.test(h), 'el emoji no se duplica');
 });
 
 test('un grupo nuevo en NavMenu.groups tiene píldora y lista sin tocar BottomNav', () => {
@@ -340,10 +340,10 @@ test('lista: elegir un apartado navega, cierra la lista, devuelve el foco a la p
 });
 
 test('lista: elegir un apartado de Equipo navega y deja resaltado "Más"', () => {
-    const e = loadBottomNav(); e.BN.syncToView('players'); e.BN.togglePanel(); e.BN.selectPanel('objectives');
-    assert.deepStrictEqual(J(e.visited), ['objectives']);
+    const e = loadBottomNav(); e.BN.syncToView('players'); e.BN.togglePanel(); e.BN.selectPanel('teamstatus');
+    assert.deepStrictEqual(J(e.visited), ['teamstatus']);
     assert.deepStrictEqual(J(e.activeGroups()), ['more']);
-    assert.strictEqual(e.els.bnPillLabel.textContent, 'Próximos objetivos');
+    assert.strictEqual(e.els.bnPillLabel.textContent, 'Estado equipo');
 });
 
 test('lista: Escape la cierra y devuelve el foco a la píldora; con la lista cerrada no hace nada', () => {
@@ -420,9 +420,9 @@ test('iconos: el cajón «Más» usa el emoji si falta el símbolo', () => {
 
 test('iconos: si falta el campo icon o el símbolo del sprite, se usa el emoji del label (nunca un hueco)', () => {
     const e = loadBottomNav();
-    delete e.els['ti-target'];                       // símbolo que falta
-    e.BN.syncToView('objectives');
-    assert.ok(e.els.bnPillIcon.innerHTML === '🎯' && e.els.bnPanelList.innerHTML.includes('>🎯<'));
+    delete e.els['ti-traffic-lights'];                       // símbolo que falta
+    e.BN.syncToView('teamstatus');
+    assert.ok(e.els.bnPillIcon.innerHTML === '🚦' && e.els.bnPanelList.innerHTML.includes('>🚦<'));
     e.NM.groups.carga.items[0].icon = undefined;     // campo que falta
     e.BN.syncToView('teamload');
     assert.strictEqual(e.els.bnPillIcon.innerHTML, '🔥');
@@ -456,7 +456,7 @@ test('indicador: sigue a la pestaña resaltada (Carga 100%, Salud 200%) y desde 
 
 test('indicador: una pantalla de Equipo/Rendimiento lo lleva a «Más» (300%) y una navegación sin la barra también lo mueve', () => {
     const e = loadBottomNav(); e.BN.init();
-    e.BN.syncToView('objectives'); assert.strictEqual(indX(e), 'translateX(300%)');
+    e.BN.syncToView('teamstatus'); assert.strictEqual(indX(e), 'translateX(300%)');
     e.BN.syncToView('wellness'); assert.strictEqual(indX(e), 'translateX(200%)');
 });
 

@@ -37,7 +37,6 @@ const NavMenu = {
             items: [
                 { view: 'players',    icon: 'users', label: '👥 Jugadoras' },
                 { view: 'teamstatus', icon: 'traffic-lights', label: '🚦 Estado equipo' },
-                { view: 'objectives', icon: 'target', label: '🎯 Próximos objetivos' },
             ],
             default: 'players'
         },
@@ -533,6 +532,7 @@ class RPETracker {
                 if (typeof this.renderCalendar === 'function') {
                     this.renderCalendar(this.calendarYear, this.calendarMonth);
                 }
+                if (typeof this.renderObjectives === 'function') this.renderObjectives();
                 break;
             case 'injury':
                 if (typeof this.renderInjuryHub === 'function') {
@@ -551,9 +551,6 @@ class RPETracker {
                 break;
             case 'teamstatus':
                 if (typeof this.renderTeamStatus === 'function') this.renderTeamStatus();
-                break;
-            case 'objectives':
-                if (typeof this.renderObjectives === 'function') this.renderObjectives();
                 break;
             case 'wellness':
                 if (typeof this.renderWellnessDashboard === 'function') this.renderWellnessDashboard();
@@ -906,7 +903,7 @@ class RPETracker {
             this._matchesListenerSet = true;
             window.firebaseSync.onMatchesChange((updated) => {
                 this.matches = updated.sort((a, b) => a.date.localeCompare(b.date));
-                if (this.currentView === 'objectives') this.renderObjectives();
+                if (this.currentView === 'calendar') this.renderObjectives();
                 this._scheduleRender('dashboard');
             });
         }

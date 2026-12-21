@@ -215,6 +215,14 @@
             border-bottom: 1px solid var(--border);
             margin-bottom: 0.25rem;
         }
+        .obj-past-group { margin-top: 0.75rem; }
+        .obj-past-group > summary { cursor: pointer; padding: 0.75rem 0; }
+        .obj-past-group[open] > summary { margin-bottom: 0.6rem; }
+        /* Hueco para la cabecera y la navegación fijas al saltar desde Inicio */
+        #objectivesContainer { margin-top: 1.5rem; scroll-margin-top: 150px; }
+        @media (max-width: 768px) {
+            #objectivesContainer { scroll-margin-top: calc(70px + env(safe-area-inset-top, 0px)); }
+        }
         @media (max-width: 600px) {
             .obj-form-grid { grid-template-columns: 1fr; }
             .obj-form-grid .obj-field-full { grid-column: 1; }
@@ -246,6 +254,13 @@ function _generateId() {
     return 'match_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
 }
 
+// ── Acceso directo desde otras pantallas (Inicio) ─────────
+// Los objetivos viven bajo el calendario: abre esa vista y baja hasta ellos.
+RPETracker.prototype.goToObjectives = function () {
+    this.switchView('calendar');
+    document.getElementById('objectivesContainer')?.scrollIntoView({ block: 'start' });
+};
+
 // ── Render principal ───────────────────────────────────────
 RPETracker.prototype.renderObjectives = function () {
     const container = document.getElementById('objectivesContainer');
@@ -274,8 +289,11 @@ RPETracker.prototype.renderObjectives = function () {
                 ${upcoming.map((m, i) => this._objMatchCard(m, i === 0)).join('')}
             ` : ''}
             ${past.length > 0 ? `
-                <div class="obj-section-title" style="margin-top:0.75rem">Disputados</div>
-                ${past.map(m => this._objMatchCard(m, false, true)).join('')}
+                <details class="obj-past-group" ${this._objPastOpen ? 'open' : ''}
+                         ontoggle="if (window.rpeTracker) window.rpeTracker._objPastOpen = this.open">
+                    <summary class="obj-section-title">Disputados (${past.length})</summary>
+                    <div class="obj-list">${past.map(m => this._objMatchCard(m, false, true)).join('')}</div>
+                </details>
             ` : ''}
         </div>
     </div>`;
