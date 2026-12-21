@@ -299,6 +299,12 @@ RPETracker.prototype.renderObjectives = function () {
     </div>`;
 };
 
+// Los partidos se ven en el calendario y en la lista: se repintan juntos.
+RPETracker.prototype._refreshMatchViews = function () {
+    if (typeof this.renderCalendar === 'function') this.renderCalendar(this.calendarYear, this.calendarMonth);
+    this.renderObjectives();
+};
+
 // ── Tarjeta de partido ─────────────────────────────────────
 RPETracker.prototype._objMatchCard = function (m, isNext, isPast) {
     const { day, month, weekday } = _formatDate(m.date);
@@ -443,7 +449,7 @@ RPETracker.prototype._objSave = function (editId) {
     this.matches.sort((a, b) => a.date.localeCompare(b.date));
     this.saveMatches();
     this._objCloseForm();
-    this.renderObjectives();
+    this._refreshMatchViews();
     this.showToast(editId ? 'Partido actualizado' : 'Partido añadido', 'success');
 };
 
@@ -452,7 +458,7 @@ RPETracker.prototype._objDelete = function (id) {
     if (!confirm('¿Eliminar este partido?')) return;
     this.matches = this.matches.filter(m => m.id !== id);
     this.saveMatches();
-    this.renderObjectives();
+    this._refreshMatchViews();
     this.showToast('Partido eliminado', 'success');
 };
 

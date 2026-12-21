@@ -11,6 +11,7 @@ const box = () => ({ innerHTML: '', scrolled: 0, scrollIntoView() { this.scrolle
 const els = { calendarContainer: box(), objectivesContainer: box() };
 const ctx = vm.createContext({
     Date, AppReady: { dom() {} }, Icon: { html: () => '' }, esc: s => String(s),
+    toLocalISODate: d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,
     window: { matchMedia: () => ({ matches: true }), addEventListener() {} },
     document: { getElementById: id => els[id] || null, createElement: () => ({}), head: { appendChild() {} } },
 });

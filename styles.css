@@ -1369,6 +1369,25 @@ header h1 {
     text-align: center;
 }
 
+/* Partido programado: línea «vs Rival» y borde discontinuo si aún no hay sesión */
+.calendar-day { min-width: 0; }
+
+.cal-match {
+    display: block;
+    max-width: 100%;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.calendar-day.match-only:not(.today),
+.cal-agenda-row.match-only:not(.today) {
+    border: 2px dashed var(--primary);
+}
+
 /* Tarjeta de info bajo el calendario: separarla de la rejilla */
 .ewma-info-box.cal-info-box {
     margin-top: 1rem;
