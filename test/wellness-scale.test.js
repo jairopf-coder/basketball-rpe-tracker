@@ -79,9 +79,9 @@ function rowCells(html, name) {
     const row = html.split('<div class="db-player-row">').find(r => r.includes(`<div class="db-player-name">${name}`));
     assert.ok(row, 'no se encontró la fila de ' + name);
     const cell = col => {
-        const m = new RegExp(`<div class="db-player-${col} (wh-[a-z]+)"[^>]*>(.*?)</div>`).exec(row);
+        const m = new RegExp(`<(div|span) class="db-player-${col} (wh-[a-z]+)"[^>]*>(.*?)</\\1>`).exec(row);
         assert.ok(m, `falta la celda ${col} de ${name}`);
-        return { cls: m[1], val: m[2] };
+        return { cls: m[2], val: m[3] };
     };
     return { ac: cell('ratio'), w: cell('wellness'), r: cell('readiness') };
 }
@@ -160,7 +160,7 @@ test('ni el ratio, ni el bienestar ni el readiness llevan fondo ni style, y no h
     const html = tableOf(make([entry('p1', 5, 5, 5, 5), entry('p2', 1, 1, 1, 1), entry('p3', 3, 3, 3, 3)]));
     assert.ok(!/class="db-player-(ratio|wellness|readiness)[^"]*"\s+style=/.test(html), 'el color de las celdas debe ir en clases');
     assert.ok(!html.includes('db-player-icon'), 'ya no hay columna de círculo');
-    const sinBarra = html.replace(/<div class="db-bar-fill"[^>]*>/g, '');
+    const sinBarra = html.replace(/<span class="db-bar-fill"[^>]*>/g, '');
     assert.ok(!/background/i.test(sinBarra), 'solo la barra de A:C lleva color de fondo');
     assert.ok(!/[🟢🟡🔴🔵🟠]/u.test(html), 'no quedan círculos de colores en la tabla');
 });

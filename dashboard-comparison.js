@@ -15,7 +15,7 @@
 
 'use strict';
 
-const DASH_SORT_KEYS    = ['ac', 'w', 'r'];
+const DASH_SORT_KEYS    = ['ac', 'rpe', 'w', 'r'];
 const DASH_SORT_DEFAULT = { key: 'ac', dir: 'desc' };
 // readinessLabel (ewma-calculator.js) es la única que conoce los umbrales del readiness;
 // aquí solo se traduce su clase a la clase de color del texto.
@@ -70,7 +70,36 @@ RPETracker.prototype._dashReadiness = function(playerId) {
     return { score, cls: (lbl && DASH_RDY_CLASS[lbl.cls]) || 'wh-nodata' };
 };
 
-// ── Orden: se guarda como { key: 'ac'|'w'|'r', dir: 'desc'|'asc' } ──────
+// RPE medio de los últimos 7 días (la misma ventana que Ø). null si no hay sesiones.
+RPETracker.prototype._dashRpe7d = function(playerId) {
+    const d = new Date();
+    d.setDate(d.getDate() - 6);
+    const since = typeof this._wRangeStart === 'function' ? this._wRangeStart(7) : toLocalISODate(d);
+    const rpes = (this.sessions || [])
+        .filter(s => s.playerId === playerId && String(s.date).slice(0, 10) >= since && isFinite(s.rpe))
+        .map(s => Number(s.rpe));
+    return rpes.length ? rpes.reduce((a, b) => a + b, 0) / rpes.length : null;
+};
+
+// ── Etiquetas-filtro (aptas / precaución / no disp.): tocar la activa quita el filtro ──
+RPETracker.prototype._dashFilterPill = function(group, count, label) {
+    const on = this._dashFilter === group;
+    return `<button type="button" class="db-avail-pill db-avail-${group}" aria-pressed="${on}"`
+        + ` onclick="window.rpeTracker?.filterDashBy('${group}')">${count} <span>${label}</span></button>`;
+};
+
+RPETracker.prototype.filterDashBy = function(group) {
+    this._dashFilter = this._dashFilter === group ? null : group;
+    this.renderDashboard();
+};
+
+// Toda la columna A:C pasa de barras a números (y al revés) sin repintar Inicio.
+RPETracker.prototype.toggleDashAcNumbers = function() {
+    this._dashAcNumbers = !this._dashAcNumbers;
+    document.querySelector('.db-players')?.classList.toggle('db-players--nums', this._dashAcNumbers);
+};
+
+// ── Orden: se guarda como { key: 'ac'|'rpe'|'w'|'r', dir: 'desc'|'asc' } ──────
 // Acepta también el valor antiguo (texto 'risk' / 'safe' / 'name') y lo trata como el orden por defecto.
 RPETracker.prototype._dashSortState = function() {
     const s = this._dashSort;
@@ -94,6 +123,7 @@ function _dashSortValue(row, key) {
         const n = parseFloat(row.ratio.ratio);
         return isNaN(n) ? null : n;
     }
+    if (key === 'rpe') return row.rpe;
     if (key === 'w') return row.w.avg;
     return row.rdy.score;
 }
@@ -119,7 +149,10 @@ RPETracker.prototype._sortDashEntries = function(rows, sort) {
 // entries: [{ player, ratio, st: {color, cls, risk}, out, r }] (lo prepara renderDashboard)
 RPETracker.prototype._renderPlayersTable = function(entries) {
     const sort = this._dashSortState();
-    const rows = this._sortDashEntries(entries.map(e => Object.assign({}, e, {
+    const filter = this._dashFilter;
+    const shown = filter ? entries.filter(e => e.group === filter) : entries;
+    const rows = this._sortDashEntries(shown.map(e => Object.assign({}, e, {
+        rpe: this._dashRpe7d(e.player.id),
         w:   this._wellness7d(e.player.id),
         rdy: this._dashReadiness(e.player.id)
     })), sort);
@@ -135,13 +168,14 @@ RPETracker.prototype._renderPlayersTable = function(entries) {
     };
 
     const head = `<div class="db-players-head">
-        <span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>
-        ${th('ac', 'A:C', 'Ratio agudo:crónico', 'end')}
+        <span aria-hidden="true"></span><span aria-hidden="true"></span>
+        ${th('ac', 'A:C', 'Ratio agudo:crónico')}
+        ${th('rpe', 'RPE', 'RPE medio de 7 días')}
         ${th('w', 'Ø', 'Bienestar (media de 7 días)')}
         ${th('r', 'R', 'Readiness')}
     </div>`;
 
-    const body = rows.map(({ player, ratio, st, out, r, w, rdy }) => {
+    const body = rows.map(({ player, ratio, st, out, r, rpe, w, rdy }) => {
         const barW = Math.min(r / 2 * 100, 100).toFixed(0);
         const absence = out && typeof this.getAbsenceOn === 'function' ? this.getAbsenceOn(player.id, toLocalISODate(new Date())) : null;
         const acHtml = out
@@ -151,6 +185,19 @@ RPETracker.prototype._renderPlayersTable = function(entries) {
             : ratio.confidence === 'low'
                 ? `<span class="badge-insuf" title="${esc(ratio.message || 'Datos insuficientes')}" aria-label="Datos insuficientes">⚠️</span>`
                 : ratio.ratio === 'N/A' ? '—' : esc(String(ratio.ratio));
+        // Con dato: barra o número (se alternan al tocar). Sin dato: solo el icono.
+        let acCell = `<div class="db-player-ratio wh-nodata">${acHtml}</div>`;
+        if (!out && ratio.confidence !== 'low' && ratio.ratio !== 'N/A') {
+            const t = this.getPlayerThresholds(player.id);
+            const pos = v => Math.min(v / 2 * 100, 100).toFixed(0);
+            acCell = `<button type="button" class="db-ac" onclick="window.rpeTracker?.toggleDashAcNumbers()"`
+                + ` aria-label="Ratio A:C de ${esc(player.name)}: ${acHtml}. Cambiar entre barras y números">`
+                + `<span class="db-player-bar"><span class="db-bar-fill" style="width:${barW}%;background:${st.color}"></span>`
+                + `<span class="db-bar-lo" style="left:${pos(t.low)}%"></span><span class="db-bar-hi" style="left:${pos(t.opt)}%"></span></span>`
+                + `<span class="db-player-ratio ${st.cls || 'wh-nodata'}">${acHtml}</span></button>`;
+        }
+
+        const rpeTxt = rpe === null ? '—' : rpe.toFixed(1);
         const wTxt = w.avg === null ? '—' : w.avg.toFixed(1);
         const wTitle = w.avg === null
             ? 'Bienestar: sin registros en los últimos 7 días'
@@ -162,18 +209,14 @@ RPETracker.prototype._renderPlayersTable = function(entries) {
             <div class="db-player-row">
                 ${PlayerTokens.avatar(player, 20, '0.6rem')}
                 <div class="db-player-name">${esc(player.name)}${player.number ? `<span class="db-num">#${esc(player.number)}</span>` : ''}</div>
-                <div class="db-player-bar">
-                    <div class="db-bar-fill" style="width:${barW}%;background:${st.color}"></div>
-                    <div class="db-bar-lo"></div>
-                    <div class="db-bar-hi"></div>
-                </div>
-                <div class="db-player-ratio ${st.cls || 'wh-nodata'}">${acHtml}</div>
-                <div class="db-player-wellness ${_dashWellnessClass(w.avg)}" title="${wTitle}">${wTxt}</div>
+                ${acCell}
+            <div class="db-player-rpe${rpe === null ? ' wh-nodata' : ''}" title="RPE medio de 7 días">${rpeTxt}</div>
+            <div class="db-player-wellness ${_dashWellnessClass(w.avg)}" title="${wTitle}">${wTxt}</div>
                 <div class="db-player-readiness ${rdy.cls}" title="${rTitle}">${rTxt}</div>
             </div>`;
     }).join('');
 
-    return head + body;
+    return head + (body || '<div class="db-empty">Ninguna jugadora en este grupo</div>');
 };
 
 // ── Compatibilidad: la tabla "Carga y wellness — 7 días" ya no existe ───────
