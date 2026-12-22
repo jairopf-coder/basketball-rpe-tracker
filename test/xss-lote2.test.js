@@ -24,7 +24,7 @@ const ctx = vm.createContext({
     Blob: function Blob() {}, File: function File() {}, setTimeout: () => 0, navigator: {},
     document: {
         createElement: () => ({ style: {}, setAttribute() {} }), head: { appendChild() {} },
-        getElementById: id => ({ dbRightWidgets: dom.widgets, teamStatusView: dom.status, dashboardContent: dom.dash })[id] || null,
+        getElementById: id => ({ dbRightWidgets: dom.widgets, dashboardContent: dom.dash })[id] || null,
         documentElement: { classList: { contains: () => false } }, body: { classList: { contains: () => false } },
     },
     window: { matchMedia: () => ({ matches: false }), devicePixelRatio: 1, open: () => ({ document: { write: h => dom.written.push(h), close() {} }, print() {} }) },
@@ -71,14 +71,6 @@ test('dashboard: tarjetas de ratio por jugadora (renderTeamRatios) escapan nombr
     sinCodigo(html, 'ratios');
     assert.ok(html.includes('O&#39;Brien'), 'nombre legítimo visible');
     assert.ok(html.includes('#7'), 'dorsal normal visible');
-});
-test('estado del equipo (renderTeamStatus) escapa nombre e inicial', () => {
-    const t = make();
-    dom.status.innerHTML = '';
-    t.renderTeamStatus();
-    assert.ok(dom.status.innerHTML.length > 200, 'la pantalla se pintó');
-    assert.ok(dom.status.innerHTML.includes('ts-card-avatar">&lt;</div>'), 'la inicial de la tarjeta se escapa');
-    sinCodigo(dom.status.innerHTML, 'estado del equipo');
 });
 test('PDF semanal del equipo (generateWeeklyTeamPDF) escapa nombre, dorsal y lesión', () => {
     const t = make();

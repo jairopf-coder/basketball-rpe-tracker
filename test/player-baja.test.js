@@ -450,7 +450,6 @@ test('las pantallas de registro y los resúmenes de Inicio solo listan jugadoras
         ['app-sessions.js', 'openNewSessionModal'], ['app-sessions.js', '_eligiblePlayerIds'], ['app-sessions.js', 'renderPlayerButtonsMulti'],
         ['app.js', 'checkAndShowAlerts'], ['app.js', '_updateNavAlertBadge'],
         // Fase 2
-        ['team-status.js', 'renderTeamStatus'],
         ['weekplan-medical.js', '_renderProjectedACRow'], ['weekplan-medical.js', '_plannedWeekLoad'],
         ['weekplan-medical.js', '_plannedWeekSessions'], ['weekplan-medical.js', '_getRehabLoadData'],
         ['strength.js', 'renderGymView'], ['strength.js', '_openNewGymSession'], ['strength.js', 'renderTestsView'],

@@ -3968,40 +3968,6 @@ header h1 {
 .rcard-bar-marker.safe-lo { left: 40%; }
 .rcard-bar-marker.safe-hi { left: 65%; }
 
-/* ===== TEAM STATUS VIEW ===== */
-.ts-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.5rem; }
-.ts-title { font-size:1.35rem; font-weight:700; margin:0 0 4px; }
-.ts-subtitle { font-size:0.85rem; color:var(--text-muted); }
-.ts-summary { display:grid; grid-template-columns:repeat(3,1fr); gap:0.75rem; margin-bottom:1.5rem; }
-.ts-summary-item { border-radius:12px; padding:1rem; text-align:center; }
-.ts-sum-ok { background:var(--success-soft); }
-.ts-sum-caution { background:var(--warning-soft); }
-.ts-sum-out { background:var(--danger-soft); }
-.ts-sum-num { font-size:2rem; font-weight:700; line-height:1; }
-.ts-sum-ok .ts-sum-num { color:var(--success); }
-.ts-sum-caution .ts-sum-num { color:var(--warning); }
-.ts-sum-out .ts-sum-num { color:var(--danger); }
-.ts-sum-label { font-size:0.8rem; color:var(--text-muted); margin-top:4px; }
-.ts-section { margin-bottom:1.5rem; }
-.ts-section-header { display:flex; align-items:center; gap:8px; margin-bottom:0.75rem; }
-.ts-section-icon { font-size:16px; }
-.ts-section-title { font-weight:600; font-size:0.95rem; }
-.ts-section-count { background:var(--bg-subtle); color:var(--text-muted); font-size:0.75rem; padding:2px 8px; border-radius:20px; }
-.ts-card { display:flex; align-items:center; gap:0.75rem; background:var(--bg-surface); border-radius:10px; padding:0.85rem 1rem; margin-bottom:0.5rem; border:0.5px solid var(--border); }
-.ts-card-ok { border-left:3px solid var(--success); }
-.ts-card-danger { border-left:3px solid var(--danger); background:var(--danger-soft); }
-.ts-card-low { border-left:3px solid var(--secondary); }
-.ts-card-out { border-left:3px solid var(--danger); background:var(--danger-soft); }
-.ts-card-avatar { width:40px; height:40px; border-radius:50%; background:var(--player-token, var(--primary)); color:white; font-weight:700; font-size:1rem; display:flex; align-items:center; justify-content:center; flex-shrink:0; box-shadow:0 2px 8px rgba(0,0,0,0.20); }
-.ts-card-info { flex:1; min-width:0; }
-.ts-card-name { font-weight:600; font-size:0.9rem; }
-.ts-num { font-size:0.78rem; color:var(--text-faint); font-weight:400; }
-.ts-card-status { font-size:0.78rem; color:var(--text-muted); margin-top:2px; }
-.ts-card-meta { text-align:center; min-width:50px; }
-.ts-meta-val { font-size:1.1rem; font-weight:700; color:var(--primary); }
-.ts-meta-label { font-size:0.7rem; color:var(--text-faint); }
-.ts-empty { color:var(--text-faint); font-size:0.85rem; padding:0.5rem 0; }
-
 /* ===== WEEKLY PLANNING ===== */
 .wp-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.5rem; }
 .wp-title { font-size:1.3rem; font-weight:700; margin:0 0 4px; }
@@ -5314,7 +5280,6 @@ button.db-avail-pill[aria-pressed="true"] { box-shadow: inset 0 0 0 2px currentC
 }
 
 /* Cards/containers in other modules */
-[data-theme="dark"] .ts-card,
 [data-theme="dark"] .wp-day,
 [data-theme="dark"] .mh-card,
 [data-theme="dark"] .rl-card,
@@ -5807,21 +5772,6 @@ button.db-avail-pill[aria-pressed="true"] { box-shadow: inset 0 0 0 2px currentC
 [data-theme="dark"] .sd-load-row { background: var(--bg-elevated); }
 
 /* ===== DARK MODE COMPLETO — BATCH 4 ===== */
-/* Team Status */
-[data-theme="dark"] .ts-card { background: var(--bg-surface); border-color: var(--border); }
-[data-theme="dark"] .ts-card-danger,
-[data-theme="dark"] .ts-card-out { background: rgba(244,67,54,0.10); }
-[data-theme="dark"] .ts-section-count { background: var(--bg-elevated); color: var(--text-muted); }
-[data-theme="dark"] .ts-subtitle,
-[data-theme="dark"] .ts-num,
-[data-theme="dark"] .ts-card-status,
-[data-theme="dark"] .ts-meta-label,
-[data-theme="dark"] .ts-empty { color: var(--text-muted); }
-[data-theme="dark"] .ts-sum-ok { background: rgba(76,175,80,0.15); }
-[data-theme="dark"] .ts-sum-caution { background: rgba(255,152,0,0.15); }
-[data-theme="dark"] .ts-sum-out { background: rgba(244,67,54,0.15); }
-[data-theme="dark"] .ts-sum-label { color: var(--text-muted); }
-
 /* Weekly Plan */
 [data-theme="dark"] .wp-day { background: var(--bg-surface); border-color: var(--border); }
 [data-theme="dark"] .wp-slot { background: var(--bg-elevated); border-color: var(--border); }
@@ -6945,7 +6895,6 @@ details[open] .ewma-toggle-hint { display: none; }
     .inj-tab { white-space: nowrap; }
 
     /* Contenedores de tabla: scroll horizontal si el contenido desborda */
-    .ts-table-wrap,
     .cmp-table-wrap,
     .pvr-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 }

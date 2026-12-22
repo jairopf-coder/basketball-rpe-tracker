@@ -36,7 +36,6 @@ const NavMenu = {
             label: '👥 Equipo',
             items: [
                 { view: 'players',    icon: 'users', label: '👥 Jugadoras' },
-                { view: 'teamstatus', icon: 'traffic-lights', label: '🚦 Estado equipo' },
             ],
             default: 'players'
         },
@@ -97,6 +96,8 @@ const NavMenu = {
         const group = this.groups[groupKey];
         const bar = document.getElementById('navSubBar');
         if (!bar || !group.items) return;
+        // Con un solo apartado no hay nada que elegir: sin fila de subsecciones
+        if (group.items.length < 2) { this.hideSubBar(); return; }
 
         bar.style.display = 'flex';
         bar.innerHTML = group.items.map(item => `
@@ -548,9 +549,6 @@ class RPETracker {
                 if (typeof this.renderInjuryPredictionDashboard === 'function') {
                     this.renderInjuryPredictionDashboard();
                 }
-                break;
-            case 'teamstatus':
-                if (typeof this.renderTeamStatus === 'function') this.renderTeamStatus();
                 break;
             case 'wellness':
                 if (typeof this.renderWellnessDashboard === 'function') this.renderWellnessDashboard();

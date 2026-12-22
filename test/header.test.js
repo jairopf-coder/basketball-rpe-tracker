@@ -179,7 +179,7 @@ vm.runInContext(NAV_CODE + '\nglobalThis.__NM = NavMenu;', ctx);
 const NM = ctx.__NM;
 
 test('la fila de subsecciones envuelve cada emoji en .nav-ico y conserva el texto', () => {
-    Object.entries(NM.groups).filter(([, g]) => g.items).forEach(([key, g]) => {
+    Object.entries(NM.groups).filter(([, g]) => g.items && g.items.length > 1).forEach(([key, g]) => {
         NM.renderSubBar(key);
         const spans = bar.innerHTML.match(/<span class="nav-ico" aria-hidden="true">[^<]+<\/span>/g) || [];
         assert.strictEqual(spans.length, g.items.length, key);
@@ -188,6 +188,15 @@ test('la fila de subsecciones envuelve cada emoji en .nav-ico y conserva el text
             assert.ok(bar.innerHTML.includes('</span>' + text), `${key}: falta «${text}»`);
         });
     });
+});
+
+test('un grupo de un solo apartado (Equipo) oculta la fila de subsecciones, y otro grupo la recupera', () => {
+    NM.renderSubBar('carga');
+    assert.strictEqual(bar.style.display, 'flex');
+    NM.renderSubBar('equipo');
+    assert.strictEqual(bar.style.display, 'none');
+    NM.renderSubBar('rendimiento');
+    assert.strictEqual(bar.style.display, 'flex');
 });
 
 test('NavMenu.groups NO pierde los emojis: BottomNav (móvil) los lee con «<emoji> <texto>»', () => {
