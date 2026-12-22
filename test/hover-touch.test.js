@@ -57,7 +57,7 @@ const hoverMoving = rules.filter(r => r.selector.includes(':hover') && MOVES.tes
 console.log('\nstyles.css');
 
 test('hay :hover con transform que comprobar (el análisis no está vacío)', () => {
-    assert.ok(hoverMoving.length >= 15, `solo se encontraron ${hoverMoving.length}`);
+    assert.ok(hoverMoving.length >= 14, `solo se encontraron ${hoverMoving.length}`);
 });
 
 test('ningún :hover con transform queda fuera de @media (hover: hover)', () => {

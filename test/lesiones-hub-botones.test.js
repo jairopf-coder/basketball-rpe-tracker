@@ -46,14 +46,14 @@ const hub = pintarHub('gestion');
 test('«Nueva lesión»: naranja con plus', () => {
     assert.ok(/<button type="button" class="btn-ui btn-ui--primary" onclick="window\.rpeTracker\?\.showNewInjuryForm\(\)"><svg class="ti"[^>]*><use href="#ti-plus"\/><\/svg>Nueva lesión<\/button>/.test(hub), hub);
 });
-test('4 pestañas .an-tab con icono Tabler y su texto; solo la activa lleva «active»', () => {
+test('5 pestañas .an-tab con icono Tabler y su texto; solo la activa lleva «active»', () => {
     const tabs = hub.match(/<button class="an-tab[^>]*>[\s\S]*?<\/button>/g) || [];
-    assert.strictEqual(tabs.length, 4);
-    assert.deepStrictEqual(tabs.map(t => (t.match(/#ti-([a-z-]+)/) || [])[1]), ['first-aid-kit', 'user', 'users', 'calendar']);
-    ['Gestión', 'Individual', 'Equipo', 'Disponibilidad'].forEach((n, i) => assert.ok(tabs[i].includes('</svg>' + n + '</button>'), n));
-    assert.deepStrictEqual(tabs.map(t => /class="an-tab active"/.test(t)), [true, false, false, false]);
+    assert.strictEqual(tabs.length, 5);
+    assert.deepStrictEqual(tabs.map(t => (t.match(/#ti-([a-z-]+)/) || [])[1]), ['first-aid-kit', 'user', 'users', 'calendar', 'crystal-ball']);
+    ['Gestión', 'Individual', 'Equipo', 'Disponibilidad', 'Predicción'].forEach((n, i) => assert.ok(tabs[i].includes('</svg>' + n + '</button>'), n));
+    assert.deepStrictEqual(tabs.map(t => /class="an-tab active"/.test(t)), [true, false, false, false, false]);
     const eq = pintarHub('equipo').match(/<button class="an-tab[^>]*>[\s\S]*?<\/button>/g);
-    assert.deepStrictEqual(eq.map(t => /class="an-tab active"/.test(t)), [false, false, true, false]);
+    assert.deepStrictEqual(eq.map(t => /class="an-tab active"/.test(t)), [false, false, true, false, false]);
 });
 test('el hub no deja emojis en botones (el título «🏥 Lesiones» es un encabezado, no un botón)', () => {
     const botones = hub.match(/<button[\s\S]*?<\/button>/g).join('');

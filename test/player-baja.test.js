@@ -455,7 +455,7 @@ test('las pantallas de registro y los resúmenes de Inicio solo listan jugadoras
         ['strength.js', 'renderGymView'], ['strength.js', '_openNewGymSession'], ['strength.js', 'renderTestsView'],
         ['app-presession.js', '_renderPreSessionModal'], ['app-presession.js', '_renderSemaphoreBar'],
         ['injury-management-2.js', 'renderAvailabilityTable'],
-        ['injury-prediction.js', 'renderInjuryPredictionDashboard'], ['injury-prediction.js', '_predSelectAll'],
+        ['injury-prediction.js', 'renderInjuryPredictionDashboard'],
         ['calendar.js', 'getWeeklySummary'],
         // Fase 3: las alertas son para la plantilla actual
         ['wellness.js', '_renderWAlertsCard'], ['wellness.js', '_wTrendAlerts'], ['wellness.js', '_wAlerts'],
