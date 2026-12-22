@@ -923,7 +923,7 @@ RPETracker.prototype._calcMedStats = function(injuries) {
     return { total:injuries.length, active, avgDays, missedSessions };
 };
 
-RPETracker.prototype._renderMedCard = function(inj) {
+RPETracker.prototype._renderMedCard = function(inj, extraHtml = '') {
     const player = this.players.find(p=>p.id===inj.playerId);
     if (!player) return '';
     const startDate = formatDMY(inj.startDate);
@@ -938,6 +938,7 @@ RPETracker.prototype._renderMedCard = function(inj) {
     const severityLabel={minor:'Leve',moderate:'Moderada',severe:'Grave',very_severe:'Muy grave'};
     const typeLabel=typeof this.getTypeName==='function'?this.getTypeName(inj.type):(inj.type||'Desconocido');
     const locLabel=typeof this.getLocationName==='function'?this.getLocationName(inj.location):(inj.location||'—');
+    const phaseName = typeof RTP_PHASES !== 'undefined' ? RTP_PHASES[inj.rtpPhase||1]?.name : '';
 
     return `<div class="wellness-card med-injury-card" style="border-left:4px solid ${statusColors[inj.status]||'#ccc'}">
         <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:.75rem;flex-wrap:wrap">
@@ -958,9 +959,10 @@ RPETracker.prototype._renderMedCard = function(inj) {
             <div class="med-info-cell"><span class="mic-label">📅 Alta</span><span class="mic-val">${endDate||'Pendiente'}</span></div>
             <div class="med-info-cell"><span class="mic-label">⏱ Días baja</span><span class="mic-val" style="font-weight:700;color:${statusColors[inj.status]}">${days}d</span></div>
             <div class="med-info-cell"><span class="mic-label">🏀 Sesiones</span><span class="mic-val">${inj.missedSessions||0} perdidas</span></div>
-            <div class="med-info-cell"><span class="mic-label">🔄 Fase RTP</span><span class="mic-val">${inj.rtpPhase||1}/6</span></div>
+            <div class="med-info-cell"><span class="mic-label">🔄 Fase RTP</span><span class="mic-val">${inj.rtpPhase||1}/6${phaseName ? ` · ${phaseName}` : ''}</span></div>
             <div class="med-info-cell"><span class="mic-label">📈 Progreso</span><span class="mic-val">${inj.rtpProgress||0}%</span></div>
         </div>
+        ${extraHtml}
         ${inj.description ? `<p style="margin:.6rem 0 0;font-size:.83rem;color:var(--text-secondary)">${esc(inj.description)}</p>` : ''}
         <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.75rem;padding-top:.75rem;border-top:1px solid var(--border-color)">
             ${inj.status === 'active' ? `
@@ -996,130 +998,30 @@ RPETracker.prototype._renderMedTypeChart = function(injuries) {
 };
 
 // ============================================================
-// 3. CARGA DURANTE READAPTACIÓN
+// 3. CARGA DURANTE READAPTACIÓN (se muestra en Lesiones → Gestión)
 // ============================================================
 
-RPETracker.prototype.renderRehabLoad = function() {
-    const container = document.getElementById('rehabLoadView');
-    if (!container) return;
+// % de la carga media del equipo recomendado en cada fase RTP
+const REHAB_LOAD_TARGETS = { 1: [0, 20], 2: [0, 20], 3: [20, 40], 4: [40, 70], 5: [70, 90], 6: [100, 100] };
 
-    const activeInjuries = (this.injuries||[]).filter(i=>i.status==='active');
+// Carga de 7 días de una lesión activa frente al equipo. Naranja solo si supera el objetivo de su fase.
+RPETracker.prototype._renderRehabLoadCells = function(inj) {
+    if (inj.status !== 'active') return '';
+    const player = this.players.find(p => p.id === inj.playerId);
+    if (!player) return '';
 
-    if (!activeInjuries.length) {
-        container.innerHTML = `<div class="weekplan-wrap">
-            <div class="weekplan-header"><h2 class="view-title" style="margin:0">💪 Carga de Readaptación</h2></div>
-            <div class="wellness-card" style="text-align:center;padding:3rem;color:var(--text-secondary)">
-                <p style="font-size:3rem">💪</p>
-                <h3 style="margin:.5rem 0">No hay jugadoras en readaptación</h3>
-                <p style="margin:.5rem 0 1rem">Cuando haya una lesión activa, aquí verás el seguimiento de carga.</p>
-                <button type="button" class="btn-ui btn-ui--primary" onclick="window.rpeTracker?.switchView('injury')">Ver gestión de lesiones</button>
-            </div>
-        </div>`;
-        return;
-    }
+    const { load7d, teamLoad7d, pct } = this._getRehabLoadData(inj, player);
+    const [min, max] = REHAB_LOAD_TARGETS[parseInt(inj.rtpPhase) || 1] || REHAB_LOAD_TARGETS[1];
+    const over = teamLoad7d > 0 && pct > max;
+    const target = min === max ? `${max}%` : `${min}–${max}%`;
+    const cell = (label, value, style = '') => `<div class="med-info-cell"><span class="mic-label">${label}</span><span class="mic-val"${style}>${value}</span></div>`;
 
-    const cards = activeInjuries.map(inj => {
-        const player = this.players.find(p=>p.id===inj.playerId);
-        if (!player) return '';
-
-        // Get player's recent load vs team average
-        const playerLoad = this._getRehabLoadData(inj, player);
-
-        const rtpPhases = [
-            {n:1, label:'Control del dolor/inflamación'},
-            {n:2, label:'Movilidad y propiocepción'},
-            {n:3, label:'Fortalecimiento básico'},
-            {n:4, label:'Carga específica'},
-            {n:5, label:'Integración al grupo'},
-            {n:6, label:'Alta deportiva'}
-        ];
-
-        return `<div class="wellness-card" style="border-left:4px solid ${PlayerTokens.get(player)}">
-            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem">
-                <div style="display:flex;align-items:center;gap:.6rem">
-                    ${PlayerTokens.avatar(player,32,'.75rem')}
-                    <div>
-                        <div style="font-weight:700;font-size:1rem">${esc(player.name)}</div>
-                        <div style="font-size:.8rem;color:var(--text-secondary)">${inj.type||'Lesión'} — Día ${playerLoad.daysInjured} de baja</div>
-                    </div>
-                </div>
-                <button type="button" class="btn-ui btn-ui--sm" onclick="window.rpeTracker?.switchView('injury')">Ver RTP</button>
-            </div>
-
-            <!-- RTP Phase -->
-            <div style="margin-bottom:1rem">
-                <div style="font-size:.78rem;color:var(--text-secondary);font-weight:600;margin-bottom:.4rem">FASE ACTUAL: ${inj.rtpPhase||1}/6</div>
-                <div style="display:flex;gap:3px">
-                    ${rtpPhases.map(ph=>`
-                    <div style="flex:1;padding:.25rem .1rem;text-align:center;border-radius:4px;font-size:.65rem;font-weight:600;
-                         background:${(inj.rtpPhase||1)>=ph.n?PlayerTokens.get(player):'var(--border-color)'};
-                         color:${(inj.rtpPhase||1)>=ph.n?'white':'var(--text-secondary)'}">
-                        ${ph.n}
-                    </div>`).join('')}
-                </div>
-                <div style="font-size:.78rem;color:var(--text-secondary);margin-top:.35rem">
-                    📍 ${rtpPhases[(inj.rtpPhase||1)-1]?.label||''}
-                </div>
-                <!-- Progress bar -->
-                <div style="margin-top:.5rem;height:8px;background:var(--border-color);border-radius:4px;overflow:hidden">
-                    <div style="width:${inj.rtpProgress||0}%;height:100%;background:${PlayerTokens.get(player)};transition:width .4s"></div>
-                </div>
-                <div style="font-size:.75rem;color:var(--text-secondary);margin-top:.25rem">Progreso: ${inj.rtpProgress||0}%</div>
-            </div>
-
-            <!-- Load comparison -->
-            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.5rem;margin-bottom:.75rem">
-                <div class="med-info-cell">
-                    <span class="mic-label">Carga 7d (jugadora)</span>
-                    <span class="mic-val" style="font-weight:700;color:${PlayerTokens.get(player)}">${playerLoad.load7d}</span>
-                </div>
-                <div class="med-info-cell">
-                    <span class="mic-label">Media equipo 7d</span>
-                    <span class="mic-val" style="font-weight:700">${playerLoad.teamLoad7d}</span>
-                </div>
-                <div class="med-info-cell">
-                    <span class="mic-label">% vs equipo</span>
-                    <span class="mic-val" style="font-weight:700;color:${playerLoad.pct>80?'#4caf50':playerLoad.pct>50?'#ff9800':'#f44336'}">${playerLoad.pct}%</span>
-                </div>
-            </div>
-
-            <!-- Rehab load bar -->
-            <div>
-                <div style="font-size:.78rem;color:var(--text-secondary);margin-bottom:.3rem">Integración de carga progresiva</div>
-                <div style="position:relative;height:20px;background:var(--border-color);border-radius:10px;overflow:hidden">
-                    <div style="position:absolute;left:0;top:0;bottom:0;width:${Math.min(playerLoad.pct,100)}%;
-                         background:linear-gradient(to right,${PlayerTokens.get(player)},${PlayerTokens.get(player)}aa);
-                         border-radius:10px;transition:width .6s"></div>
-                    <div style="position:absolute;right:0;top:0;bottom:0;width:2px;background:#4caf50" title="100% = carga equipo"></div>
-                </div>
-                <div style="display:flex;justify-content:space-between;font-size:.7rem;color:var(--text-secondary);margin-top:.2rem">
-                    <span>0%</span><span>50%</span><span>100% (equipo)</span>
-                </div>
-            </div>
-
-            ${inj.notes ? `<p style="margin:.6rem 0 0;font-size:.82rem;color:var(--text-secondary);border-top:1px solid var(--border-color);padding-top:.6rem">${esc(inj.notes)}</p>` : ''}
-        </div>`;
-    }).join('');
-
-    container.innerHTML = `<div class="weekplan-wrap">
-        <div class="weekplan-header">
-            <div>
-                <h2 class="view-title" style="margin:0 0 .25rem">💪 Carga de Readaptación</h2>
-                <p style="margin:0;color:var(--text-secondary);font-size:.85rem">${activeInjuries.length} jugadora${activeInjuries.length!==1?'s':''} en readaptación</p>
-            </div>
+    return `<div class="med-rehab-load" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:.5rem;margin-top:.5rem">
+            ${cell('Carga 7d', load7d)}
+            ${cell('Media equipo 7d', teamLoad7d)}
+            ${cell(`% vs equipo (objetivo ${target})`, teamLoad7d > 0 ? `${over ? '⚠️ ' : ''}${pct}%` : '—', over ? ' style="font-weight:700;color:#ff9800"' : '')}
         </div>
-        ${cards}
-        <div class="wellness-card" style="font-size:.82rem;color:var(--text-secondary)">
-            <p style="margin:0 0 .4rem"><strong>💡 Recomendaciones de carga en readaptación:</strong></p>
-            <ul style="margin:0;padding-left:1.2rem;line-height:1.8">
-                <li>Fase 1-2: 0-20% de la carga del equipo (trabajo individualizado sin balón)</li>
-                <li>Fase 3: 20-40% (ejercicios específicos sin contacto)</li>
-                <li>Fase 4: 40-70% (trabajo con balón, sin oposición)</li>
-                <li>Fase 5: 70-90% (integración parcial al grupo)</li>
-                <li>Fase 6: 100% (entrenamiento completo, alta deportiva)</li>
-            </ul>
-        </div>
-    </div>`;
+        ${inj.notes ? `<p style="margin:.6rem 0 0;font-size:.82rem;color:var(--text-secondary);white-space:pre-line">${esc(inj.notes)}</p>` : ''}`;
 };
 
 RPETracker.prototype._getRehabLoadData = function(inj, player) {
@@ -1521,7 +1423,7 @@ RPETracker.prototype._renderInjGestion = function() {
                              .sort((a,b) => new Date(b.startDate)-new Date(a.startDate))
                              .slice(0, 5);
 
-    const renderCard = inj => this._renderMedCard(inj);
+    const renderCard = inj => this._renderMedCard(inj, this._renderRehabLoadCells(inj));
 
     return `
         ${active.length ? `
