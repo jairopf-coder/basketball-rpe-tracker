@@ -27,7 +27,6 @@ const NavMenu = {
             items: [
                 { view: 'wellness',    icon: 'heart', label: '❤️ Wellness' },
                 { view: 'injury',      icon: 'first-aid-kit', label: '🏥 Lesiones' },
-                { view: 'rehab',       icon: 'activity-heartbeat', label: '💪 Readaptación' },
                 { view: 'prediction',  icon: 'crystal-ball', label: '🔮 Predicción' },
             ],
             default: 'wellness'
@@ -564,9 +563,6 @@ class RPETracker {
                 break;
             case 'weekplan':
                 if (typeof this.renderWeeklyPlanning === 'function') this.renderWeeklyPlanning();
-                break;
-            case 'rehab':
-                if (typeof this.renderRehabLoad === 'function') this.renderRehabLoad();
                 break;
             case 'gym':
                 if (typeof this.renderGymView === 'function') this.renderGymView();

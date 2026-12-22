@@ -1,5 +1,5 @@
 // test/lesiones-hub-botones.test.js
-// Fase 7b: hub de Lesiones, Disponibilidad y Readaptación (weekplan-medical.js) migrados a Tabler + .btn-ui.
+// Fase 7b: hub de Lesiones, Disponibilidad y tarjetas (weekplan-medical.js) migrados a Tabler + .btn-ui.
 // Ejecutar con:  node test/lesiones-hub-botones.test.js
 'use strict';
 const assert = require('assert');
@@ -60,7 +60,7 @@ test('el hub no deja emojis en botones (el título «🏥 Lesiones» es un encab
     assert.ok(!/\p{Extended_Pictographic}|[➕→]/u.test(botones));
 });
 
-console.log('\nReadaptación y Disponibilidad');
+console.log('\nLesiones y Disponibilidad');
 
 test('«Nueva lesión» y «Registrar primera lesión» naranjas con plus', () => {
     assert.strictEqual((WP.match(/class="btn-ui btn-ui--primary" onclick="window\.rpeTracker\?\.switchView\('injury'\)">\$\{Icon\.html\('plus'\)\}(Nueva lesión|Registrar primera lesión)<\/button>/g) || []).length, 2);
@@ -71,9 +71,7 @@ test('tarjeta de lesión: Actualizar RTP, Dar de alta y Notas clínicas compacto
     assert.ok(/class="btn-ui btn-ui--sm" onclick="window\.rpeTracker\?\.openClinicalNotesPanel\('\$\{inj\.playerId\}'\)">\$\{Icon\.html\('notebook'\)\}Notas clínicas/.test(WP));
     assert.ok(/class="btn-ui btn-ui--icon btn-ui--sm" onclick="window\.rpeTracker\?\.editInjuryModal\('\$\{inj\.id\}'\)" title="Editar" aria-label="Editar">\$\{Icon\.html\('pencil'\)\}/.test(WP));
 });
-test('«Ver gestión de lesiones» naranja, «Ver RTP» compacto y «Ver historial completo» con arrow-right', () => {
-    assert.ok(/class="btn-ui btn-ui--primary" onclick="window\.rpeTracker\?\.switchView\('injury'\)">Ver gestión de lesiones<\/button>/.test(WP));
-    assert.ok(/class="btn-ui btn-ui--sm" onclick="window\.rpeTracker\?\.switchView\('injury'\)">Ver RTP<\/button>/.test(WP));
+test('«Ver historial completo» con arrow-right', () => {
     assert.ok(/_injHubTab\('individual'\)">Ver historial completo\$\{Icon\.html\('arrow-right'\)\}<\/button>/.test(WP));
 });
 

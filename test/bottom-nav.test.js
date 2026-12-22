@@ -162,7 +162,7 @@ test('para CADA pantalla se resalta exactamente UN botón, y el correcto', () =>
 test('Equipo y Rendimiento resaltan "Más"; Carga y Salud resaltan su propia pestaña', () => {
     const e = loadBottomNav();
     const expect = { players: 'more', gym: 'more', tests: 'more',
-                     teamload: 'carga', calendar: 'carga', wellness: 'salud', rehab: 'salud', dashboard: 'dashboard' };
+                     teamload: 'carga', calendar: 'carga', wellness: 'salud', prediction: 'salud', dashboard: 'dashboard' };
     for (const [view, tab] of Object.entries(expect)) { e.BN.syncToView(view); assert.deepStrictEqual(J(e.activeGroups()), [tab], view); }
 });
 
@@ -189,9 +189,9 @@ test('cada pestaña recuerda la última pantalla de SU grupo', () => {
 
 test('la memoria también sirve si se navega sin la barra (widget, notificación…)', () => {
     const e = loadBottomNav();
-    e.BN.syncToView('rehab'); e.BN.syncToView('dashboard'); e.visited.length = 0;
+    e.BN.syncToView('prediction'); e.BN.syncToView('dashboard'); e.visited.length = 0;
     e.tap('salud');
-    assert.deepStrictEqual(J(e.visited), ['rehab']);
+    assert.deepStrictEqual(J(e.visited), ['prediction']);
 });
 
 test('cajón: abrir y cerrar actualiza menú, fondo, barra y aria del botón', () => {
@@ -276,9 +276,9 @@ test('un grupo de un solo apartado (Equipo): sin píldora ni has-pill, y sigue e
 
 test('píldora: muestra icono y nombre del apartado activo (label "<emoji> <texto>" separado por el primer espacio)', () => {
     const e = loadBottomNav();
-    e.BN.syncToView('rehab');
-    assert.ok(e.els.bnPillIcon.innerHTML.includes('<use href="#ti-activity-heartbeat"/>'), 'icono Tabler en la píldora');
-    assert.strictEqual(e.els.bnPillLabel.textContent, 'Readaptación');
+    e.BN.syncToView('prediction');
+    assert.ok(e.els.bnPillIcon.innerHTML.includes('<use href="#ti-crystal-ball"/>'), 'icono Tabler en la píldora');
+    assert.strictEqual(e.els.bnPillLabel.textContent, 'Predicción');
     e.BN.syncToView('gpsanalytics');
     assert.strictEqual(e.els.bnPillLabel.textContent, 'GPS');
 });
@@ -297,11 +297,11 @@ test('lista: se genera desde NavMenu.groups, un botón por apartado, y marca SOL
     assert.strictEqual(e.els.bnPanel.attrs['aria-label'], 'Salud', 'la lista se nombra con el grupo');
 });
 
-test('lista: icono y texto van separados, y "Readaptación" llega entero (el recorte es cosa del CSS)', () => {
-    const e = loadBottomNav(); e.BN.syncToView('rehab');
+test('lista: icono y texto van separados, y "Predicción" llega entero (el recorte es cosa del CSS)', () => {
+    const e = loadBottomNav(); e.BN.syncToView('prediction');
     const h = e.els.bnPanelList.innerHTML;
-    assert.ok(/bn-panel-icon" aria-hidden="true"><svg class="ti"[^>]*><use href="#ti-activity-heartbeat"\/><\/svg><\/span>/.test(h) && />Readaptación</.test(h));
-    assert.ok(!/💪/.test(h), 'el emoji no se duplica');
+    assert.ok(/bn-panel-icon" aria-hidden="true"><svg class="ti"[^>]*><use href="#ti-crystal-ball"\/><\/svg><\/span>/.test(h) && />Predicción</.test(h));
+    assert.ok(!/🔮/.test(h), 'el emoji no se duplica');
 });
 
 test('un grupo nuevo en NavMenu.groups tiene píldora y lista sin tocar BottomNav', () => {
@@ -391,7 +391,7 @@ test('lista: cambiar de pestaña, o navegar sin la barra (widget, notificación)
     const e = loadBottomNav(); e.BN.syncToView('wellness'); e.BN.togglePanel();
     e.tap('carga');
     assert.strictEqual(e.els.bnPanel.hidden, true);
-    e.BN.togglePanel(); e.BN.syncToView('rehab');
+    e.BN.togglePanel(); e.BN.syncToView('prediction');
     assert.strictEqual(e.els.bnPanel.hidden, true);
     e.BN.syncToView('wellness'); e.BN.togglePanel(); e.tap('dashboard');
     assert.strictEqual(e.els.bnPanel.hidden, true);
@@ -431,9 +431,9 @@ test('iconos: el cajón «Más» usa el emoji si falta el símbolo', () => {
 
 test('iconos: si falta el campo icon o el símbolo del sprite, se usa el emoji del label (nunca un hueco)', () => {
     const e = loadBottomNav();
-    delete e.els['ti-activity-heartbeat'];                       // símbolo que falta
-    e.BN.syncToView('rehab');
-    assert.ok(e.els.bnPillIcon.innerHTML === '💪' && e.els.bnPanelList.innerHTML.includes('>💪<'));
+    delete e.els['ti-crystal-ball'];                       // símbolo que falta
+    e.BN.syncToView('prediction');
+    assert.ok(e.els.bnPillIcon.innerHTML === '🔮' && e.els.bnPanelList.innerHTML.includes('>🔮<'));
     e.NM.groups.carga.items[0].icon = undefined;     // campo que falta
     e.BN.syncToView('teamload');
     assert.strictEqual(e.els.bnPillIcon.innerHTML, '🔥');
