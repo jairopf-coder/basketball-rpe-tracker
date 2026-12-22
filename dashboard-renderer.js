@@ -81,20 +81,14 @@ RPETracker.prototype.renderDashboard = function() {
     // Las que no entrenan van siempre al final (el orden anterior se conserva dentro de cada grupo)
     players = [...players.filter(p => !p.out), ...players.filter(p => p.out)];
 
-    // Availability groups (same logic as renderTeamStatus)
+    // Grupos de disponibilidad: «no disp.» sigue la misma regla de participación que la tabla (lesión en
+    // fases 1-4, no disponible o ausente). Alimentan las etiquetas-filtro, el KPI y la vista de partido.
     const availGroups = { ok: [], caution: [], out: [] };
-    this.activePlayers.forEach(player => {
-        const ratio = this.calculateAcuteChronicRatio(player.id);
-        const r = parseFloat(ratio.ratio);
-        const activeInjury = (this.injuries || []).find(i => i.playerId === player.id && i.status === 'active');
-        const playerSessions = this.sessions.filter(s => s.playerId === player.id);
-        const last7 = playerSessions.filter(s => (new Date() - new Date(s.date)) / 86400000 <= 7);
-        const avgRPE7 = last7.length ? (last7.reduce((s, x) => s + x.rpe, 0) / last7.length).toFixed(1) : null;
-        const entry = { player, ratio, r, activeInjury, avgRPE7 };
-        const _tAv = this.getPlayerThresholds(player.id);
-        if (activeInjury)                                       availGroups.out.push(entry);
-        else if (r > _tAv.high || (r > 0 && r < _tAv.low))    availGroups.caution.push(entry);
-        else                                                     availGroups.ok.push(entry);
+    players.forEach(entry => {
+        const r = parseFloat(entry.ratio.ratio);
+        const t = this.getPlayerThresholds(entry.player.id);
+        entry.group = entry.out ? 'out' : (r > t.high || (r > 0 && r < t.low)) ? 'caution' : 'ok';
+        availGroups[entry.group].push({ player: entry.player, ratio: entry.ratio, r });
     });
 
     const pendingWellness = _pendingW.length;
@@ -259,9 +253,9 @@ RPETracker.prototype.renderDashboard = function() {
                         <div class="db-right-header-left">
                             <span class="db-right-title">Ratio A:C — jugadoras</span>
                             <div class="db-avail-pills-inline">
-                                <span class="db-avail-pill db-avail-ok">${availGroups.ok.length} <span>aptas</span></span>
-                                <span class="db-avail-pill db-avail-caution">${availGroups.caution.length} <span>precaución</span></span>
-                                <span class="db-avail-pill db-avail-out">${availGroups.out.length} <span>no disp.</span></span>
+                                ${this._dashFilterPill('ok', availGroups.ok.length, 'aptas')}
+                                ${this._dashFilterPill('caution', availGroups.caution.length, 'precaución')}
+                                ${this._dashFilterPill('out', availGroups.out.length, 'no disp.')}
                             </div>
                         </div>
                         <div class="db-right-header-btns">
@@ -269,7 +263,7 @@ RPETracker.prototype.renderDashboard = function() {
                         </div>
                     </div>
                 </div><!-- /db-right-sticky -->
-                <div class="db-players">
+                <div class="db-players${this._dashAcNumbers ? ' db-players--nums' : ''}">
                     ${this.activePlayers.length > 0 ? this._renderPlayersTable(players) : '<div class="db-empty">Sin jugadoras</div>'}
                 </div>
                 <div class="db-right-legend">
