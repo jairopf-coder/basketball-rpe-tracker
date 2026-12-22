@@ -245,7 +245,6 @@ RPETracker.prototype.getInjuryPreventionRecommendations = function(riskLevel, fa
 // State for prediction dashboard
 RPETracker.prototype._predState = {
     sortOrder: 'desc',      // 'desc' = mayor riesgo primero, 'asc' = menor
-    selected: new Set(),    // Set of player IDs selected via mini-chips
     expanded: new Set()     // Set of player IDs whose cards are expanded
 };
 
@@ -259,13 +258,13 @@ RPETracker.prototype.renderInjuryPredictionDashboard = function() {
     // re-renderizamos cuando esté listo (no bloquea el render inicial).
     if (!this._fullHistoryLoaded) {
         this.ensureFullSessionHistory().then(() => {
-            if (this.currentView === 'prediction') this.renderInjuryPredictionDashboard();
+            if (this.currentView === 'injury' && this._injuryHubTab === 'prediction') this.renderInjuryPredictionDashboard();
         });
     }
 
     // Ensure state object exists (in case of first load)
     if (!this._predState) {
-        this._predState = { sortOrder: 'desc', selected: new Set(), expanded: new Set() };
+        this._predState = { sortOrder: 'desc', expanded: new Set() };
     }
 
     // ── 1. Compute all predictions ───────────────────────────────────────
@@ -304,8 +303,6 @@ RPETracker.prototype.renderInjuryPredictionDashboard = function() {
         { level: 'unknown',  label: 'Sin datos', color: '#9e9e9e', count: counts.unknown  },
     ].filter(c => c.count > 0);
 
-    const allSelected = total > 0 && this._predState.selected.size === total;
-
     const summaryHtml = total === 0 ? '' : `
         <div class="pred-team-summary">
             <div class="pred-summary-left">
@@ -323,27 +320,6 @@ RPETracker.prototype.renderInjuryPredictionDashboard = function() {
                         <span class="pred-chip-label">${c.label}</span>
                     </div>
                 `).join('')}
-            </div>
-            <div class="pred-summary-minichips">
-                <button class="pred-select-all-btn ${allSelected ? 'pred-select-all-btn--active' : ''}"
-                    onclick="window._rpeTracker._predSelectAll()"
-                    title="${allSelected ? 'Deseleccionar todas' : 'Seleccionar todas'}">
-                    ${allSelected ? '✓ Todas' : 'Todas'}
-                </button>
-                ${predictions.map(({ player, prediction: p }) => {
-                    const isSel = this._predState.selected.has(player.id);
-                    return `
-                    <div class="pred-mini-chip ${isSel ? 'pred-mini-chip--selected' : ''}"
-                        style="--chip-color:${p.colorHex}"
-                        title="${esc(player.name)}${player.number ? ' #' + esc(player.number) : ''} · ${p.riskLevel === 'unknown' ? 'Sin datos' : p.probability + '% riesgo'}"
-                        onclick="window._rpeTracker._predToggleSelect('${player.id}')">
-                        ${esc(player.name.split(' ')[0])}
-                        ${isSel ? '<span class="pred-mini-check">✓</span>' : ''}
-                    </div>`;
-                }).join('')}
-                ${this._predState.selected.size > 0 ? `
-                    <span class="pred-selected-count">${this._predState.selected.size} sel.</span>
-                ` : ''}
             </div>
         </div>
     `;
@@ -369,7 +345,6 @@ RPETracker.prototype.renderInjuryPredictionDashboard = function() {
                 const isLowConf      = pred.confidence === 'low';
                 const hex       = pred.colorHex;
                 const isExpanded = this._predState.expanded.has(player.id);
-                const isSelected = this._predState.selected.has(player.id);
 
                 // Compact ring values (smaller for collapsed header)
                 const R    = 20;
@@ -436,7 +411,7 @@ RPETracker.prototype.renderInjuryPredictionDashboard = function() {
                 ` : `<div class="pred-ring-unknown">—</div>`;
 
                 return `
-                    <div class="pred-card pred-card--${pred.riskLevel} ${isExpanded ? 'pred-card--expanded' : ''} ${isSelected ? 'pred-card--selected' : ''}"
+                    <div class="pred-card pred-card--${pred.riskLevel} ${isExpanded ? 'pred-card--expanded' : ''}"
                          id="pred-card-${player.id}">
 
                         <!-- Collapsed header (always visible) -->
@@ -515,9 +490,6 @@ RPETracker.prototype.renderInjuryPredictionDashboard = function() {
 
     // ── 7. Final assembly ────────────────────────────────────────────────
     container.innerHTML = `
-        <div class="pred-page-header">
-            <h2>🔮 Predicción de Riesgo de Lesión</h2>
-        </div>
         ${summaryHtml}
         ${sortBarHtml}
         ${cardsHtml}
@@ -530,7 +502,7 @@ RPETracker.prototype.renderInjuryPredictionDashboard = function() {
 
 // ── Toggle expand/collapse of a player card ──────────────────────────────────
 RPETracker.prototype._predToggleExpand = function(playerId) {
-    if (!this._predState) this._predState = { sortOrder: 'desc', selected: new Set(), expanded: new Set() };
+    if (!this._predState) this._predState = { sortOrder: 'desc', expanded: new Set() };
     if (this._predState.expanded.has(playerId)) {
         this._predState.expanded.delete(playerId);
     } else {
@@ -539,33 +511,9 @@ RPETracker.prototype._predToggleExpand = function(playerId) {
     this.renderInjuryPredictionDashboard();
 };
 
-// ── Toggle selection of a player from the summary mini-chips ─────────────────
-RPETracker.prototype._predToggleSelect = function(playerId) {
-    if (!this._predState) this._predState = { sortOrder: 'desc', selected: new Set(), expanded: new Set() };
-    if (this._predState.selected.has(playerId)) {
-        this._predState.selected.delete(playerId);
-    } else {
-        this._predState.selected.add(playerId);
-    }
-    // Also scroll/expand the selected card if selecting
-    this.renderInjuryPredictionDashboard();
-};
-
-// ── Select / deselect all players ────────────────────────────────────────────
-RPETracker.prototype._predSelectAll = function() {
-    if (!this._predState) this._predState = { sortOrder: 'desc', selected: new Set(), expanded: new Set() };
-    const allIds = this.activePlayers.map(p => p.id);
-    if (this._predState.selected.size === allIds.length && allIds.every(id => this._predState.selected.has(id))) {
-        this._predState.selected.clear();
-    } else {
-        this._predState.selected = new Set(allIds);
-    }
-    this.renderInjuryPredictionDashboard();
-};
-
 // ── Change sort order ─────────────────────────────────────────────────────────
 RPETracker.prototype._predSetSort = function(order) {
-    if (!this._predState) this._predState = { sortOrder: 'desc', selected: new Set(), expanded: new Set() };
+    if (!this._predState) this._predState = { sortOrder: 'desc', expanded: new Set() };
     this._predState.sortOrder = order;
     this.renderInjuryPredictionDashboard();
 };

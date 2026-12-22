@@ -1655,13 +1655,6 @@ header h1 {
 
 /* ===== PREDICTION PAGE — NEW LAYOUT ===== */
 
-.pred-page-header h2 {
-    margin: 0 0 1.25rem;
-    font-size: 1.35rem;
-    font-weight: 700;
-    color: var(--text-primary);
-}
-
 /* ── Team summary banner ── */
 .pred-team-summary {
     display: flex;
@@ -1734,88 +1727,6 @@ header h1 {
 
 .pred-chip-label { color: var(--text-secondary); }
 
-.pred-summary-minichips {
-    display: flex;
-    gap: 0.35rem;
-    flex-wrap: wrap;
-    border-left: 1px solid var(--border-color, #e0e0e0);
-    padding-left: 1rem;
-}
-
-.pred-mini-chip {
-    font-size: 0.72rem;
-    font-weight: 600;
-    padding: 0.2rem 0.55rem;
-    border-radius: 20px;
-    border: 2px solid var(--chip-color);
-    color: var(--chip-color);
-    background: transparent;
-    background: rgba(0,0,0,0.06);
-    background: color-mix(in srgb, var(--chip-color) 10%, transparent);
-    cursor: pointer;
-    white-space: nowrap;
-    display: flex;
-    align-items: center;
-    gap: 0.2rem;
-    transition: background 0.15s, transform 0.1s;
-    user-select: none;
-}
-
-@media (hover: hover) {
-    .pred-mini-chip:hover {
-        background: rgba(0,0,0,0.14);
-        background: color-mix(in srgb, var(--chip-color) 22%, transparent);
-        transform: scale(1.05);
-    }
-}
-
-.pred-mini-chip--selected {
-    background: rgba(0,0,0,0.18);
-    background: color-mix(in srgb, var(--chip-color) 30%, transparent);
-    box-shadow: 0 0 0 1px var(--chip-color);
-}
-
-.pred-mini-check {
-    font-size: 0.65rem;
-    font-weight: 900;
-    line-height: 1;
-}
-
-.pred-select-all-btn {
-    font-size: 0.72rem;
-    font-weight: 600;
-    padding: 0.2rem 0.6rem;
-    border-radius: 20px;
-    border: 2px dashed var(--border-color, #ccc);
-    color: var(--text-secondary, #9e9e9e);
-    background: transparent;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: all 0.15s;
-    user-select: none;
-}
-
-.pred-select-all-btn:hover {
-    background: var(--bg-subtle, #f5f5f5);
-    border-color: var(--text-secondary, #9e9e9e);
-}
-
-.pred-select-all-btn--active {
-    border-style: solid;
-    border-color: var(--primary, #1976d2);
-    color: var(--primary, #1976d2);
-    background: rgba(25,118,210,0.10);
-    background: color-mix(in srgb, var(--primary, #1976d2) 10%, transparent);
-}
-
-.pred-selected-count {
-    font-size: 0.72rem;
-    font-weight: 700;
-    color: var(--primary, #1976d2);
-    align-self: center;
-    margin-left: 0.1rem;
-}
-
 /* ── Sort bar ── */
 .pred-sort-bar {
     display: flex;
@@ -1872,11 +1783,6 @@ header h1 {
 .pred-card--low     { border-top: 3px solid #2196f3; }
 .pred-card--minimal { border-top: 3px solid #4caf50; }
 .pred-card--unknown { border-top: 3px solid #9e9e9e; }
-
-.pred-card--selected {
-    outline: 2px solid var(--primary, #1976d2);
-    outline-offset: 1px;
-}
 
 /* ── Collapsed header (always visible) ── */
 .pred-card-collapsed {
@@ -2217,13 +2123,6 @@ header h1 {
         flex-direction: column;
         align-items: flex-start;
         gap: 0.75rem;
-    }
-    .pred-summary-minichips {
-        border-left: none;
-        border-top: 1px solid var(--border-color, #e0e0e0);
-        padding-left: 0;
-        padding-top: 0.6rem;
-        width: 100%;
     }
     .pred-card-collapsed {
         padding: 0.6rem 0.75rem;
@@ -2802,13 +2701,6 @@ header h1 {
         flex-direction: column;
         align-items: flex-start;
         gap: 0.75rem;
-    }
-    .pred-summary-minichips {
-        border-left: none;
-        border-top: 1px solid var(--border-color, #e0e0e0);
-        padding-left: 0;
-        padding-top: 0.65rem;
-        width: 100%;
     }
     .pred-how-grid {
         grid-template-columns: 1fr;
@@ -5874,7 +5766,6 @@ button.db-avail-pill[aria-pressed="true"] { box-shadow: inset 0 0 0 2px currentC
 [data-theme="dark"] .pred-how-body        { border-color: var(--border); }
 [data-theme="dark"] .pred-how-item        { background: var(--bg-elevated); }
 [data-theme="dark"] .pred-factor-row      { background: var(--bg-elevated); }
-[data-theme="dark"] .pred-summary-minichips { border-color: var(--border); }
 [data-theme="dark"] .pred-ring-track      { stroke: var(--border-input); }
 [data-theme="dark"] .pred-summary-chip    { background: var(--bg-elevated); background: color-mix(in srgb, var(--chip-color) 15%, var(--bg-elevated)); }
 
@@ -11301,3 +11192,17 @@ header .header-ecg {
     .nav-group-btn .nav-ico,
     .nav-sub-btn .nav-ico { display: none; }
 }
+
+/* ── Lesiones: pestañas y recuperadas plegadas ── */
+.ijh-wrap .an-tabs { overflow-x: auto; overflow-y: hidden; }
+.ijh-wrap .an-tab { flex-shrink: 0; white-space: nowrap; }
+.ijh-wrap .prediction-container { padding: 0; }
+.ijh-recovered-list { display: flex; flex-direction: column; gap: .4rem; }
+.ijh-recovered-sum { display: flex; align-items: center; gap: .6rem; min-height: 44px; padding: .4rem .75rem; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-surface); cursor: pointer; list-style: none; }
+.ijh-recovered-sum::-webkit-details-marker { display: none; }
+.ijh-recovered-text { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: .88rem; }
+.ijh-recovered-text > span { font-size: .76rem; color: var(--text-secondary); }
+.ijh-recovered-chevron { font-size: 1.2rem; color: var(--text-secondary); transition: transform .15s; }
+.ijh-recovered[open] .ijh-recovered-chevron { transform: rotate(90deg); }
+.ijh-recovered > .med-injury-card { margin-top: .4rem; }
+.ijh-recovered .med-card-who { display: none !important; }

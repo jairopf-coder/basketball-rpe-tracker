@@ -27,7 +27,6 @@ const NavMenu = {
             items: [
                 { view: 'wellness',    icon: 'heart', label: '❤️ Wellness' },
                 { view: 'injury',      icon: 'first-aid-kit', label: '🏥 Lesiones' },
-                { view: 'prediction',  icon: 'crystal-ball', label: '🔮 Predicción' },
             ],
             default: 'wellness'
         },
@@ -543,11 +542,6 @@ class RPETracker {
             case 'medical':      // legacy redirect
             case 'correlation':  // legacy redirect
                 if (typeof NavMenu !== 'undefined') NavMenu.selectView('injury');
-                break;
-            case 'prediction':
-                if (typeof this.renderInjuryPredictionDashboard === 'function') {
-                    this.renderInjuryPredictionDashboard();
-                }
                 break;
             case 'wellness':
                 if (typeof this.renderWellnessDashboard === 'function') this.renderWellnessDashboard();
