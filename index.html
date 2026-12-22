@@ -40,7 +40,7 @@
         @keyframes splashColor { from { color: #8a8a93; } }
         @keyframes splashPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
     </style>
-    <link rel="stylesheet" href="styles.min.css?v=v143-b341">
+    <link rel="stylesheet" href="styles.min.css?v=v143-b342">
 
     <!-- Dark mode aplicado inmediatamente para evitar flash blanco -->
     <script>
@@ -62,8 +62,8 @@
     <script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
     <script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
     <script defer src="firebase-config.js"></script>
-    <script defer src="app-core.min.js?v=v143-b341"></script>
-    <meta name="staff-bundle" content="app-staff.min.js?v=v143-b341">
+    <script defer src="app-core.min.js?v=v143-b342"></script>
+    <meta name="staff-bundle" content="app-staff.min.js?v=v143-b342">
 </head>
 <body>
     <!-- Pantalla de carga: primer hijo del body para pintarse en cuanto el parser llega aquí. La retira auth.js -->
@@ -89,7 +89,6 @@
 <symbol id="ti-activity-heartbeat" viewBox="0 0 24 24"><path d="M3 12h4.5l1.5 -6l4 12l2 -9l1.5 3h4.5"/></symbol>
 <symbol id="ti-crystal-ball" viewBox="0 0 24 24"><path d="M6.73 17.018a8 8 0 1 1 10.54 0"/><path d="M5 19a2 2 0 0 0 2 2h10a2 2 0 1 0 0 -4h-10a2 2 0 0 0 -2 2"/><path d="M11 7a3 3 0 0 0 -3 3"/></symbol>
 <symbol id="ti-users" viewBox="0 0 24 24"><path d="M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0 -3 -3.85"/></symbol>
-<symbol id="ti-traffic-lights" viewBox="0 0 24 24"><path d="M7 7a5 5 0 0 1 5 -5a5 5 0 0 1 5 5v10a5 5 0 0 1 -5 5a5 5 0 0 1 -5 -5l0 -10"/><path d="M11 7a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M11 17a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/></symbol>
 <symbol id="ti-barbell" viewBox="0 0 24 24"><path d="M2 12h1"/><path d="M6 8h-2a1 1 0 0 0 -1 1v6a1 1 0 0 0 1 1h2"/><path d="M6 7v10a1 1 0 0 0 1 1h1a1 1 0 0 0 1 -1v-10a1 1 0 0 0 -1 -1h-1a1 1 0 0 0 -1 1"/><path d="M9 12h6"/><path d="M15 7v10a1 1 0 0 0 1 1h1a1 1 0 0 0 1 -1v-10a1 1 0 0 0 -1 -1h-1a1 1 0 0 0 -1 1"/><path d="M18 8h2a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-2"/><path d="M22 12h-1"/></symbol>
 <symbol id="ti-report-analytics" viewBox="0 0 24 24"><path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2"/><path d="M9 5a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2"/><path d="M9 17v-5"/><path d="M12 17v-1"/><path d="M15 17v-3"/></symbol>
 <symbol id="ti-plus" viewBox="0 0 24 24"><path d="M12 5l0 14"/><path d="M5 12l14 0"/></symbol>
@@ -327,11 +326,6 @@
         <!-- Wellness Dashboard View -->
         <div id="wellnessView" class="view">
             <div class="analytics-container" id="wellnessDashboardView"></div>
-        </div>
-
-        <!-- Team Status View -->
-        <div id="teamstatusView" class="view">
-            <div class="analytics-container" id="teamStatusView"></div>
         </div>
 
         <!-- Weekly Planning View -->
@@ -704,7 +698,7 @@
         </div>
     </div>
 
-    <script defer src="app.min.js?v=v143-b341"></script>
+    <script defer src="app.min.js?v=v143-b342"></script>
     <script>
         function toggleAdvancedFilters() {
             const panel = document.getElementById('advancedFiltersPanel');
@@ -904,14 +898,14 @@
                 </button>`;
             }).join('');
         },
-        // Muestra la píldora en los grupos con items (Carga, Salud, Equipo, Rendimiento) y la oculta en
-        // Inicio (grupo "direct"). body.has-pill hace que el contenido deje sitio debajo de ella.
+        // Muestra la píldora en los grupos con 2 o más apartados y la oculta en Inicio (grupo "direct")
+        // y en los de un solo apartado (Equipo). body.has-pill hace que el contenido deje sitio debajo de ella.
         _syncPill(groupKey) {
             const pill = document.getElementById('bnPill');
             if (!pill) return;
             this.closePanel();
             const g = NavMenu.groups[groupKey];
-            const show = !!(g && g.items && g.items.length);
+            const show = !!(g && g.items && g.items.length > 1);   // con un apartado no hay nada que elegir
             this._pillGroup = show ? groupKey : null;
             pill.hidden = !show;
             document.body.classList.toggle('has-pill', show);
