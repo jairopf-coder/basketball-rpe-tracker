@@ -1,161 +1,11 @@
 // app-analytics.js — Módulo de analíticas: evolución, A:C, Foster, RPE plan vs real (extraído de app.js V24)
 //
 // Subpestañas (mismo patrón que gps-tracking-analytics.js / _gpsAnSwitchTab):
-// 'ratio'      -> Análisis Agudo:Crónico + Estado equipo (franja resumen)
+// 'evolution'  -> Ratio A:C del equipo o de una jugadora (carga, Foster y temporada). Por defecto
 // 'planreal'   -> RPE Planificado vs. Percibido
 // 'comparison' -> Comparativa de Jugadoras + Comparador
-// 'evolution'  -> Evolución del Ratio A:C (+ Foster) + Temporada — UA Semanal Acumulada
 RPETracker.prototype._setAnalyticsTab = function(tab) {
     this._analyticsTab = tab;
-    this.renderAnalytics();
-};
-
-RPETracker.prototype._renderACCurveTab = function() {
-    return `<div class="ac-curve-wrap">
-        <div class="ac-curve-controls">
-            <div class="player-filter-chips" id="acCurvePlayerChips" style="margin:0;">${this._renderACPlayerChips()}</div>
-            <div class="ac-curve-right">
-                <label class="ac-win-label">Ventana</label>
-                <select class="ac-win-sel" onchange="window.rpeTracker?._acSetWindow(+this.value)">
-                    <option value="14" ${(this._acWindow||28)===14?'selected':''}>14 días</option>
-                    <option value="28" ${(this._acWindow||28)===28?'selected':''}>28 días</option>
-                    <option value="56" ${(this._acWindow||28)===56?'selected':''}>56 días</option>
-                </select>
-            </div>
-        </div>
-        <div class="ac-curve-chart-wrap">
-            <canvas id="acCurveCanvas" style="width:100%;height:300px"></canvas>
-        </div>
-        <div class="ac-curve-legend">
-            <span class="ac-legend-line" style="background:#e53935;opacity:.25;height:2px;width:20px;display:inline-block;vertical-align:middle"></span>
-            <span style="font-size:.72rem;color:var(--text-faint)">Zona peligro &gt;1.5</span>
-            <span class="ac-legend-line" style="background:#fb8c00;opacity:.25;height:2px;width:20px;display:inline-block;vertical-align:middle;margin-left:.75rem"></span>
-            <span style="font-size:.72rem;color:var(--text-faint)">Zona precaución 1.3–1.5</span>
-        </div>
-    </div>`;
-};
-
-// Chips de jugadora del gráfico A:C (incluir/excluir del gráfico; por
-// defecto todas incluidas). Extraído a su propia función para poder
-// re-renderizar solo este trozo desde _acTogglePlayer sin redibujar
-// toda la pestaña de Análisis.
-// Jugadoras que NO entran en el gráfico A:C: las que el usuario ha quitado o, mientras no haya tocado nada,
-// las que ya no están en el equipo (siguen disponibles como chips por si se quiere consultar su evolución).
-RPETracker.prototype._acExcludedSet = function() {
-    return this._acExcluded || new Set((this.players || []).filter(p => !this.isPlayerActiveOn(p)).map(p => p.id));
-};
-
-RPETracker.prototype._renderACPlayerChips = function() {
-    return this.playersForHistory().map(p => {
-        const color = PlayerTokens.get(p);
-        const included = !this._acExcludedSet().has(p.id);
-        return `<button type="button" class="player-filter-chip ${included ? 'player-filter-chip--selected' : ''}"
-                style="--chip-color:${color}"
-                title="${esc(this.playerLabel(p))}${p.number ? ' #' + esc(p.number) : ''}"
-                onclick="window.rpeTracker?._acTogglePlayer('${p.id}', ${!included})">
-                ${esc(this.playerChipLabel(p))}
-                ${included ? '<span class="player-filter-chip-check">✓</span>' : ''}
-            </button>`;
-    }).join('');
-};
-
-RPETracker.prototype._drawACCurveChart = function() {
-    const canvas = document.getElementById('acCurveCanvas');
-    if (!canvas || typeof Chart === 'undefined') return;
-    if (canvas._ci) { canvas._ci.destroy(); canvas._ci = null; }
-
-    const days    = this._acWindow || 28;
-    const now     = new Date();
-    const labels  = [];
-    for (let d = days - 1; d >= 0; d--) {
-        const dt = new Date(now);
-        dt.setDate(now.getDate() - d);
-        labels.push(formatDM(dt));
-    }
-
-    const excluded = this._acExcludedSet();
-    const datasets = [];
-    const activePlayers = this.players.filter(p => !excluded.has(p.id));
-
-    activePlayers.forEach(p => {
-        const color = PlayerTokens.get(p);
-        const label = p.name + (p.number ? ` #${p.number}` : '');
-
-        datasets.push({
-            label,
-            data: this.acRatioSeries(p.id, days),
-            borderColor: color,
-            backgroundColor: color + '18',
-            borderWidth: 2,
-            pointRadius: 2,
-            tension: 0.35,
-            spanGaps: false
-        });
-    });
-
-    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-    const gridC  = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)';
-    // Se lee el color real ya calculado por el CSS (--text-secondary) en vez de
-    // un valor fijo, para que los ejes siempre tengan buen contraste en el tema
-    // activo. Si por lo que sea el navegador aún no tiene el valor calculado
-    // (string vacío), se usa un color de reserva fijo — nunca queda "undefined".
-    const cssTextSecondary = getComputedStyle(document.documentElement)
-        .getPropertyValue('--text-secondary').trim();
-    const textC = cssTextSecondary || (isDark ? '#c4c4cc' : '#3f3f46');
-    // Nombres de jugadoras en la leyenda: blanco en modo oscuro para que
-    // destaquen más; en modo claro se mantiene el mismo color que los ejes.
-    const legendTextC = isDark ? '#ffffff' : textC;
-
-    canvas._ci = new Chart(canvas.getContext('2d'), {
-        type: 'line',
-        data: { labels, datasets },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            animation: { duration: 300 },
-            plugins: {
-                legend: {
-                    position: 'bottom',
-                    labels: {
-                        boxWidth: 12, font: { size: 11 }, color: legendTextC,
-                        generateLabels: chart => chart.data.datasets.map((ds, i) => ({
-                            text: ds.label,
-                            fillStyle: ds.borderColor || '#999',
-                            strokeStyle: ds.borderColor || '#999',
-                            fontColor: legendTextC,
-                            lineWidth: 2,
-                            hidden: !chart.isDatasetVisible(i),
-                            datasetIndex: i
-                        }))
-                    }
-                },
-                tooltip: { mode: 'index', intersect: false,
-                    callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.raw?.toFixed(2) ?? '—'}` }
-                },
-                annotation: { annotations: {
-                    danger:  { type:'line', yMin:1.5, yMax:1.5, borderColor:'rgba(229,57,53,.4)',  borderWidth:1.5, borderDash:[4,4] },
-                    caution: { type:'line', yMin:1.3, yMax:1.3, borderColor:'rgba(251,140,0,.35)', borderWidth:1.5, borderDash:[4,4] },
-                    low:     { type:'line', yMin:0.8, yMax:0.8, borderColor:'rgba(30,136,229,.35)',borderWidth:1.5, borderDash:[4,4] }
-                }}
-            },
-            scales: {
-                x: { ticks: { color: textC, maxTicksLimit: 7, font: { size: 10 } }, grid: { color: gridC } },
-                y: { min: 0, max: 2.2, ticks: { color: textC, font: { size: 10 } }, grid: { color: gridC } }
-            }
-        }
-    });
-};
-
-RPETracker.prototype._acTogglePlayer = function(id, checked) {
-    if (!this._acExcluded) this._acExcluded = new Set(this._acExcludedSet());
-    if (checked) this._acExcluded.delete(id); else this._acExcluded.add(id);
-    const chipsWrap = document.getElementById('acCurvePlayerChips');
-    if (chipsWrap) chipsWrap.innerHTML = this._renderACPlayerChips();
-    requestAnimationFrame(() => this._drawACCurveChart());
-};
-
-RPETracker.prototype._acSetWindow = function(days) {
-    this._acWindow = days;
     this.renderAnalytics();
 };
 
@@ -174,15 +24,14 @@ RPETracker.prototype.renderAnalytics = function() {
         return;
     }
 
-    if (!this._analyticsTab) this._analyticsTab = 'ratio';
+    if (!this._analyticsTab) this._analyticsTab = 'evolution';
     const tab = this._analyticsTab;
 
     container.innerHTML = `
         <div class="an-tabs">
-            <button class="an-tab ${tab === 'ratio' ? 'active' : ''}" onclick="window.rpeTracker._setAnalyticsTab('ratio')">${Icon.html('chart-line')}Ratio A:C</button>
+            <button class="an-tab ${tab === 'evolution' ? 'active' : ''}" onclick="window.rpeTracker._setAnalyticsTab('evolution')">${Icon.html('calendar-stats')}Evolución</button>
             <button class="an-tab ${tab === 'planreal' ? 'active' : ''}" onclick="window.rpeTracker._setAnalyticsTab('planreal')">${Icon.html('clipboard-check')}RPE Plan vs Real</button>
             <button class="an-tab ${tab === 'comparison' ? 'active' : ''}" onclick="window.rpeTracker._setAnalyticsTab('comparison')">${Icon.html('chart-bar')}Comparativa</button>
-            <button class="an-tab ${tab === 'evolution' ? 'active' : ''}" onclick="window.rpeTracker._setAnalyticsTab('evolution')">${Icon.html('calendar-stats')}Evolución y Temporada</button>
         </div>
         <div id="analyticsTabContent" style="padding-top:10px;"></div>
     `;
@@ -193,7 +42,7 @@ RPETracker.prototype.renderAnalytics = function() {
 RPETracker.prototype._renderAnalyticsTabContent = function() {
     const el = document.getElementById('analyticsTabContent');
     if (!el) return;
-    const tab = this._analyticsTab || 'ratio';
+    const tab = this._analyticsTab || 'evolution';
 
     if (tab === 'planreal') {
         el.innerHTML = `<div class="an-section-block" id="rpePlanVsRealBlock">${this._renderRpePlanVsReal()}</div>`;
@@ -204,36 +53,9 @@ RPETracker.prototype._renderAnalyticsTabContent = function() {
             <div id="comparisonModule"></div>`;
         setTimeout(() => this.renderComparisonModule(), 50);
 
-    } else if (tab === 'evolution') {
+    } else {
         el.innerHTML = `<div id="evolutionCharts"></div>`;
         this.renderEvolutionCharts();
-
-    } else {
-        // 'ratio' (por defecto): Análisis A:C + Estado equipo
-        const ewmaOpen = Store.getString('ewmaOpen') === 'true';
-        el.innerHTML = `
-            <div class="an-section-block">
-                ${this._renderACCurveTab()}
-                <details class="ewma-info-box" id="ewmaDetails" ${ewmaOpen?'open':''}>
-                    <summary class="ewma-summary">
-                        <span>ℹ️ Método EWMA — ¿Cómo se calcula el ratio A:C?</span>
-                        <span class="ewma-toggle-hint">ver más</span>
-                    </summary>
-                    <div class="ewma-body">
-                        <p style="margin-bottom:0.5rem"><strong>Carga = RPE × Duración</strong> (método sRPE)</p>
-                        <p style="margin-bottom:0.5rem">Esta app usa el <strong>método EWMA</strong>, el estándar científico usado por equipos profesionales para calcular el ratio Agudo:Crónico.</p>
-                        <p style="margin-bottom:0.5rem"><strong>Interpretación del Ratio:</strong></p>
-                        <ul style="margin-left:1.5rem;color:var(--gray)">
-                            <li><strong style="color:#2e7d32">0.8–1.3 (Verde):</strong> 🟢 Zona óptima</li>
-                            <li><strong style="color:#ef6c00">1.3–1.5 (Naranja):</strong> 🟠 Precaución</li>
-                            <li><strong style="color:#c62828">&gt;1.5 (Rojo):</strong> 🔴 Peligro</li>
-                            <li><strong style="color:#1565c0">&lt;0.8 (Azul):</strong> 🔵 Descarga</li>
-                        </ul>
-                    </div>
-                </details>
-            </div>`;
-        requestAnimationFrame(() => this._drawACCurveChart());
-        this._renderSemaphoreBar();
     }
 };
 
@@ -488,109 +310,246 @@ RPETracker.prototype._renderFosterBlock = function(player) {
     </div>`;
 };
 
+RPETracker.EVOLUTION_PERIODS = [14, 28, 56, 90];
+
+// Jugadora elegida en Evolución; null = vista de equipo
+RPETracker.prototype._evoPlayer = function() {
+    return this.playersForHistory().find(p => p.id === this._evoPlayerId) || null;
+};
+
+RPETracker.prototype._renderEvoChips = function(selected) {
+    const chip = (id, active, content) => `<button type="button" class="chart-chip${active ? ' chart-chip--active' : ''}"
+        data-pid="${id}" aria-pressed="${active}" onclick="window.rpeTracker?.setEvoPlayer('${id}')">${content}</button>`;
+
+    const players = this.playersForHistory().map(p => {
+        const ratio = this.calculateAcuteChronicRatio(p.id).ratio;
+        const color = ratio === 'N/A' ? '#999' : this.getRatioColor(parseFloat(ratio), p.id);
+        return chip(p.id, p === selected, `${PlayerTokens.avatar(p, 20, '0.55rem')}
+            <span class="chart-chip-name">${esc(this.playerChipLabel(p))}</span>
+            <span class="chart-chip-ratio" style="color:${color}">${ratio === 'N/A' ? '—' : ratio}</span>`);
+    }).join('');
+
+    return chip('', !selected, '<span class="chart-chip-name chart-chip-name--team">Equipo</span>') + players;
+};
+
+RPETracker.prototype._renderEvoTeam = function() {
+    return `<div class="chart-container">
+        <div class="chart-header"><h4>Ratio A:C del equipo</h4></div>
+        <div class="chart-box chart-box--team"><canvas id="evo-team-chart"></canvas></div>
+        <p class="evo-hint">Toca un nombre de la leyenda para ocultar su línea, o una jugadora arriba para ver su detalle.</p>
+    </div>`;
+};
+
+RPETracker.prototype._renderEvoPlayer = function(p) {
+    const title = `${esc(p.name)}${p.number ? ` #${esc(p.number)}` : ''}`;
+    if (!this.sessions.some(s => s.playerId === p.id)) {
+        return `<div class="chart-container"><h4>${title}</h4><p class="evo-hint">Sin sesiones registradas todavía.</p></div>`;
+    }
+    return `<div class="evolution-player-row">
+        <div class="chart-container">
+            <div class="chart-header"><h4>${title} — Ratio A:C y carga diaria</h4></div>
+            <div class="chart-box"><canvas id="chart-${p.id}"></canvas></div>
+            ${this._renderFosterBlock(p)}
+        </div>
+        <div class="chart-container">
+            <div class="chart-header">
+                <h4>Temporada — UA semanal</h4>
+                <span class="evo-hint"><span style="color:#e53935">●</span> Lesión &nbsp; <span style="color:#fb8c00">●</span> Partido</span>
+            </div>
+            <div class="chart-box"><canvas id="season-chart-${p.id}"></canvas></div>
+        </div>
+    </div>`;
+};
+
+RPETracker.prototype._renderEwmaInfo = function() {
+    const open = Store.getString('ewmaOpen') === 'true';
+    return `<details class="ewma-info-box" id="ewmaDetails" ${open ? 'open' : ''}>
+        <summary class="ewma-summary">
+            <span>ℹ️ Método EWMA — ¿Cómo se calcula el ratio A:C?</span>
+            <span class="ewma-toggle-hint">ver más</span>
+        </summary>
+        <div class="ewma-body">
+            <p style="margin-bottom:0.5rem"><strong>Carga = RPE × Duración</strong> (método sRPE)</p>
+            <p style="margin-bottom:0.5rem">Esta app usa el <strong>método EWMA</strong>, el estándar científico usado por equipos profesionales para calcular el ratio Agudo:Crónico.</p>
+            <p style="margin-bottom:0.5rem"><strong>Interpretación del Ratio:</strong></p>
+            <ul style="margin-left:1.5rem;color:var(--gray)">
+                <li><strong style="color:#2e7d32">0.8–1.3 (Verde):</strong> 🟢 Zona óptima</li>
+                <li><strong style="color:#ef6c00">1.3–1.5 (Naranja):</strong> 🟠 Precaución</li>
+                <li><strong style="color:#c62828">&gt;1.5 (Rojo):</strong> 🔴 Peligro</li>
+                <li><strong style="color:#1565c0">&lt;0.8 (Azul):</strong> 🔵 Descarga</li>
+            </ul>
+        </div>
+    </details>`;
+};
+
 RPETracker.prototype.renderEvolutionCharts = function() {
     const container = document.getElementById('evolutionCharts');
     if (!container) return;
+    // Liberar los gráficos anteriores antes de sustituir sus canvas
+    container.querySelectorAll('canvas').forEach(c => c._chartInstance?.destroy());
 
-    if (this.players.length === 0) {
-        container.innerHTML = '';
-        return;
-    }
-
-    // Restore previously selected players from sessionStorage
-    let selected = (() => {
-        try { return JSON.parse(sessionStorage.getItem('rpe_chart_players') || 'null'); } catch(e) { return null; }
-    })();
-    if (!selected) selected = this.activePlayers.map(p => p.id); // por defecto, la plantilla actual
-
-    // Build chip selector
-    const chipsHTML = this.playersForHistory().map(p => {
-        const ratio = this.calculateAcuteChronicRatio(p.id);
-        const r = parseFloat(ratio.ratio);
-        const _tDot = this.getPlayerThresholds(p.id); const dot = isNaN(r) ? '#999' : r > _tDot.high ? '#e53935' : r > _tDot.opt ? '#fb8c00' : r < _tDot.low ? '#1e88e5' : '#43a047';
-        const ratioDisplay = ratio.ratio === 'N/A' ? '—' : ratio.ratio;
-        const active = selected.includes(p.id) ? 'chart-chip--active' : '';
-        const avatar = PlayerTokens.avatar(p, 20, '0.55rem');
-        return `<button class="chart-chip ${active}" data-pid="${p.id}" onclick="window.rpeTracker?.toggleChartPlayer('${p.id}')">
-            ${avatar}
-            <span class="chart-chip-name">${esc(p.name)}${this.isPlayerActiveOn(p) ? '' : ' <span class="chip-num">(baja)</span>'}${p.number ? ' <span class="chip-num">#'+esc(p.number)+'</span>' : ''}</span>
-            <span class="chart-chip-ratio" style="color:${dot}">${ratioDisplay}</span>
-        </button>`;
-    }).join('');
-
-    // Una fila por jugadora seleccionada: Ratio A:C a la izquierda,
-    // Temporada — UA Semanal a la derecha (mismo par de gráficos que
-    // antes, ahora agrupados por jugadora en vez de en dos bloques
-    // separados) — así se ve el resumen completo de cada jugadora sin
-    // tener que buscar su segundo gráfico más abajo en la página.
-    const rowsHTML = this.players
-        .filter(p => selected.includes(p.id))
-        .map(p => `
-            <div class="evolution-player-row">
-                <div class="chart-container">
-                    <div class="chart-header">
-                        <h4>${esc(p.name)}${p.number ? ` #${esc(p.number)}` : ''}</h4>
-                        <div class="chart-period-btns">
-                            ${[7,14,30,90].map(d => `<button class="chart-period-btn${(this._chartPeriods?.[p.id]||30)===d?' active':''}" onclick="window.rpeTracker?.setChartPeriod('${p.id}',${d})">${d}d</button>`).join('')}
-                        </div>
-                    </div>
-                    <div class="chart-box"><canvas id="chart-${p.id}"></canvas></div>
-                    ${this._renderFosterBlock(p)}
-                </div>
-                <div class="chart-container">
-                    <div class="chart-header">
-                        <h4>${esc(p.name)}${p.number ? ` #${esc(p.number)}` : ''} — Temporada</h4>
-                    </div>
-                    <div class="chart-box"><canvas id="season-chart-${p.id}"></canvas></div>
-                </div>
-            </div>
-        `).join('');
+    const player = this._evoPlayer();
+    const days = this._evoDays || 28;
+    const periods = RPETracker.EVOLUTION_PERIODS.map(d => `<button type="button" class="chart-period-btn${d === days ? ' active' : ''}"
+        aria-pressed="${d === days}" data-days="${d}" onclick="window.rpeTracker?.setEvoPeriod(${d})">${d}d</button>`).join('');
 
     container.innerHTML = `
-        <div class="evolution-section-header">
-            <h3>📈 Evolución del Ratio A:C &nbsp;·&nbsp; 📅 Temporada — UA Semanal Acumulada</h3>
-            <div class="chart-chips-wrap">${chipsHTML}</div>
-            <p style="margin:0.35rem 0 0;font-size:.8rem;color:var(--text-secondary)">
-                <span style="color:#e53935">●</span> Lesión &nbsp;
-                <span style="color:#fb8c00">●</span> Partido
-            </p>
-        </div>
-        <div class="evolution-rows">${rowsHTML}</div>
+        <div class="chart-chips-wrap" role="group" aria-label="Equipo o jugadora">${this._renderEvoChips(player)}</div>
+        <div class="chart-period-btns evo-periods" role="group" aria-label="Periodo del ratio A:C">${periods}</div>
+        ${player ? this._renderEvoPlayer(player) : this._renderEvoTeam()}
+        ${this._renderEwmaInfo()}
     `;
 
-    setTimeout(() => {
-        this.players.filter(p => selected.includes(p.id)).forEach(p => {
-            this.renderPlayerEvolutionChart(p.id, this._chartPeriods?.[p.id] || 30);
-            this.renderPlayerSeasonChart(p.id);
-        });
-    }, 100);
+    requestAnimationFrame(() => {
+        if (!player) return this._drawACCurveChart();
+        this.renderPlayerEvolutionChart(player.id, days);
+        this.renderPlayerSeasonChart(player.id);
+    });
 };
 
-RPETracker.prototype.toggleChartPlayer = function(pid) {
-    let selected = (() => {
-        try { return JSON.parse(sessionStorage.getItem('rpe_chart_players') || 'null'); } catch(e) { return null; }
-    })();
-    if (!selected) selected = this.activePlayers.map(p => p.id);
-    if (selected.includes(pid)) {
-        if (selected.length > 1) selected = selected.filter(id => id !== pid);
-    } else {
-        selected.push(pid);
-    }
-    sessionStorage.setItem('rpe_chart_players', JSON.stringify(selected));
+// Repinta y devuelve el foco al botón pulsado (teclado y lectores de pantalla)
+RPETracker.prototype._rerenderEvolution = function(focusSelector) {
     this.renderEvolutionCharts();
+    document.querySelector(`#evolutionCharts ${focusSelector}`)?.focus({ preventScroll: true });
 };
 
-RPETracker.prototype.setChartPeriod = function(pid, days) {
-    if (!this._chartPeriods) this._chartPeriods = {};
-    this._chartPeriods[pid] = days;
-    this.renderPlayerEvolutionChart(pid, days);
-    // Update period button active states for this player's chart
-    const container = document.getElementById(`chart-${pid}`)?.closest('.chart-container');
-    if (container) {
-        container.querySelectorAll('.chart-period-btn').forEach(btn => {
-            btn.classList.toggle('active', parseInt(btn.textContent) === days);
-        });
+RPETracker.prototype.setEvoPlayer = function(playerId) {
+    this._evoPlayerId = playerId || null;
+    this._rerenderEvolution(`[data-pid="${playerId}"]`);
+};
+
+RPETracker.prototype.setEvoPeriod = function(days) {
+    this._evoDays = days;
+    this._rerenderEvolution(`[data-days="${days}"]`);
+};
+
+// Zonas de fondo y líneas de umbral del ratio A:C (equipo y jugadora)
+RPETracker.prototype._acZonePlugin = function({ low, opt, high }) {
+    return {
+        id: 'ratioZones',
+        beforeDraw(chart) {
+            const { ctx, chartArea: ca, scales: { y } } = chart;
+            if (!ca) return;
+            const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+            const zones = [
+                [0, low, dark ? 'rgba(30,120,220,0.22)' : 'rgba(21,101,192,0.13)', 'Baja carga'],
+                [low, opt, dark ? 'rgba(34,168,97,0.22)' : 'rgba(76,175,80,0.16)', 'Óptimo'],
+                [opt, high, dark ? 'rgba(245,166,35,0.28)' : 'rgba(255,152,0,0.20)', 'Precaución'],
+                [high, 3, dark ? 'rgba(229,57,53,0.25)' : 'rgba(244,67,54,0.15)', 'Alto riesgo'],
+            ];
+            const ink = a => dark ? `rgba(255,255,255,${a})` : `rgba(0,0,0,${a})`;
+            ctx.save();
+            ctx.font = '10px system-ui, sans-serif';
+            zones.forEach(([min, max, color, label]) => {
+                const top = Math.max(y.getPixelForValue(max), ca.top);
+                const bottom = Math.min(y.getPixelForValue(min), ca.bottom);
+                if (bottom <= top) return;
+                ctx.fillStyle = color;
+                ctx.fillRect(ca.left, top, ca.width, bottom - top);
+                if (bottom - top <= 12) return;
+                ctx.fillStyle = ink(0.55);
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(label, ca.right - 6, (top + bottom) / 2);
+            });
+            ctx.setLineDash([5, 4]);
+            ctx.strokeStyle = ink(0.25);
+            ctx.lineWidth = 1.5;
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'bottom';
+            [low, opt, high].forEach(v => {
+                const py = y.getPixelForValue(v);
+                if (py < ca.top || py > ca.bottom) return;
+                ctx.beginPath();
+                ctx.moveTo(ca.left, py);
+                ctx.lineTo(ca.right, py);
+                ctx.stroke();
+                ctx.fillStyle = ink(0.45);
+                ctx.fillText(String(v), ca.left + 3, py - 2);
+            });
+            ctx.restore();
+        }
+    };
+};
+
+RPETracker.prototype._drawACCurveChart = function() {
+    const canvas = document.getElementById('evo-team-chart');
+    if (!canvas || typeof Chart === 'undefined') return;
+    canvas._chartInstance?.destroy();
+
+    const days    = this._evoDays || 28;
+    const now     = new Date();
+    const labels  = [];
+    for (let d = days - 1; d >= 0; d--) {
+        const dt = new Date(now);
+        dt.setDate(now.getDate() - d);
+        labels.push(formatDM(dt));
     }
+
+    const datasets = [];
+    this.activePlayers.forEach(p => {
+        const color = PlayerTokens.get(p);
+        const label = p.name + (p.number ? ` #${p.number}` : '');
+
+        datasets.push({
+            label,
+            data: this.acRatioSeries(p.id, days),
+            borderColor: color,
+            backgroundColor: color + '18',
+            borderWidth: 2,
+            pointRadius: 2,
+            tension: 0.35,
+            spanGaps: false
+        });
+    });
+
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const gridC  = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)';
+    // Se lee el color real ya calculado por el CSS (--text-secondary) en vez de
+    // un valor fijo, para que los ejes siempre tengan buen contraste en el tema
+    // activo. Si por lo que sea el navegador aún no tiene el valor calculado
+    // (string vacío), se usa un color de reserva fijo — nunca queda "undefined".
+    const cssTextSecondary = getComputedStyle(document.documentElement)
+        .getPropertyValue('--text-secondary').trim();
+    const textC = cssTextSecondary || (isDark ? '#c4c4cc' : '#3f3f46');
+    // Nombres de jugadoras en la leyenda: blanco en modo oscuro para que
+    // destaquen más; en modo claro se mantiene el mismo color que los ejes.
+    const legendTextC = isDark ? '#ffffff' : textC;
+
+    canvas._chartInstance = new Chart(canvas.getContext('2d'), {
+        type: 'line',
+        plugins: [this._acZonePlugin(this.getPlayerThresholds(null))],
+        data: { labels, datasets },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: { duration: 300 },
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        boxWidth: 12, font: { size: 11 }, color: legendTextC,
+                        generateLabels: chart => chart.data.datasets.map((ds, i) => ({
+                            text: ds.label,
+                            fillStyle: ds.borderColor || '#999',
+                            strokeStyle: ds.borderColor || '#999',
+                            fontColor: legendTextC,
+                            lineWidth: 2,
+                            hidden: !chart.isDatasetVisible(i),
+                            datasetIndex: i
+                        }))
+                    }
+                },
+                tooltip: { mode: 'index', intersect: false,
+                    callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.raw?.toFixed(2) ?? '—'}` }
+                }
+            },
+            scales: {
+                x: { ticks: { color: textC, maxTicksLimit: 7, font: { size: 10 } }, grid: { color: gridC } },
+                y: { min: 0, max: 2.5, ticks: { color: textC, font: { size: 10 } }, grid: { color: gridC } }
+            }
+        }
+    });
 };
 
 RPETracker.prototype.renderPlayerEvolutionChart = function(playerId, daysBack = 30) {
@@ -630,74 +589,13 @@ RPETracker.prototype.renderPlayerEvolutionChart = function(playerId, daysBack = 
         loadData.push(dailyLoad);
     }
 
-    // Zone annotation plugin — draw as background gradient segments
-    const zonePlugin = {
-        id: 'ratioZones',
-        beforeDraw(chart) {
-            const { ctx, chartArea: ca, scales: { y } } = chart;
-            if (!ca) return;
-            const isDarkMode = document.documentElement.getAttribute('data-theme') === 'dark';
-            const zones = [
-                { min: 0,   max: 0.8,  color: isDarkMode ? 'rgba(30,120,220,0.22)'  : 'rgba(21,101,192,0.13)',  label: 'Baja carga',   labelColor: isDarkMode ? 'rgba(100,170,255,0.70)' : 'rgba(21,101,192,0.55)'  },
-                { min: 0.8, max: 1.3,  color: isDarkMode ? 'rgba(34,168,97,0.22)'   : 'rgba(76,175,80,0.16)',   label: 'Óptimo',       labelColor: isDarkMode ? 'rgba(80,210,130,0.75)'  : 'rgba(34,130,70,0.55)'   },
-                { min: 1.3, max: 1.5,  color: isDarkMode ? 'rgba(245,166,35,0.28)'  : 'rgba(255,152,0,0.20)',   label: 'Precaución',   labelColor: isDarkMode ? 'rgba(255,190,60,0.80)'  : 'rgba(200,100,0,0.60)'   },
-                { min: 1.5, max: 3.0,  color: isDarkMode ? 'rgba(229,57,53,0.25)'   : 'rgba(244,67,54,0.15)',   label: 'Alto riesgo',  labelColor: isDarkMode ? 'rgba(255,110,100,0.80)' : 'rgba(200,40,40,0.60)'   },
-            ];
-            ctx.save();
-            zones.forEach(z => {
-                const yTop    = y.getPixelForValue(z.max);
-                const yBottom = y.getPixelForValue(z.min);
-                const top     = Math.max(yTop, ca.top);
-                const bottom  = Math.min(yBottom, ca.bottom);
-                if (bottom <= top) return;
-                // Fill zone
-                ctx.fillStyle = z.color;
-                ctx.fillRect(ca.left, top, ca.width, bottom - top);
-                // Label — centrado verticalmente en la zona, alineado a la derecha
-                const midY = (top + bottom) / 2;
-                if (bottom - top > 12) { // solo si la zona tiene altura suficiente
-                    ctx.font = 'bold 10px system-ui, sans-serif';
-                    ctx.fillStyle = z.labelColor;
-                    ctx.textAlign = 'right';
-                    ctx.textBaseline = 'middle';
-                    ctx.fillText(z.label, ca.right - 6, midY);
-                }
-            });
-            // Zone threshold lines — más visibles
-            const thresholds = [
-                { v: 0.8, label: '0.8' },
-                { v: 1.3, label: '1.3' },
-                { v: 1.5, label: '1.5' },
-            ];
-            thresholds.forEach(({ v, label }) => {
-                const yLine = y.getPixelForValue(v);
-                if (yLine < ca.top || yLine > ca.bottom) return;
-                ctx.strokeStyle = isDarkMode ? 'rgba(255,255,255,0.25)' : 'rgba(0,0,0,0.22)';
-                ctx.lineWidth = 1.5;
-                ctx.setLineDash([5, 4]);
-                ctx.beginPath();
-                ctx.moveTo(ca.left, yLine);
-                ctx.lineTo(ca.right, yLine);
-                ctx.stroke();
-                ctx.setLineDash([]);
-                // Valor numérico en el eje izquierdo
-                ctx.font = '10px system-ui, sans-serif';
-                ctx.fillStyle = isDarkMode ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.40)';
-                ctx.textAlign = 'left';
-                ctx.textBaseline = 'bottom';
-                ctx.fillText(label, ca.left + 3, yLine - 2);
-            });
-            ctx.restore();
-        }
-    };
-
     const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
     const gridColor  = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
     const textColor  = isDark ? '#aaa' : '#666';
 
     const instance = new Chart(canvas.getContext('2d'), {
         type: 'line',
-        plugins: [zonePlugin],
+        plugins: [this._acZonePlugin(this.getPlayerThresholds(playerId))],
         data: {
             labels,
             datasets: [
@@ -865,9 +763,9 @@ RPETracker.prototype.renderPlayerSeasonChart = function(playerId) {
         }
     };
 
-    // Match point colors
-    const pointColors = weeks.map(w => weekMatches[w] ? '#fb8c00' : (isDark ? 'rgba(100,160,255,0.8)' : 'rgba(33,150,243,0.8)'));
-    const pointRadius = weeks.map(w => weekMatches[w] ? 6 : 3);
+    const barColor = alpha => weeks.map(w => weekMatches[w]
+        ? `rgba(251,140,0,${alpha})`
+        : (isDark ? `rgba(100,160,255,${alpha})` : `rgba(33,150,243,${alpha})`));
 
     const instance = new Chart(canvas, {
         type: 'bar',
@@ -877,12 +775,10 @@ RPETracker.prototype.renderPlayerSeasonChart = function(playerId) {
             datasets: [{
                 label: 'UA semanal',
                 data: loads,
-                backgroundColor: isDark ? 'rgba(100,160,255,0.55)' : 'rgba(33,150,243,0.45)',
-                borderColor:     isDark ? 'rgba(100,160,255,0.85)' : 'rgba(33,150,243,0.85)',
+                backgroundColor: barColor(0.55),
+                borderColor: barColor(0.85),
                 borderWidth: 1,
-                borderRadius: 3,
-                pointBackgroundColor: pointColors,
-                pointRadius: pointRadius
+                borderRadius: 3
             }]
         },
         options: {

@@ -6013,9 +6013,7 @@ details[open] .ewma-toggle-hint { display: none; }
 }
 .gps-player-select-actions .gps-metric-chip:hover { background: var(--bg-elevated); }
 
-/* Charts grid 2-column (histórico; ya no se usa desde que Evolución +
-   Temporada se unificaron en .evolution-rows, se deja por si algo lo
-   reutiliza en el futuro) */
+/* Charts grid 2-column (histórico; ya no se usa) */
 .charts-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -6025,26 +6023,19 @@ details[open] .ewma-toggle-hint { display: none; }
     .charts-grid { grid-template-columns: 1fr; }
 }
 
-/* Evolución y Temporada unificadas: una fila completa por jugadora, con
-   su gráfico de Ratio A:C a la izquierda y el de Temporada a la derecha
-   — para ver el resumen de cada jugadora sin tener que bajar a buscar
-   su segundo gráfico más abajo en la página. Varias filas (una por
-   jugadora seleccionada) se apilan verticalmente. En móvil (mismo corte
-   que .charts-grid) cada fila colapsa a 1 columna: Ratio arriba,
-   Temporada debajo, antes de pasar a la fila de la siguiente jugadora. */
-.evolution-rows {
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-}
+/* Evolución, vista de jugadora: A:C a la izquierda y temporada a la derecha (1 columna en móvil) */
 .evolution-player-row {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1rem;
 }
 @media (max-width: 780px) {
-    .evolution-player-row { grid-template-columns: 1fr; }
+    .evolution-player-row { grid-template-columns: minmax(0, 1fr); }
 }
+.chart-box.chart-box--team { height: 340px; }
+.evo-periods { justify-content: flex-end; margin-bottom: 0.75rem; }
+.evo-hint { margin: 0.5rem 0 0; font-size: 0.8rem; color: var(--text-secondary); }
+.chart-chip-name--team { padding-left: 6px; line-height: 20px; }
 
 /* Chart container header with period buttons */
 .chart-header {
@@ -6082,11 +6073,7 @@ details[open] .ewma-toggle-hint { display: none; }
     font-weight: 600;
 }
 
-/* Evolution section header + chips */
-.evolution-section-header {
-    margin: 2rem 0 1rem 0;
-}
-.evolution-section-header h3 { margin-bottom: 0.75rem; }
+/* Chips de Evolución */
 .chart-chips-wrap {
     display: flex;
     flex-wrap: wrap;
@@ -6132,89 +6119,6 @@ details[open] .ewma-toggle-hint { display: none; }
     margin-left: 2px;
 }
 [data-theme="dark"] .chart-chip-ratio { background: rgba(255,255,255,0.08); }
-
-/* ===== STICKY SEMAPHORE BAR ===== */
-.semaphore-bar {
-    position: sticky;
-    top: 0;
-    z-index: 80;
-    background: var(--bg-surface);
-    border-bottom: 1px solid var(--border);
-    padding: 0.5rem 1rem;
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    margin: -0.5rem -1rem 1.25rem -1rem;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-    flex-wrap: wrap;
-    border-radius: 12px;
-}
-.sema-label {
-    font-size: 0.72rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--text-muted);
-    white-space: nowrap;
-    flex-shrink: 0;
-}
-.sema-pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-    align-items: center;
-}
-.sema-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 3px 8px 3px 3px;
-    border-radius: 20px;
-    border: 1.5px solid var(--sema-color, var(--border));
-    background: transparent;              /* fallback Safari < 15.4 */
-    background: color-mix(in srgb, var(--sema-color, #ccc) 10%, transparent);
-    cursor: pointer;
-    font-size: 0.78rem;
-    transition: transform 0.1s, box-shadow 0.1s;
-    white-space: nowrap;
-    user-select: none;
-    touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
-}
-@media (hover: hover) {
-    .sema-pill:hover {
-        transform: translateY(-1px);
-        box-shadow: 0 2px 6px rgba(0,0,0,0.12);
-    }
-}
-.sema-name {
-    font-weight: 500;
-    color: var(--text);
-}
-.sema-num { opacity: 0.55; font-weight: 400; }
-.sema-ratio {
-    font-size: 0.7rem;
-    font-weight: 700;
-    color: var(--sema-color, var(--text-muted));
-    background: rgba(0,0,0,0.06);        /* fallback Safari < 15.4 */
-    background: color-mix(in srgb, var(--sema-color, #ccc) 12%, transparent);
-    border-radius: 6px;
-    padding: 1px 4px;
-}
-.sema-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    flex-shrink: 0;
-}
-[data-theme="dark"] .semaphore-bar {
-    background: var(--bg-surface);
-    box-shadow: 0 2px 8px rgba(0,0,0,0.25);
-}
-@media (max-width: 600px) {
-    .semaphore-bar { padding: 0.4rem 0.75rem; gap: 0.5rem; }
-    .sema-pill { font-size: 0.72rem; padding: 2px 6px 2px 2px; }
-}
 
 /* Collapsible filters toggle button */
 .btn-filters-toggle {
@@ -7977,8 +7881,7 @@ details[open] .ewma-toggle-hint { display: none; }
     margin: 0 0 0.75rem;
 }
 
-/* AC Curve tab */
-.ac-curve-wrap { padding: 1rem 1.25rem; }
+/* Cabecera de controles (la usa Análisis GPS) */
 .ac-curve-controls {
     display: flex;
     align-items: flex-start;
@@ -7987,45 +7890,6 @@ details[open] .ewma-toggle-hint { display: none; }
     margin-bottom: 0.75rem;
     flex-wrap: wrap;
 }
-.ac-curve-players {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-}
-.ac-curve-check {
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-    font-size: 0.8rem;
-    cursor: pointer;
-    padding: 3px 8px;
-    border-radius: 20px;
-    border: 0.5px solid var(--border);
-    background: var(--bg-subtle);
-    transition: background 0.1s;
-}
-.ac-curve-check:hover { background: var(--bg-elevated); }
-.ac-curve-check input { display: none; }
-.ac-chk-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    flex-shrink: 0;
-}
-.ac-curve-check input:not(:checked) ~ .ac-chk-dot { opacity: 0.25; }
-.ac-curve-right { display: flex; align-items: center; gap: 0.5rem; }
-.ac-win-label { font-size: 0.75rem; color: var(--text-faint); white-space: nowrap; }
-.ac-win-sel {
-    font-size: 0.8rem;
-    padding: 4px 8px;
-    border-radius: 6px;
-    border: 0.5px solid var(--border);
-    background: var(--bg-subtle);
-    color: var(--text-primary);
-    cursor: pointer;
-}
-.ac-curve-chart-wrap { position: relative; height: 300px; }
-.ac-curve-legend { display: flex; align-items: center; gap: 0.35rem; margin-top: 0.5rem; flex-wrap: wrap; }
 
 /* Session modal — season selector */
 .season-selector-row {

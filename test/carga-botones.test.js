@@ -22,12 +22,12 @@ const iconos = src => [...src.matchAll(/Icon\.html\('([a-z0-9-]+)'\)/g)].map(m =
 
 console.log('\nCarga: pestañas y botones');
 
-test('app-analytics.js: 4 pestañas con icono Tabler y su texto, sin emoji', () => {
+test('app-analytics.js: 3 pestañas con icono Tabler y su texto, sin emoji', () => {
     const src = read('app-analytics.js');
     const tabs = src.match(/<button class="an-tab[^>]*>[^<]*<\/button>/g) || [];
-    assert.strictEqual(tabs.length, 4);
-    assert.deepStrictEqual(iconos(tabs.join('')), ['chart-line', 'clipboard-check', 'chart-bar', 'calendar-stats']);
-    ['Ratio A:C', 'RPE Plan vs Real', 'Comparativa', 'Evolución y Temporada'].forEach(t => assert.ok(tabs.join('').includes(t + '</button>'), t));
+    assert.strictEqual(tabs.length, 3);
+    assert.deepStrictEqual(iconos(tabs.join('')), ['calendar-stats', 'clipboard-check', 'chart-bar']);
+    ['Evolución', 'RPE Plan vs Real', 'Comparativa'].forEach(t => assert.ok(tabs.join('').includes(t + '</button>'), t));
     assert.strictEqual(analizar({ f: src }).totales.lineasEmoji, 0);
 });
 test('microciclo.js, app-sessions.js (nav del detalle) y team-load.js: sin clases antiguas ni símbolos de texto en sus botones', () => {

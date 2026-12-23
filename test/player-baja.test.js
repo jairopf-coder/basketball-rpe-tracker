@@ -367,31 +367,6 @@ test('los chips de evolución de GPS incluyen a la de baja, al final y con su ma
     assert.ok(body.includes('const roster = this.playersForHistory();'));
     assert.ok(body.includes('const chips = roster.map(p => {') && body.includes('this.playerChipLabel(p)'));
 });
-test('A:C: mientras no se toque nada, las bajas no entran en el gráfico pero están como chips', () => {
-    const T = makeTracker([alta('a', 'Carla', 'M'), baja('b', 'Ingrid', 'V', AYER)]);
-    assert.deepStrictEqual(J([...T._acExcludedSet()]), ['b']);
-    T._acExcluded = new Set(['a']);                       // si el usuario ya eligió, manda su elección
-    assert.deepStrictEqual(J([...T._acExcludedSet()]), ['a']);
-});
-test('A:C: al tocar un chip por primera vez se parte del estado por defecto (la baja sigue fuera)', () => {
-    const T = makeTracker([alta('a', 'Carla', 'M'), alta('c', 'Marta', 'F'), baja('b', 'Ingrid', 'V', AYER)]);
-    T._acExcluded = undefined;
-    T._renderACPlayerChips = () => ''; T._drawACCurveChart = () => {};
-    T._acTogglePlayer('a', false);                        // el usuario quita a Carla
-    assert.deepStrictEqual(J([...T._acExcluded].sort()), ['a', 'b']);
-    T._acTogglePlayer('b', true);                         // y añade a la baja
-    assert.deepStrictEqual(J([...T._acExcluded].sort()), ['a']);
-});
-test('A:C: los chips muestran a las bajas con su marca y la evolución por jugadora parte de la plantilla actual', () => {
-    const T = makeTracker([alta('a', 'Carla', 'M'), baja('b', 'Ingrid', 'V', AYER)]);
-    T._acExcluded = undefined;
-    const html = T._renderACPlayerChips();
-    assert.ok(html.includes('Carla') && html.includes('Ingrid · baja'));
-    assert.ok(html.indexOf('Carla') < html.indexOf('Ingrid'));
-    assert.ok(!/player-filter-chip--selected[^>]*>\s*Ingrid/.test(html), 'la baja aparece sin seleccionar');
-    const src = read('app-analytics.js');
-    assert.ok((src.match(/selected = this\.activePlayers\.map\(p => p\.id\)/g) || []).length === 2);
-});
 test('wellness: la tabla por rango incluye a quien estuvo algún día del rango, con marca; las alertas son de la plantilla actual', () => {
     const body = cuerpo('wellness.js', '_renderWPlayerTable');
     assert.ok(body.includes('this.players.filter(p => this.hasActiveDaysFrom(p, start)).map(p => {'));
@@ -453,7 +428,7 @@ test('las pantallas de registro y los resúmenes de Inicio solo listan jugadoras
         ['weekplan-medical.js', '_renderProjectedACRow'], ['weekplan-medical.js', '_plannedWeekLoad'],
         ['weekplan-medical.js', '_plannedWeekSessions'], ['weekplan-medical.js', '_getRehabLoadData'],
         ['strength.js', 'renderGymView'], ['strength.js', '_openNewGymSession'], ['strength.js', 'renderTestsView'],
-        ['app-presession.js', '_renderPreSessionModal'], ['app-presession.js', '_renderSemaphoreBar'],
+        ['app-presession.js', '_renderPreSessionModal'],
         ['injury-management-2.js', 'renderAvailabilityTable'],
         ['injury-prediction.js', 'renderInjuryPredictionDashboard'],
         ['calendar.js', 'getWeeklySummary'],
