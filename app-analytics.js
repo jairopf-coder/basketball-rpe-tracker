@@ -23,19 +23,6 @@ RPETracker.prototype._renderACCurveTab = function() {
                 </select>
             </div>
         </div>
-        <div class="ac-season-compare-row">
-            <span class="ac-season-label">🗓️ Temporada A</span>
-            <select class="ac-season-sel" id="acSeasonSelA"
-                onchange="window.rpeTracker?._acSetSeasonA(this.value)">
-                ${this._acSeasonOpts(this._acSeasonA || Store.getActiveSeason(), false)}
-            </select>
-            <span class="ac-season-sep">vs</span>
-            <span class="ac-season-label">Temporada B</span>
-            <select class="ac-season-sel" id="acSeasonSelB"
-                onchange="window.rpeTracker?._acSetSeasonB(this.value)">
-                ${this._acSeasonOpts(this._acSeasonB || '', true)}
-            </select>
-        </div>
         <div class="ac-curve-chart-wrap">
             <canvas id="acCurveCanvas" style="width:100%;height:300px"></canvas>
         </div>
@@ -44,7 +31,6 @@ RPETracker.prototype._renderACCurveTab = function() {
             <span style="font-size:.72rem;color:var(--text-faint)">Zona peligro &gt;1.5</span>
             <span class="ac-legend-line" style="background:#fb8c00;opacity:.25;height:2px;width:20px;display:inline-block;vertical-align:middle;margin-left:.75rem"></span>
             <span style="font-size:.72rem;color:var(--text-faint)">Zona precaución 1.3–1.5</span>
-            <span style="font-size:.72rem;color:var(--text-faint);margin-left:.75rem">— línea sólida: Temporada A &nbsp;· · · discontinua: Temporada B</span>
         </div>
     </div>`;
 };
@@ -73,15 +59,6 @@ RPETracker.prototype._renderACPlayerChips = function() {
     }).join('');
 };
 
-RPETracker.prototype._acSeasonOpts = function(current, allowEmpty) {
-    const allSeasons = Store.getSeasonsFromSessions(this.sessions);
-    return (allowEmpty ? `<option value="">— sin comparar —</option>` : '') +
-        allSeasons.map(s =>
-            `<option value="${s}" ${s === current ? 'selected' : ''}>${s}</option>`
-        ).join('');
-};
-
-
 RPETracker.prototype._drawACCurveChart = function() {
     const canvas = document.getElementById('acCurveCanvas');
     if (!canvas || typeof Chart === 'undefined') return;
@@ -97,36 +74,6 @@ RPETracker.prototype._drawACCurveChart = function() {
     }
 
     const excluded = this._acExcludedSet();
-    const lambdaA  = 2 / (7 + 1);
-    const lambdaC  = 2 / (28 + 1);
-    const seasonA  = this._acSeasonA || Store.getActiveSeason();
-    const seasonB  = this._acSeasonB || '';
-
-    // Helper: construye serie de ratio EWMA filtrada por temporada
-    const buildRatioSeries = (player, seasonFilter) => {
-        const psess = this.sessions
-            .filter(s => s.playerId === player.id &&
-                (seasonFilter ? (s.season || Store.getActiveSeason()) === seasonFilter : true))
-            .map(s => ({ date: new Date(s.date), load: s.load || s.rpe * (s.duration || 60) }))
-            .sort((a,b) => a.date - b.date);
-        const seed = psess.length ? psess.reduce((acc,x) => acc + x.load, 0) / psess.length : 0;
-        let ewA = seed, ewC = seed;
-        const ratiosByDay = {};
-        for (let i = 84; i >= 0; i--) {
-            const d = new Date(now); d.setDate(now.getDate() - i); d.setHours(0,0,0,0);
-            const load = psess.filter(s => {
-                const sd = new Date(s.date); sd.setHours(0,0,0,0);
-                return sd.getTime() === d.getTime();
-            }).reduce((acc,x) => acc + x.load, 0);
-            ewA = lambdaA * load + (1 - lambdaA) * ewA;
-            ewC = lambdaC * load + (1 - lambdaC) * ewC;
-            if (i < days) {
-                ratiosByDay[days - 1 - i] = ewC > 0 ? parseFloat((ewA / ewC).toFixed(3)) : null;
-            }
-        }
-        return Array.from({length: days}, (_, i) => ratiosByDay[i] ?? null);
-    };
-
     const datasets = [];
     const activePlayers = this.players.filter(p => !excluded.has(p.id));
 
@@ -134,34 +81,16 @@ RPETracker.prototype._drawACCurveChart = function() {
         const color = PlayerTokens.get(p);
         const label = p.name + (p.number ? ` #${p.number}` : '');
 
-        // Serie A — línea sólida
         datasets.push({
-            label: `${label} (${seasonA})`,
-            data: buildRatioSeries(p, seasonA),
+            label,
+            data: this.acRatioSeries(p.id, days),
             borderColor: color,
             backgroundColor: color + '18',
             borderWidth: 2,
-            borderDash: [],
             pointRadius: 2,
             tension: 0.35,
-            spanGaps: true
+            spanGaps: false
         });
-
-        // Serie B — línea discontinua, mismo color, sin relleno
-        if (seasonB) {
-            datasets.push({
-                label: `${label} (${seasonB})`,
-                data: buildRatioSeries(p, seasonB),
-                borderColor: color,
-                backgroundColor: 'transparent',
-                borderWidth: 2,
-                borderDash: [6, 4],
-                pointRadius: 2,
-                pointStyle: 'triangle',
-                tension: 0.35,
-                spanGaps: true
-            });
-        }
     });
 
     const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -194,7 +123,6 @@ RPETracker.prototype._drawACCurveChart = function() {
                             fillStyle: ds.borderColor || '#999',
                             strokeStyle: ds.borderColor || '#999',
                             fontColor: legendTextC,
-                            lineDash: ds.borderDash || [],
                             lineWidth: 2,
                             hidden: !chart.isDatasetVisible(i),
                             datasetIndex: i
@@ -230,17 +158,6 @@ RPETracker.prototype._acSetWindow = function(days) {
     this._acWindow = days;
     this.renderAnalytics();
 };
-
-RPETracker.prototype._acSetSeasonA = function(season) {
-    this._acSeasonA = season;
-    requestAnimationFrame(() => this._drawACCurveChart());
-};
-
-RPETracker.prototype._acSetSeasonB = function(season) {
-    this._acSeasonB = season;
-    requestAnimationFrame(() => this._drawACCurveChart());
-};
-
 
 RPETracker.prototype.renderAnalytics = function() {
     const container = document.getElementById('analyticsContent');
@@ -697,31 +614,19 @@ RPETracker.prototype.renderPlayerEvolutionChart = function(playerId, daysBack = 
 
     const now = new Date();
     const labels = [];
-    const ratioData = [];
     const loadData = [];
-
-    const lambdaAcute = 2 / (7 + 1);
-    const lambdaChronic = 2 / (28 + 1);
-    let ewmaAcute = 0;
-    let ewmaChronic = 0;
+    const ratioData = this.acRatioSeries(playerId, daysBack + 1);
 
     for (let i = daysBack; i >= 0; i--) {
         const currentDate = new Date(now);
         currentDate.setDate(currentDate.getDate() - i);
         currentDate.setHours(0, 0, 0, 0);
 
-        const dailySessions = playerSessions.filter(s => {
-            const sd = new Date(s.date); sd.setHours(0, 0, 0, 0);
-            return sd.getTime() === currentDate.getTime();
-        });
-        const dailyLoad = dailySessions.reduce((sum, s) => sum + s.load, 0);
+        const dailyLoad = playerSessions
+            .filter(s => new Date(s.date).setHours(0, 0, 0, 0) === currentDate.getTime())
+            .reduce((sum, s) => sum + s.load, 0);
 
-        ewmaAcute   = (lambdaAcute   * dailyLoad) + ((1 - lambdaAcute)   * ewmaAcute);
-        ewmaChronic = (lambdaChronic * dailyLoad) + ((1 - lambdaChronic) * ewmaChronic);
-
-        const ratio = ewmaChronic > 0 ? (ewmaAcute / ewmaChronic) : 0;
         labels.push(`${currentDate.getDate()}/${currentDate.getMonth() + 1}`);
-        ratioData.push(parseFloat(ratio.toFixed(3)));
         loadData.push(dailyLoad);
     }
 

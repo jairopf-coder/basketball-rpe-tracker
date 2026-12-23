@@ -2,6 +2,7 @@
 // Extracted from app.js (V21 refactor)
 // Expone: RPETracker.prototype.readinessLabel
 //          RPETracker.prototype.calculateAcuteChronicRatio
+//          RPETracker.prototype.acRatioSeries
 //          RPETracker.prototype.getPlayerThresholds
 // Depende de: ACCache (security.js), calcTeamFatigueIndex (security.js)
 
@@ -117,23 +118,18 @@ RPETracker.prototype._computeAcuteChronicRatio = function(playerId, minSessions,
         // Calculate EWMA for each day
         const maxDaysBack = 56; // Look back 56 days (8 weeks) for better chronic baseline
         
+        // Carga de cada día, agrupada una sola vez (las gráficas piden decenas de fechas seguidas)
+        const loadByDay = new Map();
+        for (const s of playerSessions) {
+            const day = new Date(s.date).setHours(0, 0, 0, 0);
+            loadByDay.set(day, (loadByDay.get(day) || 0) + s.load);
+        }
+        
         for (let i = maxDaysBack; i >= 0; i--) {
             const currentDate = new Date(now);
             currentDate.setDate(currentDate.getDate() - i);
             currentDate.setHours(0, 0, 0, 0);
-            
-            const nextDate = new Date(currentDate);
-            nextDate.setDate(nextDate.getDate() + 1);
-            
-            // Find sessions on this day
-            const dailySessions = playerSessions.filter(s => {
-                const sessionDate = new Date(s.date);
-                sessionDate.setHours(0, 0, 0, 0);
-                return sessionDate.getTime() === currentDate.getTime();
-            });
-            
-            // Sum load for this day
-            const dailyLoad = dailySessions.reduce((sum, s) => sum + s.load, 0);
+            const dailyLoad = loadByDay.get(currentDate.getTime()) || 0;
             
             // Update EWMA
             // EWMA formula: EWMA_today = lambda × load_today + (1 - lambda) × EWMA_yesterday
@@ -170,6 +166,22 @@ RPETracker.prototype._computeAcuteChronicRatio = function(playerId, minSessions,
         };
         return result;
     };
+
+// ── acRatioSeries ─────────────────────────────────────────────────────────
+// Serie diaria del ratio A:C oficial: los últimos `days` días, con hoy al final.
+// Las gráficas la usan para mostrar las mismas cifras que Inicio y las alertas.
+// null = datos insuficientes ese día (hueco en la línea).
+RPETracker.prototype.acRatioSeries = function(playerId, days) {
+    return Array.from({ length: days }, (_, i) => {
+        const back = days - 1 - i;
+        const date = new Date();
+        date.setDate(date.getDate() - back);
+        // Hoy sin fecha: exactamente la misma llamada (y caché) que el resto de la app
+        const result = this.calculateAcuteChronicRatio(playerId, 7, back ? date : null);
+        const ratio = parseFloat(result.ratio);
+        return Number.isFinite(ratio) ? ratio : null;
+    });
+};
 
 // ── getPlayerThresholds ───────────────────────────────────────────────────
 RPETracker.prototype.getPlayerThresholds = function(playerId) {
