@@ -95,7 +95,9 @@ test('la dirección de la base de datos se saca del secreto FIREBASE_CONFIG (con
 });
 function newPair() {
     const e = crypto.createECDH('prime256v1'); e.generateKeys();
-    return { pub: e.getPublicKey().toString('base64url'), priv: e.getPrivateKey().toString('base64url') };
+    // getPrivateKey() omite los ceros iniciales (1 de cada ~256 claves mide 31 bytes): rellenar hasta 32
+    const priv = Buffer.from(e.getPrivateKey().toString('hex').padStart(64, '0'), 'hex');
+    return { pub: e.getPublicKey().toString('base64url'), priv: priv.toString('base64url') };
 }
 test('claves VAPID: un par correcto pasa; uno cruzado, uno con la privada en la pública y viceversa fallan con mensaje claro', () => {
     const a = newPair(), b = newPair();
