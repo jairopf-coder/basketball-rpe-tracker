@@ -30,17 +30,12 @@ test('modales Registrar y Editar lesión: Cancelar contorneado, Guardar naranja 
     assert.ok(/<button type="submit" class="btn-ui btn-ui--primary">\$\{Icon\.html\('device-floppy'\)\}Guardar lesión<\/button>/.test(IM));
     assert.ok(/<button type="submit" class="btn-ui btn-ui--primary">\$\{Icon\.html\('device-floppy'\)\}Guardar cambios<\/button>/.test(IM));
 });
-test('hub: «Registrar» naranja con plus', () => {
-    assert.ok(/openAddInjuryModal\(\)" class="btn-ui btn-ui--primary">\$\{Icon\.html\('plus'\)\}Registrar<\/button>/.test(IM));
-});
-test('tarjeta activa: Actualizar fase (naranja), Programa, Notas y Alta (verde) con icono, conservando su reparto flex', () => {
-    assert.ok(/updateRTPPhase\('\$\{injury\.id\}'\)" class="btn-ui btn-ui--primary" style="flex:1">\$\{Icon\.html\('refresh'\)\}Actualizar fase/.test(IM));
-    assert.ok(/showRTPProgram\('\$\{injury\.id\}'\)" class="btn-ui" style="flex:1">\$\{Icon\.html\('clipboard-list'\)\}Programa/.test(IM));
-    assert.ok(/class="btn-ui" style="flex:0 0 auto">\$\{Icon\.html\('notebook'\)\}Notas<\/button>/.test(IM));
-    assert.ok(/markAsRecovered\('\$\{injury\.id\}'\)" class="btn-ui" style="color:#4caf50;border-color:#4caf50">\$\{Icon\.html\('check'\)\}Alta/.test(IM));
-});
-test('«Notas clínicas» de la tarjeta de lesión inactiva: .btn-ui--sm con notebook', () => {
-    assert.ok(/class="btn-ui btn-ui--sm" style="flex:1">\$\{Icon\.html\('notebook'\)\}Notas clínicas/.test(IM));
+test('hub y tarjeta de lesión: acciones en .btn-ui, sin la pantalla antigua', () => {
+    const WM = read('weekplan-medical.js');
+    assert.ok(/showNewInjuryForm\(\)">\$\{Icon\.html\('plus'\)\}Nueva lesión/.test(WM));
+    ['updateRTPPhase', 'markAsRecovered', 'openClinicalNotesPanel', 'editInjuryModal']
+        .forEach(fn => assert.ok(WM.includes(`window.rpeTracker?.${fn}(`), fn));
+    assert.ok(!/renderInjuryManagement|showRTPProgram/.test(IM + IM2 + WM));
 });
 test('actualizar fase: Guardar naranja conserva el id saveRTPBtn', () => {
     assert.ok(/id="saveRTPBtn"[\s\S]*?class="btn-ui btn-ui--primary">\$\{Icon\.html\('device-floppy'\)\}Guardar actualización<\/button>/.test(IM2));
@@ -101,7 +96,7 @@ test('sin clases antiguas; ya no quedan ✕ en botones (los cierres usan el icon
 });
 test('todos los iconos usados existen en el sprite', () => {
     const usados = new Set([...iconos(IM), ...iconos(IM2), ...iconos(AN)]);
-    ['notebook', 'clipboard-list', 'check', 'refresh', 'pencil', 'trash', 'plus', 'device-floppy'].forEach(n => assert.ok(usados.has(n), 'no se usa ' + n));
+    ['check', 'pencil', 'trash', 'device-floppy'].forEach(n => assert.ok(usados.has(n), 'no se usa ' + n));
     usados.forEach(n => assert.ok(symbols.has(n), 'falta ti-' + n));
 });
 

@@ -3,7 +3,6 @@
 // ========== HISTORIAL MÉDICO POR JUGADORA ==========
 
 
-// NOTE: renderMedicalHistory, renderRehabLoad, saveRehabSession, renderLoadInjuryCorrelation → batch4-modules.js
 
 RPETracker.prototype.generateWeeklyTeamPDF = function() {
     if (!this.weekPlan) this.loadWeekPlan();

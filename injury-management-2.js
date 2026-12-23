@@ -121,12 +121,7 @@ RPETracker.prototype.toggleAvailability = function(playerId, dateKey) {
     }
     
     this.saveAvailability();
-    // Refresca el hub (vista real). Fallback al render clásico si no está disponible.
-    if (typeof this.renderInjuryHub === 'function') {
-        this.renderInjuryHub();
-    } else if (typeof this.renderInjuryManagement === 'function') {
-        this.renderInjuryManagement();
-    }
+    this.renderInjuryHub?.();
 };
 
 // ========== UPDATE RTP PHASE ==========
@@ -291,170 +286,11 @@ RPETracker.prototype.saveRTPUpdate = function(injuryId) {
     }
 
     this.saveInjuries();
-    if (typeof this.renderInjuryHub === 'function') {
-        this.renderInjuryHub();
-    } else if (typeof this.renderInjuryManagement === 'function') {
-        this.renderInjuryManagement();
-    }
+    this.renderInjuryHub?.();
     this.showToast('🔄 Fase RTP actualizada');
 };
 
 // ========== RTP PROGRAM VIEW ==========
-
-RPETracker.prototype.showRTPProgram = function(injuryId) {
-    const injury = this.injuries.find(i => i.id === injuryId);
-    if (!injury) return;
-    
-    const player = this.players.find(p => p.id === injury.playerId);
-    
-    const modal = document.createElement('div');
-    modal.className = 'modal active';
-    modal.innerHTML = `
-        <div class="modal-content" style="max-width: 900px;">
-            <div class="modal-header">
-                <h2>📋 Programa Return to Play - ${esc(player.name)}</h2>
-                <button onclick="this.closest('.modal').remove()" class="btn-close" aria-label="Cerrar">${Icon.html('x')}</button>
-            </div>
-            <div style="padding: 1.5rem; max-height: 70vh; overflow-y: auto;">
-                <div style="background: #f5f5f5; padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem;">
-                    <strong>Lesión:</strong> ${this.getTypeName(injury.type)} - ${this.getLocationName(injury.location)}<br>
-                    <strong>Severidad:</strong> ${injury.severity === 'minor' ? 'Leve' : injury.severity === 'moderate' ? 'Moderada' : injury.severity === 'very_severe' ? 'Muy grave' : 'Grave'}<br>
-                    <strong>Fase Actual:</strong> ${injury.rtpPhase} de 6<br>
-                    <strong>Días desde lesión:</strong> ${injury.getDaysInjured()}
-                </div>
-                
-                ${this.renderRTPPhases(injury)}
-                
-                ${this.renderWeeklyRTPPlan(injury)}
-            </div>
-        </div>
-    `;
-    
-    document.body.appendChild(modal);
-    
-    modal.addEventListener('click', (e) => {
-        if (e.target === modal) modal.remove();
-    });
-};
-
-RPETracker.prototype.renderRTPPhases = function(injury) {
-    let html = '<h3>Fases del Return to Play</h3>';
-    
-    Object.keys(RTP_PHASES).forEach(phaseNum => {
-        const phase = RTP_PHASES[phaseNum];
-        const isCurrent = phaseNum == injury.rtpPhase;
-        const isCompleted = phaseNum < injury.rtpPhase;
-        
-        let statusColor = '#ddd';
-        let statusIcon = '⭕';
-        
-        if (isCompleted) {
-            statusColor = '#4caf50';
-            statusIcon = '✅';
-        } else if (isCurrent) {
-            statusColor = '#ff9800';
-            statusIcon = '🔄';
-        }
-        
-        html += `
-            <div style="background: ${isCurrent ? '#fff9e6' : 'white'}; border: 2px solid ${statusColor}; padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
-                <div style="display: flex; align-items: start; gap: 1rem;">
-                    <div style="font-size: 2rem;">${statusIcon}</div>
-                    <div style="flex: 1;">
-                        <h4 style="margin: 0 0 0.5rem 0;">Fase ${phaseNum}: ${phase.name}</h4>
-                        <p style="color: #666; margin: 0 0 0.5rem 0;">${phase.description}</p>
-                        
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 0.75rem;">
-                            <div>
-                                <strong style="font-size: 0.85rem;">Actividades:</strong>
-                                <ul style="margin: 0.25rem 0 0 1.25rem; font-size: 0.9rem;">
-                                    ${phase.activities.map(a => `<li>${a}</li>`).join('')}
-                                </ul>
-                            </div>
-                            <div>
-                                <strong style="font-size: 0.85rem;">Carga recomendada:</strong>
-                                <div style="background: var(--primary); color: white; padding: 0.5rem; border-radius: 4px; margin-top: 0.25rem; text-align: center;">
-                                    RPE ${phase.loadRecommendation.rpe} × ${phase.loadRecommendation.duration}min
-                                </div>
-                                <div style="margin-top: 0.5rem; font-size: 0.85rem;">
-                                    <strong>Criterio:</strong> ${phase.criteria}
-                                </div>
-                            </div>
-                        </div>
-                        
-                        ${isCurrent ? `
-                            <div style="background: white; padding: 0.75rem; border-radius: 4px; margin-top: 0.75rem;">
-                                <div style="display: flex; justify-content: space-between; margin-bottom: 0.25rem;">
-                                    <strong>Progreso:</strong>
-                                    <span>${injury.rtpProgress}%</span>
-                                </div>
-                                <div style="background: #ddd; height: 8px; border-radius: 4px; overflow: hidden;">
-                                    <div style="background: ${statusColor}; height: 100%; width: ${injury.rtpProgress}%;"></div>
-                                </div>
-                            </div>
-                        ` : ''}
-                    </div>
-                </div>
-            </div>
-        `;
-    });
-    
-    return html;
-};
-
-RPETracker.prototype.renderWeeklyRTPPlan = function(injury) {
-    const currentPhase = RTP_PHASES[injury.rtpPhase];
-    const weeksInPhase = {1: 0.5, 2: 1, 3: 2, 4: 2, 5: 2, 6: 1};
-    const totalWeeks = weeksInPhase[injury.rtpPhase] || 2;
-    
-    let html = `
-        <h3 style="margin-top: 2rem;">📅 Planificación Semanal - Fase ${injury.rtpPhase}</h3>
-        <p style="color: #666;">Duración estimada: ${totalWeeks} ${totalWeeks === 1 ? 'semana' : 'semanas'}</p>
-    `;
-    
-    for (let week = 1; week <= Math.ceil(totalWeeks); week++) {
-        const baseRPE = currentPhase.loadRecommendation.rpe;
-        const baseDuration = currentPhase.loadRecommendation.duration;
-        
-        // Progressive load increase within phase
-        const weekMultiplier = 0.7 + (week / totalWeeks) * 0.3; // Start at 70%, end at 100%
-        const weekRPE = Math.round(baseRPE * weekMultiplier);
-        const weekDuration = Math.round(baseDuration * weekMultiplier);
-        
-        html += `
-            <div style="background: white; border: 1px solid #ddd; padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
-                <h4>Semana ${week}</h4>
-                <div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.5rem; margin-top: 0.75rem;">
-        `;
-        
-        ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].forEach((day, index) => {
-            const isRestDay = index === 6 || index === 3; // Sunday and Thursday rest
-            
-            html += `
-                <div style="background: ${isRestDay ? '#f5f5f5' : '#e8f5e9'}; padding: 0.5rem; border-radius: 4px; text-align: center; font-size: 0.85rem;">
-                    <strong>${day}</strong><br>
-                    ${isRestDay ? '😴 Descanso' : `
-                        <div style="margin-top: 0.25rem;">
-                            RPE ${weekRPE}<br>
-                            ${weekDuration}min
-                        </div>
-                    `}
-                </div>
-            `;
-        });
-        
-        html += `
-                </div>
-                <div style="margin-top: 0.75rem; padding: 0.75rem; background: #f5f5f5; border-radius: 4px; font-size: 0.9rem;">
-                    <strong>Enfoque:</strong> ${currentPhase.activities.join(', ')}<br>
-                    <strong>Carga semanal estimada:</strong> ~${weekRPE * weekDuration * 5} unidades (5 sesiones)
-                </div>
-            </div>
-        `;
-    }
-    
-    return html;
-};
 
 // ========== MARK AS RECOVERED ==========
 
@@ -477,11 +313,7 @@ RPETracker.prototype.markAsRecovered = function(injuryId) {
     });
     
     this.saveInjuries();
-    if (typeof this.renderInjuryHub === 'function') {
-        this.renderInjuryHub();
-    } else if (typeof this.renderInjuryManagement === 'function') {
-        this.renderInjuryManagement();
-    }
+    this.renderInjuryHub?.();
     this.showToast('✅ Jugadora marcada como recuperada');
     });
 };

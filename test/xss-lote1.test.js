@@ -109,20 +109,16 @@ test('fila de disponibilidad: nombre y dorsal escapados', () => {
     noCode(html, 'fila');
     assert.ok(html.includes('&lt;img'), 'se ve como texto');
 });
-test('tarjeta de lesión: nombre, dorsal, mecanismo y tratamiento inicial escapados', () => {
-    const { T } = load(['injury-management.js']);
+test('tarjeta de lesión: nombre, dorsal y descripción escapados', () => {
+    const { T, ctx } = load(['weekplan-medical.js']);
+    ctx.PlayerTokens = { avatar: () => '' };
+    ctx.formatDMY = v => v;
     T.players = [{ id: 'p1', name: EVIL, number: QUOTE }];
-    const injury = {
-        id: 'i1', playerId: 'p1', status: 'active', severity: 'moderate', rtpPhase: 2, rtpProgress: 40,
-        type: 'Esguince', mechanism: EVIL, initialTreatment: `Hielo "ya" ${EVIL}`, injuryDate: '2026-10-01',
-        getDaysInjured: () => 3, getExpectedReturn: () => null, rtpCriteria: {},
-    };
-    T.getLocationName = v => String(v || ''); T.getTypeName = v => String(v || ''); T.getSeverityName = v => String(v || '');
-    let html;
-    try { html = T.renderInjuryCard(injury); }
-    catch (e) { throw new Error('renderInjuryCard lanzó: ' + e.message); }
+    T.getLocationName = T.getTypeName = v => String(v || '');
+    const html = T._renderMedCard({ id: 'i1', playerId: 'p1', status: 'active', severity: 'moderate',
+        startDate: '2026-10-01', description: `Caída "fea" ${EVIL}` });
     noCode(html, 'tarjeta');
-    assert.ok(html.includes('Hielo &quot;ya&quot;'), 'el tratamiento legítimo se ve');
+    assert.ok(html.includes('Caída &quot;fea&quot;'), 'la descripción legítima se ve');
 });
 
 (async () => {

@@ -31,7 +31,7 @@ function botonesConClase(clase) {
 
 // Cada familia: clase y mínimo de botones esperados (red de seguridad contra perder alguno)
 const FAMILIAS = [
-    { clase: 'btn-close', min: 20 },
+    { clase: 'btn-close', min: 19 },
     { clase: 'modal-close', min: 15 },
     { clase: 'wb-close', min: 2 },
     { clase: 'bn-more-close', min: 1 },

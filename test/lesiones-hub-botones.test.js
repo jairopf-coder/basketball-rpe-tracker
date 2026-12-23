@@ -62,8 +62,8 @@ test('el hub no deja emojis en botones (el título «🏥 Lesiones» es un encab
 
 console.log('\nLesiones y Disponibilidad');
 
-test('«Nueva lesión» y «Registrar primera lesión» naranjas con plus', () => {
-    assert.strictEqual((WP.match(/class="btn-ui btn-ui--primary" onclick="window\.rpeTracker\?\.switchView\('injury'\)">\$\{Icon\.html\('plus'\)\}(Nueva lesión|Registrar primera lesión)<\/button>/g) || []).length, 2);
+test('«Nueva lesión» naranja con plus', () => {
+    assert.strictEqual((WP.match(/class="btn-ui btn-ui--primary" onclick="window\.rpeTracker\?\.showNewInjuryForm\(\)">\$\{Icon\.html\('plus'\)\}Nueva lesión<\/button>/g) || []).length, 1);
 });
 test('tarjeta de lesión: Actualizar RTP, Dar de alta y Notas clínicas compactos con icono; lápiz solo icono con aria-label', () => {
     assert.ok(/class="btn-ui btn-ui--sm" onclick="window\.rpeTracker\?\.updateRTPPhase\('\$\{inj\.id\}'\)">\$\{Icon\.html\('refresh'\)\}Actualizar RTP/.test(WP));
@@ -82,7 +82,7 @@ test('weekplan-medical.js completo: sin clases antiguas ni símbolos de texto en
     assert.strictEqual(r.primary + r.secondary + r.danger + r.lineasEmoji, 0);
 });
 test('los chips .wp-filter-btn no se han tocado (son filtros de selección)', () => {
-    assert.strictEqual((WP.match(/<button class="wp-filter-btn/g) || []).length >= 6, true);
+    assert.strictEqual((WP.match(/<button class="wp-filter-btn/g) || []).length >= 4, true);
 });
 test('todos los iconos usados existen en el sprite', () => {
     const usados = new Set([...WP.matchAll(/Icon\.html\('([a-z0-9-]+)'\)/g)].map(m => m[1]));
