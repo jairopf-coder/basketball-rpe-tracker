@@ -27,3 +27,11 @@ const r = noNeuro.calculateGpsLoads('p', 's1');
 assert.ok(r.metab.value === 100 && r.neuro === null && r.total === null, 'falta una carga');
 assert.strictEqual(tracker([1]).calculateGpsLoads('p', 'x').total, null);
 console.log('  ✅ cargas GPS: 100 = habitual, preliminar y datos ausentes');
+
+// El filtro Solo entrenos / Solo partidos también acota la media.
+const mixed = tracker([1, 2, 1]);
+mixed.sessions[1].type = 'match';
+assert.strictEqual(mixed.calculateGpsLoads('p', 's2').metab.value, 67, 'todo junto');
+mixed._applyGpsTypeFilter = list => list.filter(s => s.type !== 'match');
+assert.strictEqual(mixed.calculateGpsLoads('p', 's2').metab.value, 100, 'solo entrenos');
+console.log('  ✅ la media respeta el filtro por tipo');

@@ -773,6 +773,35 @@ RPETracker.prototype._gpsToggleCellDisplay = function(cellId) {
 
 // ========== PESTAÑA 2: Comparativa de equipo (ranking por métrica) ==========
 
+// Cargas (gps-loads.js): solo en la comparativa de equipo. `ref` = valor habitual.
+const GPS_TEAM_METRICS = [
+    GPS_COMPARISON_METRICS[0],
+    { key: 'total', label: 'C.GPS', unit: '', special: 'load', ref: 200 },
+    { key: 'metab', label: 'C.Metabólica', unit: '', special: 'load', ref: 100 },
+    { key: 'neuro', label: 'C.Neuromuscular', unit: '', special: 'load', ref: 100 },
+    ...GPS_COMPARISON_METRICS.slice(1)
+];
+
+// Valor de una carga para una jugadora: la sesión elegida o la media del rango.
+RPETracker.prototype._getGpsTeamLoad = function(key, playerId) {
+    let sessions = this._applyGpsTypeFilter(this.sessions || []).filter(s => s.playerId === playerId);
+    if (this._gpsTeamMode === 'session') {
+        const selected = this._getTeamSessionOptions().find(s => s.id === this._gpsTeamSessionId);
+        sessions = selected
+            ? sessions.filter(s => s.date === selected.date && (s.type || '') === (selected.type || '')).slice(0, 1)
+            : [];
+    } else if (this._gpsTeamRange !== 'all') {
+        const cutoff = new Date(Date.now() - parseInt(this._gpsTeamRange || '30', 10) * 86400000);
+        sessions = sessions.filter(s => new Date(s.date) >= cutoff);
+    }
+    const loads = sessions.map(s => this.calculateGpsLoads(playerId, s.id)[key]).filter(Boolean);
+    if (!loads.length) return null;
+    return {
+        value: Math.round(loads.reduce((a, l) => a + l.value, 0) / loads.length),
+        preliminary: loads.some(l => l.preliminary)
+    };
+};
+
 RPETracker.prototype._renderGpsTeamComparisonTab = function(container) {
     if (!this._gpsTeamMetric) this._gpsTeamMetric = GPS_COMPARISON_METRICS[0].key;
     if (!this._gpsTeamMode) this._gpsTeamMode = 'session';   // 'session' | 'range'
@@ -787,7 +816,7 @@ RPETracker.prototype._renderGpsTeamComparisonTab = function(container) {
     container.innerHTML = `
         <div class="gps-an-controls" style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px;align-items:center;">
             <select id="gpsTeamMetricSelect" onchange="window.rpeTracker._gpsTeamSetMetric(this.value)" style="min-width:200px;">
-                ${GPS_COMPARISON_METRICS.map(m => `<option value="${m.key}" ${m.key === this._gpsTeamMetric ? 'selected' : ''}>${esc(m.label)}</option>`).join('')}
+                ${GPS_TEAM_METRICS.map(m => `<option value="${m.key}" ${m.key === this._gpsTeamMetric ? 'selected' : ''}>${esc(m.label)}</option>`).join('')}
             </select>
 
             <select id="gpsTeamModeSelect" onchange="window.rpeTracker._gpsTeamSetMode(this.value)">
@@ -897,12 +926,18 @@ RPETracker.prototype._gpsTeamSetMode = function(mode) {
 // Jugadoras sin dato GPS para ese contexto se excluyen del gráfico
 // (no se muestran como 0, para no dar una imagen falsa de "no corrió nada").
 RPETracker.prototype._getGpsTeamComparisonData = function() {
-    const metricDef = GPS_COMPARISON_METRICS.find(m => m.key === this._gpsTeamMetric) || GPS_COMPARISON_METRICS[0];
+    const metricDef = GPS_TEAM_METRICS.find(m => m.key === this._gpsTeamMetric) || GPS_TEAM_METRICS[0];
     const activePlayers = this.activePlayers;
     const results = [];
 
     activePlayers.forEach(player => {
         let value = null;
+
+        if (metricDef.special === 'load') {
+            const load = this._getGpsTeamLoad(metricDef.key, player.id);
+            if (load) results.push({ player, ...load });
+            return;
+        }
 
         if (metricDef.special === 'iio') {
             if (this._gpsTeamMode === 'session') {
@@ -999,7 +1034,7 @@ RPETracker.prototype._drawGpsTeamComparisonChart = function() {
     const scrollHint = document.getElementById('gpsTeamScrollHint');
     if (scrollHint) scrollHint.style.display = data.length > 8 ? 'block' : 'none';
 
-    const labels = data.map(d => d.player.name);
+    const labels = data.map(d => d.player.name + (d.preliminary ? ' *' : ''));
     const values = data.map(d => d.value);
     const colors = data.map(d => PlayerTokens.get(d.player));
     const teamAvg = values.reduce((a, b) => a + b, 0) / values.length;
@@ -1029,7 +1064,16 @@ RPETracker.prototype._drawGpsTeamComparisonChart = function() {
                     borderDash: [6, 4],
                     pointRadius: 0,
                     fill: false,
-                }
+                },
+                ...(metricDef.ref ? [{
+                    label: `Habitual (${metricDef.ref})${data.some(d => d.preliminary) ? ' · * preliminar' : ''}`,
+                    type: 'line',
+                    data: labels.map(() => metricDef.ref),
+                    borderColor: textC,
+                    borderWidth: 1,
+                    pointRadius: 0,
+                    fill: false,
+                }] : [])
             ]
         },
         options: {
