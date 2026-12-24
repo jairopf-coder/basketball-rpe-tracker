@@ -31,7 +31,9 @@ RPETracker.prototype.calculateGpsLoads = function(playerId, sessionId) {
     const current = session && gpsOf(session);
     if (!current) return empty;
 
-    const previous = own.filter(s => new Date(s.date) < new Date(session.date)).map(gpsOf).filter(Boolean);
+    // La media respeta el selector Todas / Solo partidos / Solo entrenos.
+    const comparable = typeof this._applyGpsTypeFilter === 'function' ? this._applyGpsTypeFilter(own) : own;
+    const previous = comparable.filter(s => new Date(s.date) < new Date(session.date)).map(gpsOf).filter(Boolean);
 
     const group = keys => {
         const parts = [];
