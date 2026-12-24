@@ -10006,6 +10006,7 @@ textarea:focus-visible,
 }
 
 /* ========== GPS Tracking (Oli Sports) — Fase 1 ========== */
+.gps-cell-btn { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; white-space: nowrap; }
 .gps-match-row {
     display: flex;
     align-items: center;
@@ -10455,3 +10456,6 @@ header .header-ecg {
 .ijh-recovered[open] .ijh-recovered-chevron { transform: rotate(90deg); }
 .ijh-recovered > .med-injury-card { margin-top: .4rem; }
 .ijh-recovered .med-card-who { display: none !important; }
+
+/* Dos filas de cabecera: la de grupos (App / GPS) se desplaza y queda fija la de columnas. */
+.gps-an-table-card table.data-table thead tr:first-child th { position: static; }

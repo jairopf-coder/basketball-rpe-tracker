@@ -45,6 +45,7 @@ const GPS_UNIT_TYPES = {
 const GPS_COMPARISON_METRICS = [
     { key: 'iio',                   label: '📐 Intensidad Objetiva (IIO)', unit: '',      unitType: GPS_UNIT_TYPES.INDEX,    agg: 'avg', special: 'iio' },
     { key: 'distanceM',            label: 'Distancia recorrida',  unit: 'm',      unitType: GPS_UNIT_TYPES.DISTANCE, agg: 'sum' },
+    { key: 'highMetabolicDistanceM', label: 'Dist. pot. metab. alta', unit: 'm', unitType: GPS_UNIT_TYPES.DISTANCE, agg: 'sum' },
     { key: 'maxSpeedKmh',          label: 'Velocidad máxima',     unit: 'km/h',   unitType: GPS_UNIT_TYPES.SPEED,    agg: 'avg' },
     { key: 'walkM',                label: 'Caminata (distancia)', unit: 'm',      unitType: GPS_UNIT_TYPES.DISTANCE, agg: 'sum' },
     { key: 'walkCount',            label: 'Caminata (episodios)', unit: '',       unitType: GPS_UNIT_TYPES.COUNT,    agg: 'sum' },
@@ -68,9 +69,7 @@ const GPS_COMPARISON_METRICS = [
     { key: 'maxDecelerations',     label: 'Deceleraciones (máx.)',unit: '',       unitType: GPS_UNIT_TYPES.COUNT,    agg: 'sum' },
 ];
 
-// Detecta jugadoras con señales de carga inusual, reutilizando la
-// lógica de divergencia RPE/GPS ya validada (Fase 3, gps-injury-signal.js)
-// más un chequeo simple de IIO muy alto en la sesión más reciente
+// Detecta jugadoras con un IIO muy alto en su sesión más reciente
 // (cerca de su propio máximo histórico = esfuerzo puntual elevado).
 // Es solo informativo aquí — no toca injury-prediction.js.
 RPETracker.prototype._getGpsAlertPlayers = function() {
@@ -80,11 +79,6 @@ RPETracker.prototype._getGpsAlertPlayers = function() {
 
     activePlayers.forEach(player => {
         const reasons = [];
-
-        if (typeof this.calculateGpsDivergenceSignal === 'function') {
-            const signal = this.calculateGpsDivergenceSignal(player.id);
-            if (signal.applied) reasons.push('divergencia RPE/GPS sostenida');
-        }
 
         if (typeof this.calculateGpsIntensityIndex === 'function') {
             const lastSession = (this.sessions || [])
@@ -209,7 +203,7 @@ RPETracker.prototype._renderGpsPlayerEvolutionTab = function(container) {
     // siempre directa (tocar un chip la añade/quita), sin modo previo
     // que activar — igual que el filtro de chips de Equipo > Jugadoras.
     if (!(this._gpsAnPlayerIds instanceof Set)) this._gpsAnPlayerIds = new Set();
-    if (!this._gpsAnExternalMetric) this._gpsAnExternalMetric = 'm';
+    if (!this._gpsAnExternalMetric) this._gpsAnExternalMetric = 'cgps';
     if (!this._gpsAnalyticsRange) this._gpsAnalyticsRange = '30';
 
     const selectedCount = this._gpsAnPlayerIds.size;
@@ -253,8 +247,7 @@ RPETracker.prototype._renderGpsPlayerEvolutionTab = function(container) {
                 ${this._renderGpsTypeFilterSelect()}
                 ${selectedCount > 1 ? `
                     <div class="gps-metric-toggle">
-                        <button class="gps-metric-chip ${this._gpsAnExternalMetric === 'm' ? 'active' : ''}" onclick="window.rpeTracker._gpsAnSetExternalMetric('m')">m</button>
-                        <button class="gps-metric-chip ${this._gpsAnExternalMetric === 'iio' ? 'active' : ''}" onclick="window.rpeTracker._gpsAnSetExternalMetric('iio')">IIO</button>
+                        ${[['cgps', 'C.GPS'], ['iio', 'IIO']].map(([key, text]) => `<button class="gps-metric-chip ${this._gpsAnExternalMetric === key ? 'active' : ''}" onclick="window.rpeTracker._gpsAnSetExternalMetric('${key}')">${text}</button>`).join('')}
                     </div>
                 ` : ''}
             </div>
@@ -419,7 +412,7 @@ RPETracker.prototype._drawGpsComparisonChart = function() {
 
         const labels = data.map(d => formatDM(d.session.date));
         const internalLoad = data.map(d => d.session.load ?? null);
-        const externalLoad = data.map(d => d.gps && d.gps.distanceM != null ? d.gps.distanceM : null);
+        const externalLoad = data.map(d => this.calculateGpsLoads(selectedIds[0], d.session.id).total?.value ?? null);
 
         canvas._ci = new Chart(canvas.getContext('2d'), {
             type: 'line',
@@ -427,7 +420,7 @@ RPETracker.prototype._drawGpsComparisonChart = function() {
                 labels,
                 datasets: [
                     {
-                        label: 'Carga interna (RPE × duración)',
+                        label: 'sRPE (app)',
                         data: internalLoad,
                         borderColor: color,
                         backgroundColor: color + '18',
@@ -438,7 +431,7 @@ RPETracker.prototype._drawGpsComparisonChart = function() {
                         yAxisID: 'yInternal'
                     },
                     {
-                        label: 'Carga externa GPS (distancia m)',
+                        label: 'C.GPS (200 = habitual)',
                         data: externalLoad,
                         borderColor: color,
                         backgroundColor: 'transparent',
@@ -464,12 +457,12 @@ RPETracker.prototype._drawGpsComparisonChart = function() {
                     x: { ticks: { color: textC, maxTicksLimit: 8, font: { size: 10 } }, grid: { color: gridC } },
                     yInternal: {
                         type: 'linear', position: 'left',
-                        title: { display: true, text: 'Carga interna (UA)', color: textC, font: { size: 10 } },
+                        title: { display: true, text: 'sRPE (UA)', color: textC, font: { size: 10 } },
                         ticks: { color: textC, font: { size: 10 } }, grid: { color: gridC }
                     },
                     yExternal: {
                         type: 'linear', position: 'right',
-                        title: { display: true, text: 'Distancia GPS (m)', color: textC, font: { size: 10 } },
+                        title: { display: true, text: 'C.GPS', color: textC, font: { size: 10 } },
                         ticks: { color: textC, font: { size: 10 } }, grid: { drawOnChartArea: false }
                     }
                 }
@@ -479,7 +472,7 @@ RPETracker.prototype._drawGpsComparisonChart = function() {
     }
 
     // ----- Modo 2+ jugadoras: una línea por jugadora, métrica externa elegida (m / IIO) -----
-    const metric = this._gpsAnExternalMetric === 'iio' ? 'iio' : 'm';
+    const metric = this._gpsAnExternalMetric === 'iio' ? 'iio' : 'cgps';
     const perPlayerData = selectedIds.map(id => ({
         player: this.players.find(p => p.id === id),
         data: this._getGpsAnalyticsDataForPlayer(id)
@@ -512,7 +505,7 @@ RPETracker.prototype._drawGpsComparisonChart = function() {
                 const iio = this.calculateGpsIntensityIndex(d.session.playerId, d.session.id);
                 return iio ? iio.score : null;
             }
-            return d.gps && d.gps.distanceM != null ? d.gps.distanceM : null;
+            return this.calculateGpsLoads(d.session.playerId, d.session.id).total?.value ?? null;
         });
 
         return {
@@ -527,7 +520,7 @@ RPETracker.prototype._drawGpsComparisonChart = function() {
         };
     });
 
-    const yTitle = metric === 'iio' ? 'IIO (0-100)' : 'Distancia GPS (m)';
+    const yTitle = metric === 'iio' ? 'IIO (0-100)' : 'C.GPS (200 = habitual)';
 
     canvas._ci = new Chart(canvas.getContext('2d'), {
         type: 'line',
@@ -581,8 +574,7 @@ RPETracker.prototype._renderGpsIioInfoBox = function() {
                 <p style="margin-bottom:0.5rem"><strong>IIO = Índice de Intensidad Objetiva</strong> (0-100%)</p>
                 <p style="margin-bottom:0.5rem">
                     Resume el esfuerzo físico <strong>objetivo</strong> de una jugadora en una sesión, medido por el GPS,
-                    en una única escala comparable con el RPE (esfuerzo <strong>percibido</strong>). Así puedes ver de un
-                    vistazo si ambos coinciden o divergen.
+                    en una única escala. Usa solo datos del GPS.
                 </p>
                 <p style="margin-bottom:0.5rem"><strong>Se calcula combinando 4 bloques:</strong></p>
                 <ul style="margin-left:1.5rem;color:var(--gray)">
@@ -597,8 +589,7 @@ RPETracker.prototype._renderGpsIioInfoBox = function() {
                 </p>
                 <p style="margin:0.5rem 0">
                     Cada métrica se normaliza sobre el <strong>máximo histórico de esa misma jugadora</strong> en la temporada
-                    (su valor más alto registrado = 100%), no se compara entre jugadoras. Es el mismo criterio que usa el
-                    RPE: una escala individual, para que la comparación entre "lo que siente" y "lo que hizo" tenga sentido.
+                    (su valor más alto registrado = 100%), no se compara entre jugadoras.
                 </p>
                 <p style="margin:0.5rem 0;color:var(--text-secondary);font-size:0.85em">
                     Con pocas sesiones registradas todavía, ese máximo histórico es menos fiable (puede ser un único día
@@ -626,7 +617,7 @@ RPETracker.prototype._getGpsPlayerMaxEver = function(playerId, metricKey) {
     (this.sessions || []).forEach(s => {
         if (s.playerId !== playerId) return;
         const gpsGroup = this.gpsData ? this.gpsData[s.id] : null;
-        const gps = gpsGroup ? gpsGroup[playerId] : null;
+        const gps = this._gpsWithTotals(gpsGroup?.[playerId]);
         const val = gps && gps[metricKey] != null ? gps[metricKey] : null;
         if (val != null && val > max) max = val;
     });
@@ -664,7 +655,12 @@ RPETracker.prototype._renderGpsSessionsTable = function() {
     // Todas las métricas disponibles, siempre visibles — la primera
     // columna (Fecha) queda fija (CSS position:sticky) y el resto se ve
     // con scroll horizontal, en vez de tener que elegir columnas.
-    const columns = GPS_TABLE_SELECTABLE_METRICS;
+    const open = this._gpsOpenCols || (this._gpsOpenCols = {});
+    const metricByKey = key => GPS_COMPARISON_METRICS.find(m => m.key === key)
+        || { key, label: key === 'accelTotal' ? 'Aceleraciones' : 'Desaceleraciones', unit: '' };
+    const detail = group => open[group] ? GPS_LOAD_GROUPS[group].map(metricByKey) : [];
+    const shown = new Set([...GPS_LOAD_GROUPS.metab, ...GPS_LOAD_GROUPS.neuro]);
+    const more = open.more ? GPS_TABLE_SELECTABLE_METRICS.filter(m => !shown.has(m.key)) : [];
 
     if (data.length === 0) {
         container.innerHTML = `<div class="an-empty">📭 No hay sesiones en este rango para esta jugadora</div>`;
@@ -677,8 +673,20 @@ RPETracker.prototype._renderGpsSessionsTable = function() {
             ? this.calculateGpsIntensityIndex(session.playerId, session.id)
             : null;
 
-        const dynamicCells = columns.map(m => {
-            const val = gps && gps[m.key] != null ? gps[m.key] : null;
+        const loads = this.calculateGpsLoads(session.playerId, session.id);
+        const totals = this._gpsWithTotals(gps);
+        const loadCell = load => load
+            ? `<td${load.preliminary ? ' title="Preliminar: menos de 5 sesiones anteriores"' : ''}><strong>${load.value}</strong>${load.preliminary ? '*' : ''}</td>`
+            : '<td>—</td>';
+        const srpeId = `gpsSrpe_${session.id}`;
+        const srpeCell = session.load == null ? '<td>—</td>' : `<td>
+                <button type="button" id="${srpeId}" class="gps-cell-btn" title="Toca para ver RPE × minutos"
+                    data-raw="${session.load}" data-pct="${session.rpe} × ${session.duration} min" data-showing="raw"
+                    onclick="event.stopPropagation();window.rpeTracker._gpsToggleCellDisplay('${srpeId}')">${session.load}</button>
+            </td>`;
+
+        const metricCells = columns => columns.map(m => {
+            const val = totals?.[m.key] ?? null;
             if (val == null) return '<td>—</td>';
             const display = m.key.endsWith('M') || m.key === 'distanceM' ? Math.round(val) : val;
 
@@ -701,11 +709,19 @@ RPETracker.prototype._renderGpsSessionsTable = function() {
         <tr onclick="window.rpeTracker.showSessionDetail('${session.id}')" style="cursor:pointer;">
             <td>${dateStr}</td>
             <td style="font-weight:600;" title="${esc(session.type || '')}">${this._gpsSessionTypeLetter(session.type)}</td>
-            <td>${session.rpe ?? '—'}</td>
+            ${srpeCell}
+            ${loadCell(loads.total)}
+            ${loadCell(loads.metab)}${metricCells(detail('metab'))}
+            ${loadCell(loads.neuro)}${metricCells(detail('neuro'))}
             <td>${iio ? iio.score + '%' : '—'}</td>
-            ${dynamicCells}
+            ${metricCells(more)}
         </tr>`;
     }).join('');
+
+    const toggle = (group, text) => `<button type="button" class="gps-cell-btn" aria-expanded="${!!open[group]}"
+        onclick="window.rpeTracker._gpsToggleColumns('${group}')">${text} ${open[group] ? '▾' : '▸'}</button>`;
+    const heads = columns => columns.map(m => `<th>${esc(m.label)}</th>`).join('');
+    const gpsColumns = 4 + detail('metab').length + detail('neuro').length + more.length;
 
     const intensityLegend = `
         <div class="gps-intensity-legend" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:0.72rem;color:var(--text-secondary);">
@@ -720,19 +736,29 @@ RPETracker.prototype._renderGpsSessionsTable = function() {
 
     container.innerHTML = `
         <div class="gps-an-table-card" style="background:var(--bg-surface);border-radius:12px;padding:16px;box-shadow:var(--shadow-sm,0 1px 3px rgba(0,0,0,0.08));">
+            <div style="display:flex;justify-content:flex-end;margin-bottom:6px;">${toggle('more', 'Más métricas')}</div>
             <div class="gps-table-scroll-wrap">
                 <table class="data-table">
-                    <thead>
-                        <tr style="font-size:0.8rem;color:var(--text-secondary);">
-                            <th>Fecha</th><th>Tipo</th><th>RPE app</th><th>IIO</th>
-                            ${columns.map(m => `<th>${esc(m.label)}</th>`).join('')}
+                    <thead style="font-size:0.8rem;color:var(--text-secondary);">
+                        <tr><th></th><th></th><th>App (subjetivo)</th><th colspan="${gpsColumns}">GPS (objetivo)</th></tr>
+                        <tr>
+                            <th>Fecha</th><th>Tipo</th><th>sRPE</th><th>C.GPS</th>
+                            <th>${toggle('metab', 'C.Metabólica')}</th>${heads(detail('metab'))}
+                            <th>${toggle('neuro', 'C.Neuromuscular')}</th>${heads(detail('neuro'))}
+                            <th>IIO</th>${heads(more)}
                         </tr>
                     </thead>
                     <tbody>${rows}</tbody>
                 </table>
             </div>
+            <p style="margin-top:8px;font-size:0.72rem;color:var(--text-secondary);">C.Metabólica y C.Neuromuscular: 100 = habitual de la jugadora. C.GPS: 200 = habitual. * preliminar.</p>
             ${intensityLegend}
         </div>`;
+};
+
+RPETracker.prototype._gpsToggleColumns = function(group) {
+    this._gpsOpenCols[group] = !this._gpsOpenCols[group];
+    this._renderGpsSessionsTable();
 };
 
 // Alterna una celda de la tabla entre su valor bruto (p.ej. "35") y su
