@@ -549,15 +549,6 @@ RPETracker.prototype.renderGpsSummaryBlock = function(session) {
         ${importButton}`;
     }
 
-    // Oli exporta 0 en RPE cuando no se ha rellenado, no deja la celda
-    // vacía de verdad (confirmado con datos reales) — se trata como
-    // "sin dato", igual que en gps-injury-signal.js.
-    const hasOliRpe = gps.oliRpe !== null && gps.oliRpe !== undefined && gps.oliRpe !== 0;
-    const rpeDiff = (hasOliRpe && session.rpe)
-        ? Math.abs(session.rpe - gps.oliRpe)
-        : null;
-    const rpeWarning = rpeDiff !== null && rpeDiff >= 2;
-
     return `
         <div class="gps-summary-card" style="margin-top:14px;padding:12px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border);">
             <div style="font-weight:600;margin-bottom:8px;color:var(--text-primary);">📡 Datos GPS (Oli Sports)</div>
@@ -567,60 +558,18 @@ RPETracker.prototype.renderGpsSummaryBlock = function(session) {
                 <div>🔼 Sprints: <strong>${gps.highIntensityRuns != null ? gps.highIntensityRuns : '—'}</strong></div>
                 <div>🦘 Saltos: <strong>${gps.jumps != null ? gps.jumps : '—'}</strong></div>
             </div>
-            ${hasOliRpe ? `
-            <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:0.9rem;color:var(--text-primary);">
-                RPE app: <strong>${session.rpe}</strong> &nbsp;·&nbsp; RPE Oli: <strong>${gps.oliRpe}</strong>
-                ${rpeWarning ? ' <span style="color:#e67e22;">⚠️ Discrepancia notable</span>' : ''}
-            </div>` : ''}
             ${this._renderIioBlock(session)}
         </div>
         ${importButton}`;
 };
 
-// Bloque del Índice de Intensidad Objetiva (IIO), comparado con el
-// s-RPE que reporta la propia Oli (esfuerzo percibido × duración,
-// calculado por ellos). Se muestra solo si hay datos suficientes;
-// nunca bloquea ni sustituye el resto del resumen GPS.
+// Bloque del Índice de Intensidad Objetiva (IIO): solo datos del GPS.
 RPETracker.prototype._renderIioBlock = function(session) {
     if (typeof this.calculateGpsIntensityIndex !== 'function') return '';
     const iio = this.calculateGpsIntensityIndex(session.playerId, session.id);
     if (!iio) return '';
-
-    const gps = this._getGpsForSession(session);
-    // Mismo criterio que en el RPE: Oli exporta 0 cuando no se ha
-    // rellenado, no deja la celda vacía de verdad — se trata como
-    // "sin dato" (un s-RPE real de 0 no es posible en una sesión
-    // registrada, ya que implicaría duración o esfuerzo nulos).
-    const srpe = gps && gps.oliSrpe != null && gps.oliSrpe !== 0 ? gps.oliSrpe : null;
-
-    // El IIO es 0-100, el s-RPE de Oli suele ser RPE(0-10) × duración,
-    // en una escala distinta. Se muestran ambos valores, no se
-    // fusionan — el objetivo es ver si divergen, no crear un tercer
-    // número. Como referencia rápida se normaliza el s-RPE contra el
-    // máximo histórico de s-RPE de la jugadora, igual criterio que el IIO.
-    let srpeNormalized = null;
-    if (srpe != null) {
-        const history = (this.sessions || [])
-            .filter(s => s.playerId === session.playerId)
-            .filter(s => new Date(s.date) <= new Date(session.date))
-            .map(s => this.gpsData && this.gpsData[s.id] && this.gpsData[s.id][session.playerId] ? this.gpsData[s.id][session.playerId].oliSrpe : null)
-            .filter(v => v != null && v !== 0);
-        const maxSrpe = history.length > 0 ? Math.max(...history) : srpe;
-        srpeNormalized = maxSrpe > 0 ? Math.min(100, Math.round((srpe / maxSrpe) * 100)) : null;
-    }
-
-    const diff = srpeNormalized != null ? Math.abs(iio.score - srpeNormalized) : null;
-    const warn = diff !== null && diff >= 25; // divergencia notable en escala 0-100
-
     return `
         <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:0.9rem;color:var(--text-primary);">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-                <span>📐 Intensidad objetiva (IIO): <strong>${iio.score}/100</strong> ${iio.confidence === 'preliminar' ? '<span style="font-size:0.75rem;color:var(--text-secondary);">(preliminar, pocas sesiones aún)</span>' : ''}</span>
-            </div>
-            ${srpeNormalized != null ? `
-            <div style="margin-top:4px;">
-                vs. s-RPE percibido (normalizado): <strong>${srpeNormalized}/100</strong>
-                ${warn ? ' <span style="color:#e67e22;">⚠️ Divergencia notable entre esfuerzo objetivo y percibido</span>' : ''}
-            </div>` : ''}
+            📐 Intensidad objetiva (IIO): <strong>${iio.score}/100</strong> ${iio.confidence === 'preliminar' ? '<span style="font-size:0.75rem;color:var(--text-secondary);">(preliminar, pocas sesiones aún)</span>' : ''}
         </div>`;
 };
