@@ -68,7 +68,7 @@
 
 ---
 
-## 📁 Estructura de Archivos (actualizada 14/10/2026)
+## 📁 Estructura de Archivos (actualizada 24/12/2026)
 
 > Esta sección refleja el estado real a 14/10/2026: 38 archivos `.js`
 > propios (~28.300 líneas), 20 ficheros de test y 2 workflows.
@@ -122,9 +122,10 @@ Carga y analítica
 ├── 🚦 team-status.js            → Disponibilidad para el partido
 ├── 🔮 injury-prediction.js      → Predicción de riesgo
 ├── 📡 gps-tracking.js           → Importación de GPS (CSV de Oli Sports)
+├── 📡 gps-bulk-import.js        → Importación de varios CSV con pantalla de revisión
 ├── 📡 gps-tracking-analytics.js → Pantalla de analítica GPS
 ├── 📡 gps-intensity-index.js    → Índice de intensidad objetiva (0-100)
-├── 📡 gps-injury-signal.js      → Señal de divergencia GPS/RPE
+├── 📡 gps-loads.js              → Cargas objetivas (metabólica, neuromuscular, C.GPS)
 └── 📊 chart.js                  → Wrapper de gráficos
 
 Salud
@@ -295,6 +296,15 @@ Git).
   fuente y provoque deploys inconsistentes.
 
 ---
+
+### Carga GPS
+
+- Los datos objetivos (GPS) y los subjetivos (app: sRPE) se muestran separados;
+  del CSV de Oli no se importa el RPE.
+- `gpsData/<sesión>/<jugadora>` guarda las métricas. Las cargas no se guardan:
+  `calculateGpsLoads` las calcula al pintar, contra las sesiones anteriores de la
+  misma jugadora y respetando el filtro por tipo.
+- Reimportar un CSV sustituye los datos jugadora por jugadora.
 
 ## ⚡ Características Técnicas
 

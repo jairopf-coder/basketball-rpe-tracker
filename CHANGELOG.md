@@ -1,5 +1,30 @@
 # 📝 Changelog - Basketball RPE Tracker
 
+## [3.2.0] - 2026-12-24 — Carga GPS: importación múltiple y cargas objetivas
+
+Tres fases, cada una confirmada en producción antes de la siguiente.
+
+### ✨ Añadido
+- **Importación de varios CSV de Oli a la vez** (`gps-bulk-import.js`): propone
+  la sesión por fecha y tipo, asigna los nombres una sola vez, avisa de los datos
+  que se van a sustituir y muestra un resumen.
+- Métrica **distancia de potencia metabólica alta**.
+- **Cargas objetivas** (`gps-loads.js`): C.Metabólica y C.Neuromuscular
+  (100 = habitual de la jugadora) y C.GPS, su suma (200 = habitual). Con menos
+  de 5 sesiones anteriores se marcan como preliminares.
+- Las tres cargas en **Comparativa equipo**, con línea de referencia.
+
+### 🔄 Cambiado
+- **Evolución jugadora** separa App (sRPE) y GPS (objetivo), con columnas
+  desplegables. La gráfica compara sRPE con C.GPS.
+- El filtro Todas / Solo partidos / Solo entrenos también acota la media de las
+  cargas.
+
+### 🗑️ Eliminado
+- El RPE y s-RPE del CSV de Oli (se usa el de la app), sus comparaciones y la
+  señal de divergencia `gps-injury-signal.js`, incluido su ajuste al riesgo de
+  lesión.
+
 ## [3.1.0] - 2026-10-14 — Auditoría externa de octubre: seguridad, integridad de datos y privacidad
 
 Una auditoría externa (informe del 2026-10-02: 4 hallazgos críticos, 7 altos,
