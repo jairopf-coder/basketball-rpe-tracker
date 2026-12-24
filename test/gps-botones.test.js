@@ -48,9 +48,11 @@ test('gps-tracking-analytics.js: sin clases antiguas ni emojis en botones (salvo
 
 console.log('\nModales de importación GPS');
 
-test('elegir sesión: Cancelar contorneado y Siguiente naranja con flecha Tabler', () => {
-    assert.ok(/<button type="button" class="btn-ui" onclick="document\.getElementById\('gpsImportPickSessionModal'\)\.classList\.remove\('active'\)">Cancelar<\/button>/.test(GT));
-    assert.ok(/class="btn-ui btn-ui--primary"[^>]*_gpsImportPickSessionContinue\(\)">Siguiente: elegir CSV\$\{Icon\.html\('arrow-right'\)\}<\/button>/.test(GT));
+test('importación múltiple: varios archivos, Cancelar contorneado y Guardar naranja', () => {
+    const BI = read('gps-bulk-import.js');
+    assert.ok(/input\.multiple = true/.test(BI));
+    assert.ok(/<button type="button" class="btn-ui" onclick="document\.getElementById\('gpsBulkModal'\)/.test(BI));
+    assert.ok(/class="btn-ui btn-ui--primary" onclick="window\.rpeTracker\._confirmGpsBulk\(\)">\$\{Icon\.html\('device-floppy'\)\}Guardar datos GPS<\/button>/.test(BI));
 });
 test('importar: Cancelar contorneado y Guardar datos GPS naranja con device-floppy', () => {
     assert.ok(/<button type="button" class="btn-ui" onclick="document\.getElementById\('gpsImportModal'\)/.test(GT));
@@ -82,8 +84,8 @@ test('con datos: el botón dice «Reimportar» y sigue funcionando el resto del 
 });
 
 test('todos los iconos usados existen en el sprite', () => {
-    const usados = new Set([...iconos(AN), ...iconos(GT)]);
-    ['upload', 'user', 'users', 'chart-radar', 'printer', 'download', 'antenna', 'arrow-right', 'device-floppy']
+    const usados = new Set([...iconos(AN), ...iconos(GT), ...iconos(read('gps-bulk-import.js'))]);
+    ['upload', 'user', 'users', 'chart-radar', 'printer', 'download', 'antenna', 'device-floppy']
         .forEach(n => assert.ok(symbols.has(n), 'falta ti-' + n));
     usados.forEach(n => assert.ok(symbols.has(n), 'falta ti-' + n));
 });

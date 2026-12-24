@@ -44,6 +44,7 @@ const urlsToCache = [
   'injury-prediction.js',
   'gps-intensity-index.js',
   'gps-tracking.js',
+  'gps-bulk-import.js',
   'gps-tracking-analytics.js',
   'pdf-reports.js',
   'custom-report.js',
