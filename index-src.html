@@ -756,27 +756,10 @@
     </script>
 
     <!-- ===== BOTTOM NAV BAR (móvil ≤640px) — Inicio · Carga · Salud · Más =====
-         · Carga y Salud llevan a la última pantalla usada en ese grupo; al entrar aparece la
-           píldora (#bnPill) con la subsección activa; al tocarla se abre la lista (#bnPanel) con
-           los apartados del grupo. La construye BottomNav; #navSubBar solo se usa en PC.
+         · Carga, Salud y Más abren el mismo cajón (#bnMoreMenu) con los apartados de su grupo.
+           #navSubBar solo se usa en PC.
          · El cajón "Más" se GENERA desde NavMenu.groups (app.js): todo grupo que no tenga
            pestaña propia aparece allí solo. No hay ninguna lista que mantener a mano. -->
-    <!-- Píldora de subsecciones (solo ≤640px): muestra el apartado activo del grupo y abre la lista.
-         Nace oculta; BottomNav._syncPill() la muestra en los grupos con items y la oculta en Inicio.
-         La lista (#bnPanel) la genera BottomNav._renderPanel() desde NavMenu.groups; se abre/cierra con la
-         clase bn-open (el CSS anima opacity/transform y la deja inerte cuando está cerrada). -->
-    <button type="button" class="bn-pill" id="bnPill" hidden
-            onclick="BottomNav.togglePanel()"
-            aria-haspopup="true" aria-expanded="false" aria-controls="bnPanel">
-        <span class="bn-pill-icon" id="bnPillIcon" aria-hidden="true"></span>
-        <span class="bn-pill-label" id="bnPillLabel"></span>
-        <span class="bn-pill-chevron" aria-hidden="true">▾</span>
-    </button>
-    <div class="bn-panel" id="bnPanel" role="group" aria-label="Subsecciones"><div class="bn-panel-list" id="bnPanelList"></div></div>
-    <!-- Fondo oscuro tras la lista: cubre la pantalla SOBRE la barra (la barra y la píldora siguen pulsables)
-         y recoge el toque para cerrar, de modo que ese toque ya no llega al contenido de debajo. -->
-    <div class="bn-panel-overlay" id="bnPanelOverlay" onclick="BottomNav.closePanel()"></div>
-
     <nav class="bottom-nav" id="bottomNav" aria-label="Navegación principal">
         <span class="bn-indicator" id="bnIndicator" aria-hidden="true"></span>
         <button class="bottom-nav-btn active" data-bn-group="dashboard"
@@ -785,35 +768,37 @@
             <span class="bn-label">Inicio</span>
         </button>
         <button class="bottom-nav-btn" data-bn-group="carga"
-                onclick="BottomNav.select(this)" aria-label="Carga y análisis">
+                onclick="BottomNav.toggleDrawer('carga')"
+                aria-haspopup="dialog" aria-expanded="false" aria-controls="bnMoreMenu" aria-label="Carga y análisis">
             <span class="bn-icon" aria-hidden="true"><svg class="ti"><use href="#ti-chart-line"/></svg></span>
             <span class="bn-label">Carga</span>
             <span class="bn-badge" id="bnAlertBadge" style="display:none">0</span>
         </button>
         <button class="bottom-nav-btn" data-bn-group="salud"
-                onclick="BottomNav.select(this)" aria-label="Salud y lesiones">
+                onclick="BottomNav.toggleDrawer('salud')"
+                aria-haspopup="dialog" aria-expanded="false" aria-controls="bnMoreMenu" aria-label="Salud y lesiones">
             <span class="bn-icon" aria-hidden="true"><svg class="ti"><use href="#ti-heartbeat"/></svg></span>
             <span class="bn-label">Salud</span>
             <span class="bn-badge" id="bnInjuryBadge" style="display:none">0</span>
         </button>
         <button class="bottom-nav-btn" id="bnMoreBtn" data-bn-group="more"
-                onclick="BottomNav.toggleMore()" aria-label="Más secciones"
+                onclick="BottomNav.toggleDrawer('more')" aria-label="Más secciones"
                 aria-haspopup="dialog" aria-expanded="false" aria-controls="bnMoreMenu">
             <span class="bn-icon" aria-hidden="true"><svg class="ti"><use href="#ti-dots"/></svg></span>
             <span class="bn-label">Más</span>
         </button>
     </nav>
 
-    <!-- Cajón "Más": el contenido (#bnMoreBody) lo genera BottomNav.renderMore() -->
+    <!-- Cajón de Carga, Salud y Más: título y contenido los genera BottomNav._renderDrawer() -->
     <div id="bnMoreMenu" class="bn-more-menu" role="dialog" aria-modal="true" aria-label="Más secciones" aria-hidden="true">
         <div class="bn-more-header">
-            <span>Más secciones</span>
-            <button class="bn-more-close" onclick="BottomNav.closeMore()" aria-label="Cerrar menú"><svg class="ti" aria-hidden="true" focusable="false"><use href="#ti-x"/></svg></button>
+            <span id="bnMoreTitle">Más secciones</span>
+            <button class="bn-more-close" onclick="BottomNav.closeDrawer()" aria-label="Cerrar menú"><svg class="ti" aria-hidden="true" focusable="false"><use href="#ti-x"/></svg></button>
         </div>
         <div class="bn-more-body" id="bnMoreBody"></div>
     </div>
     <!-- Fondo oscuro: cubre la pantalla SOBRE la barra (la barra sigue pulsable) y recoge el toque para cerrar -->
-    <div id="bnMoreOverlay" class="bn-more-overlay" onclick="BottomNav.closeMore()"></div>
+    <div id="bnMoreOverlay" class="bn-more-overlay" onclick="BottomNav.closeDrawer()"></div>
 
     <script>
     // Pestañas de la barra inferior = "Inicio" (dashboard) + estos grupos de NavMenu.groups.
@@ -822,12 +807,9 @@
 
     const BottomNav = {
         _lastView: {},   // última pantalla vista en cada grupo (solo durante la sesión)
-        _pillGroup: null, // grupo cuya píldora se está mostrando (null = oculta, p. ej. en Inicio)
-        _pillAway: false, // true = la píldora está escondida por scroll hacia abajo (clase bn-pill--away)
-        _lastY: 0,        // scroll de referencia para medir el desplazamiento (se actualiza al superar el umbral)
-        _scrollTick: false,
-        _PILL_DELTA: 8,   // px de desplazamiento mínimos para esconder/mostrar
-        _PILL_TOP: 8,     // por encima de esto (arriba del todo) la píldora siempre se ve
+        _drawer: null,   // cajón abierto: 'carga' | 'salud' | 'more' | null
+        _view: null,     // pantalla actual (se resalta dentro del cajón)
+        _BADGES: { analytics: 'bnAlertBadge', injury: 'bnInjuryBadge' },   // contador de la barra → apartado
 
         // ── Lectura de NavMenu.groups (única fuente de verdad) ─────────────
         _groupOf(viewKey) {
@@ -855,16 +837,11 @@
 
         // ── Navegación ─────────────────────────────────────────────────────
         select(btn) {
-            BottomNav.closeMore();
-            BottomNav.closePanel();
+            BottomNav.closeDrawer();
             BottomNav._go(BottomNav.targetFor(btn.dataset.bnGroup));
         },
-        selectMore(view) {
-            BottomNav.closeMore();
-            BottomNav._go(view);
-        },
-        selectPanel(view) {
-            BottomNav.closePanel(true);
+        selectItem(view) {
+            BottomNav.closeDrawer();
             BottomNav._go(view);
         },
         _go(view) {
@@ -883,7 +860,8 @@
                     b.classList.toggle('active', on);
                     if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
                 });
-                this._syncPill(group);
+                this._view = viewKey;
+                this.closeDrawer();
                 this._moveIndicator();
             }
             // Show/hide the in-view FAB (only on dashboard/Hoy)
@@ -891,13 +869,6 @@
             if (fab) fab.style.display = (viewKey === 'dashboard') ? 'flex' : 'none';
         },
 
-        // ── Píldora de subsecciones ────────────────────────────────────────
-        // Pantalla activa de un grupo: la última vista en él, o la de por defecto
-        _activeItem(groupKey) {
-            const g = NavMenu.groups[groupKey];
-            const view = this._lastView[groupKey] || g.default;
-            return g.items.find(i => i.view === view) || g.items[0];
-        },
         // Icono de un apartado: el SVG Tabler del sprite (campo `icon` de NavMenu.groups) o, si falta el campo
         // o el símbolo, el emoji del label (nunca queda un hueco vacío). `emoji` viene de NavMenu (texto propio, no del usuario).
         _iconHtml(icon, emoji) {
@@ -906,146 +877,75 @@
             }
             return emoji;
         },
-        // Lista del grupo, generada desde NavMenu.groups (única fuente de verdad)
-        _renderPanel(groupKey) {
-            const panel = document.getElementById('bnPanel'), list = document.getElementById('bnPanelList');
-            const g = NavMenu.groups[groupKey];
-            if (!panel || !list || !g || !g.items) return;
-            const active = this._activeItem(groupKey).view;
-            panel.setAttribute('aria-label', this._splitLabel(g.label).text);
-            list.innerHTML = g.items.map(item => {
-                const { icon: emoji, text } = this._splitLabel(item.label);
-                const on = item.view === active;
-                return `<button type="button" class="bn-panel-item${on ? ' active' : ''}"${on ? ' aria-current="page"' : ''} onclick="BottomNav.selectPanel('${item.view}')">
-                    <span class="bn-panel-icon" aria-hidden="true">${this._iconHtml(item.icon, emoji)}</span>
-                    <span class="bn-panel-label">${text}</span>
-                </button>`;
-            }).join('');
-        },
-        // Muestra la píldora en los grupos con 2 o más apartados y la oculta en Inicio (grupo "direct")
-        // y en los de un solo apartado (Equipo). body.has-pill hace que el contenido deje sitio debajo de ella.
-        _syncPill(groupKey) {
-            const pill = document.getElementById('bnPill');
-            if (!pill) return;
-            this.closePanel();
-            const g = NavMenu.groups[groupKey];
-            const show = !!(g && g.items && g.items.length > 1);   // con un apartado no hay nada que elegir
-            this._pillGroup = show ? groupKey : null;
-            pill.hidden = !show;
-            document.body.classList.toggle('has-pill', show);
-            this._setPillAway(false);   // al cambiar de pantalla la píldora vuelve a verse
-            this._lastY = this._scrollY();
-            if (!show) return;
-            const item = this._activeItem(groupKey);
-            const { icon: emoji, text } = this._splitLabel(item.label);
-            document.getElementById('bnPillIcon').innerHTML = this._iconHtml(item.icon, emoji);
-            document.getElementById('bnPillLabel').textContent = text;
-            this._renderPanel(groupKey);
-        },
-        // ── Esconder al bajar, mostrar al subir ────────────────────────────
-        // Scroll de la página acotado a [0, máximo]: el rebote elástico de iOS se sale de ese rango
-        _scrollY() {
-            const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-            return Math.min(Math.max(window.scrollY || 0, 0), max);
-        },
-        // Solo se esconde con scroll real y sin lista ni modal abiertos
-        _canHidePill() {
-            if (this.isPanelOpen() || document.querySelector('.modal.active')) return false;
-            return document.documentElement.scrollHeight - window.innerHeight > 1;
-        },
-        _setPillAway(away) {
-            if (this._pillAway === away) return;
-            this._pillAway = away;
-            document.getElementById('bnPill')?.classList.toggle('bn-pill--away', away);
-        },
-        _onScroll() {
-            const y = this._scrollY();
-            if (y <= this._PILL_TOP || !this._canHidePill()) {   // arriba del todo, sin scroll, lista o modal abiertos
-                this._setPillAway(false);
-                this._lastY = y;
-                return;
-            }
-            const delta = y - this._lastY;
-            if (Math.abs(delta) < this._PILL_DELTA) return;      // el desplazamiento pequeño se acumula hasta el umbral
-            this._lastY = y;
-            this._setPillAway(delta > 0);
-        },
-        isPanelOpen() {
-            const panel = document.getElementById('bnPanel');
-            return !!panel && panel.classList.contains('bn-open');
-        },
-        togglePanel() {
-            this._setPanel(!this.isPanelOpen());
-        },
-        // returnFocus: al cerrar con Escape o al elegir apartado, el foco vuelve a la píldora
-        closePanel(returnFocus = false) {
-            if (!this.isPanelOpen()) return;
-            this._setPanel(false);
-            if (returnFocus) document.getElementById('bnPill')?.focus({ preventScroll: true });
-        },
-        // Solo cambia clases: el CSS se ocupa de animar y de dejar la lista inerte al cerrarse
-        // (visibility + pointer-events); no se espera a ninguna animación.
-        _setPanel(open) {
-            const panel = document.getElementById('bnPanel'), pill = document.getElementById('bnPill');
-            if (!panel || !pill) return;
-            if (open) this._setPillAway(false);
-            panel.classList.toggle('bn-open', open);
-            document.getElementById('bnPanelOverlay')?.classList.toggle('bn-open', open);
-            pill.setAttribute('aria-expanded', open ? 'true' : 'false');
-        },
-
-        // ── Cajón "Más" ────────────────────────────────────────────────────
+        // ── Cajón (Carga, Salud y Más) ─────────────────────────────────────
         moreGroups() {
             return Object.keys(NavMenu.groups).filter(k => !NavMenu.groups[k].direct && !BN_TAB_GROUPS.includes(k));
         },
-        renderMore() {
-            const body = document.getElementById('bnMoreBody');
-            if (!body) return;
-            body.innerHTML = this.moreGroups().map(key => {
-                const g = NavMenu.groups[key];
-                const items = g.items.map(item => {
-                    const { icon: emoji, text } = this._splitLabel(item.label);
-                    return `<button class="bn-more-item" onclick="BottomNav.selectMore('${item.view}')">
-                        <span class="bn-more-icon" aria-hidden="true">${this._iconHtml(item.icon, emoji)}</span>
-                        <span class="bn-more-label">${text}</span>
-                    </button>`;
-                }).join('');
-                return `<section class="bn-more-section">
-                    <h3 class="bn-more-title">${this._splitLabel(g.label).text}</h3>
-                    <div class="bn-more-grid">${items}</div>
-                </section>`;
-            }).join('');
+        _itemsOf(key) {
+            const keys = key === 'more' ? this.moreGroups() : [key];
+            return keys.flatMap(k => NavMenu.groups[k].items);
         },
-        isMoreOpen() {
-            return document.getElementById('bnMoreMenu').classList.contains('bn-more-open');
+        // Copia el contador visible de la barra junto a su apartado
+        _badgeHtml(view) {
+            const badge = document.getElementById(this._BADGES[view]);
+            if (!badge || badge.style.display === 'none') return '';
+            return `<span class="bn-item-badge">${parseInt(badge.textContent, 10) || 0}</span>`;
         },
-        toggleMore() {
-            this._setMore(!this.isMoreOpen());
+        _itemHtml(item) {
+            const { icon: emoji, text } = this._splitLabel(item.label);
+            const on = item.view === this._view;
+            return `<button type="button" class="bn-more-item${on ? ' active' : ''}"${on ? ' aria-current="page"' : ''} onclick="BottomNav.selectItem('${item.view}')">
+                <span class="bn-more-icon" aria-hidden="true">${this._iconHtml(item.icon, emoji)}</span>
+                <span class="bn-more-label">${text}</span>${this._badgeHtml(item.view)}
+            </button>`;
         },
-        closeMore() {
-            this._setMore(false);
+        // Una sola cuadrícula, generada desde NavMenu.groups (única fuente de verdad)
+        _renderDrawer(key) {
+            const title = key === 'more' ? 'Más secciones' : this._splitLabel(NavMenu.groups[key].label).text;
+            document.getElementById('bnMoreTitle').textContent = title;
+            document.getElementById('bnMoreMenu').setAttribute('aria-label', title);
+            document.getElementById('bnMoreBody').innerHTML =
+                `<div class="bn-more-grid">${this._itemsOf(key).map(i => this._itemHtml(i)).join('')}</div>`;
+        },
+        _btnOf(key) {
+            return Array.from(document.querySelectorAll('.bottom-nav-btn')).find(b => b.dataset.bnGroup === key);
+        },
+        // Tocar el botón del cajón abierto lo cierra; tocar otro cambia el contenido
+        toggleDrawer(key) {
+            this._setDrawer(this._drawer === key ? null : key);
+        },
+        // returnFocus: con Escape el foco vuelve al botón que abrió el cajón
+        closeDrawer(returnFocus = false) {
+            const key = this._drawer;
+            if (!key) return;
+            this._setDrawer(null);
+            if (returnFocus) this._btnOf(key)?.focus({ preventScroll: true });
         },
         // Abrir/cerrar solo cambia clases (CSS se ocupa de mostrar/ocultar): no se espera a
         // ninguna animación, así que el fondo oscuro nunca se queda "pegado" tapando la pantalla.
-        _setMore(open) {
-            if (open) this.closePanel();
-            document.getElementById('bnMoreMenu').classList.toggle('bn-more-open', open);
-            document.getElementById('bnMoreMenu').setAttribute('aria-hidden', open ? 'false' : 'true');
+        _setDrawer(key) {
+            this._drawer = key;
+            const open = key !== null;
+            if (open) this._renderDrawer(key);
+            const menu = document.getElementById('bnMoreMenu');
+            menu.classList.toggle('bn-more-open', open);
+            menu.setAttribute('aria-hidden', open ? 'false' : 'true');
             document.getElementById('bnMoreOverlay').classList.toggle('bn-more-open', open);
             document.getElementById('bottomNav').classList.toggle('bn-more-open', open);
-            document.getElementById('bnMoreBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+            document.querySelectorAll('.bottom-nav-btn[aria-controls]').forEach(b =>
+                b.setAttribute('aria-expanded', b.dataset.bnGroup === key ? 'true' : 'false'));
             this._moveIndicator();
         },
 
-        // Línea naranja de la barra: se desliza bajo la pestaña resaltada (la de «Más» mientras el cajón está abierto).
+        // Línea naranja de la barra: se desliza bajo la pestaña resaltada (la del cajón abierto, si lo hay).
         // Solo cambia transform; la primera colocación es sin transición (al abrir la app no debe deslizarse desde la izquierda)
         // y a partir de la segunda se activan el deslizamiento (bn-ind-ready) y el rebote del icono (bn-ready).
         _moveIndicator() {
             const ind = document.getElementById('bnIndicator'), nav = document.getElementById('bottomNav');
             if (!ind || !nav) return;
             const btns = Array.from(document.querySelectorAll('.bottom-nav-btn'));
-            const target = nav.classList.contains('bn-more-open')
-                ? document.getElementById('bnMoreBtn')
+            const target = this._drawer
+                ? this._btnOf(this._drawer)
                 : btns.find(b => b.classList.contains('active'));
             const i = btns.indexOf(target);
             if (i < 0) return;
@@ -1055,7 +955,6 @@
             ind.style.transform = 'translateX(' + (i * 100) + '%)';
         },
         init() {
-            this.renderMore();
             this.syncToView('dashboard');
             // Arrastrar sobre el fondo oscuro no debe desplazar la pantalla de detrás (iOS)
             const overlay = document.getElementById('bnMoreOverlay');
@@ -1071,20 +970,11 @@
                 new ResizeObserver(setHeaderH).observe(header);
                 setHeaderH();
             }
-            // Arrastrar sobre el fondo oscuro de la lista no debe desplazar la pantalla de detrás (iOS)
-            const panelOverlay = document.getElementById('bnPanelOverlay');
-            if (panelOverlay) panelOverlay.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
-            // Escape cierra la lista (tocar fuera lo resuelve el fondo oscuro). Una sola vez aunque init se repita.
+            // Escape cierra el cajón. Una sola vez aunque init se repita.
             if (!this._listening) {
                 this._listening = true;
-                // Un evento de scroll por fotograma como mucho; pasivo para no frenar el desplazamiento
-                window.addEventListener('scroll', () => {
-                    if (this._scrollTick) return;
-                    this._scrollTick = true;
-                    window.requestAnimationFrame(() => { this._scrollTick = false; this._onScroll(); });
-                }, { passive: true });
                 document.addEventListener('keydown', e => {
-                    if (e.key === 'Escape' && this.isPanelOpen()) this.closePanel(true);
+                    if (e.key === 'Escape') this.closeDrawer(true);
                 });
             }
         }

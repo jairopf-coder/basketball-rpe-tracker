@@ -7,7 +7,7 @@ const NavMenu = {
             label: '🏋️ Carga',
             icon: 'chart-line',
             // Los items de TODOS los grupos salen solos en el móvil (BottomNav, index.html):
-            // la fila de subsecciones para Carga/Salud y el cajón "Más" para el resto.
+            // un cajón para Carga, otro para Salud y "Más" para el resto.
             // Formato del label: "<emoji> <texto>" (el emoji se separa por el primer espacio).
             // `icon` = nombre del icono Tabler (símbolo #ti-<icon> del sprite de index.html) para la navegación móvil;
             // si falta, BottomNav usa el emoji del label.
