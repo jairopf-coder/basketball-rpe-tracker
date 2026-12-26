@@ -119,6 +119,140 @@ RPETracker.prototype.showGearMenu = function() {
 };
 
 // ─── Backup ──────────────────────────────────────────────────────────────────
+// La copia se lee directamente de la nube (no de la memoria de la app), así incluye
+// todas las temporadas y también lo que no está cargado en pantalla.
+// Fuera a propósito: cuentas de acceso (users) y suscripciones de avisos.
+
+const BACKUP_NODES = [
+    'players', 'sessions', 'testSessions', 'wellness', 'injuries', 'gymSessions', 'strength',
+    'weekPlan', 'matches', 'seasonBlocks', 'clinicalNotes', 'availability', 'gpsData',
+    'gpsPlayerMap', 'exerciseLibrary', 'gymTemplates', 'templates', 'testSettings'
+];
+// Nodos que las reglas solo dejan escribir por hijo. El número es la profundidad de escritura.
+const BACKUP_CHILD_NODES = { wellnessPlayer: 2, playerRpeReports: 3, anamnesis: 1 };
+
+const BACKUP_LOCAL_DATA = [
+    'sessions', 'players', 'injuries', 'wellness', 'wellnessData', 'availability', 'clinicalNotes',
+    'weekPlan', 'seasonBlocks', 'templates', 'exercises', 'gymSessions', 'gymTemplates',
+    'testSessions', 'gpsData', 'gpsPlayerMap'
+];
+
+const _isSafeKey = k => !/[.#$/\[\]]/.test(k);
+
+function _withTimeout(promise, ms = 30000) {
+    let timer;
+    const limit = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('la nube no responde')), ms); });
+    return Promise.race([promise, limit]).finally(() => clearTimeout(timer));
+}
+
+// Sin conexión, la lectura devolvería datos parciales y la escritura quedaría en el aire
+async function _requireConnection() {
+    const snap = window.firebaseDB && await _withTimeout(window.firebaseDB.ref('.info/connected').once('value'));
+    if (!snap || snap.val() !== true) throw new Error('no hay conexión');
+}
+
+async function _readNode(path) {
+    const snap = await _withTimeout(window.firebaseDB.ref(path).once('value'));
+    return snap.val() ?? null;
+}
+
+// Devuelve todos los nodos, o lanza un error: nunca una copia a medias
+async function _readCloudNodes() {
+    await _requireConnection();
+    const names = [...BACKUP_NODES, 'wellnessPlayer', 'playerRpeReports'];
+    const values = await Promise.all(names.map(_readNode));
+    const nodes = Object.fromEntries(names.map((name, i) => [name, values[i]]));
+    const playerIds = Object.keys(nodes.players || {});
+    const sheets = await Promise.all(playerIds.map(id => _readNode('anamnesis/' + id)));
+    nodes.anamnesis = Object.fromEntries(playerIds.map((id, i) => [id, sheets[i]]).filter(([, v]) => v !== null));
+    return nodes;
+}
+
+// Añade a «updates» las rutas hijas hasta la profundidad que permiten las reglas
+function _addChildPaths(updates, path, value, depth) {
+    Object.entries(value || {}).forEach(([key, child]) => {
+        if (!_isSafeKey(key)) return;
+        if (depth > 1 && child && typeof child === 'object') _addChildPaths(updates, `${path}/${key}`, child, depth - 1);
+        else updates[`${path}/${key}`] = child;
+    });
+}
+
+// Copia completa: solo nodos conocidos. Lo enviado por jugadoras después de la copia se conserva.
+function _updatesFromNodes(nodes) {
+    const updates = {};
+    BACKUP_NODES.forEach(name => { if (name in nodes) updates[name] = nodes[name]; });
+    Object.entries(BACKUP_CHILD_NODES).forEach(([name, depth]) => _addChildPaths(updates, name, nodes[name], depth));
+    return updates;
+}
+
+// Copias antiguas (sin «nodes»): listas sueltas; lo que no traen no se toca
+function _updatesFromLegacy(backup) {
+    const updates = {};
+    const lists = { players: 'players', sessions: 'sessions', wellnessData: 'wellness', injuries: 'injuries', gymSessions: 'gymSessions', testSessions: 'testSessions' };
+    Object.entries(lists).forEach(([field, node]) => {
+        if (!Array.isArray(backup[field])) return;
+        const items = backup[field].filter(i => i && i.id && !(node === 'wellness' && i.source === 'player'));
+        updates[node] = items.length ? Object.fromEntries(items.map(i => [i.id, i])) : null;
+    });
+    if (backup.weekPlan) updates.weekPlan = backup.weekPlan;
+    return updates;
+}
+
+function _clearLocalData() {
+    BACKUP_LOCAL_DATA.forEach(key => localStorage.removeItem(Store.KEYS[key]));
+}
+
+RPETracker.prototype._buildBackup = async function(type) {
+    const nodes = await _readCloudNodes();
+    const list = name => Object.values(nodes[name] || {});
+    // Las claves sueltas se mantienen para «Ver temporada anterior»
+    return {
+        version: '4.0',
+        type,
+        exportDate: new Date().toISOString(),
+        players:      list('players'),
+        sessions:     list('sessions'),
+        wellnessData: this.wellnessData || [],
+        injuries:     list('injuries'),
+        gymSessions:  list('gymSessions'),
+        testSessions: list('testSessions'),
+        weekPlan:     nodes.weekPlan,
+        nodes
+    };
+};
+
+RPETracker.prototype.downloadBackup = async function() {
+    if (this._backupBusy) return;
+    if (typeof this._wellnessCanSave === 'function' && !this._wellnessCanSave()) return;
+    this._backupBusy = true;
+    this.showToast('Preparando la copia…');
+    try {
+        const backup = await this._buildBackup('full-backup');
+        this._downloadJSON(backup, `RPE_Backup_${toLocalISODate(new Date())}.json`);
+        this.showToast('✅ Copia descargada', 'success');
+    } catch (e) {
+        console.error('Error creando la copia:', e);
+        AppAlert.show('❌ No se pudo crear la copia: ' + e.message);
+    } finally {
+        this._backupBusy = false;
+    }
+};
+
+RPETracker.prototype._applyRestore = async function(backup) {
+    if (typeof this._wellnessCanSave === 'function' && !this._wellnessCanSave()) return;
+    try {
+        await _requireConnection();
+        const updates = backup.nodes ? _updatesFromNodes(backup.nodes) : _updatesFromLegacy(backup);
+        // Una sola escritura: o se restaura todo o no cambia nada
+        await window.firebaseDB.ref().update(updates);
+        _clearLocalData();
+        this.showToast('✅ Datos restaurados', 'success');
+        setTimeout(() => location.reload(), 1500);
+    } catch (e) {
+        console.error('Error restaurando:', e);
+        AppAlert.show('❌ No se pudo restaurar: ' + e.message);
+    }
+};
 
 
 RPETracker.prototype.restoreBackup = function(event) {
@@ -133,8 +267,8 @@ RPETracker.prototype.restoreBackup = function(event) {
     }
 
     // Validar tamaño máximo 10 MB
-    if (file.size > 10 * 1024 * 1024) {
-        AppAlert.show('❌ El archivo supera el tamaño máximo permitido (10 MB)');
+    if (file.size > 50 * 1024 * 1024) {
+        AppAlert.show('❌ El archivo supera el tamaño máximo permitido (50 MB)');
         event.target.value = '';
         return;
     }
@@ -145,37 +279,29 @@ RPETracker.prototype.restoreBackup = function(event) {
             const backup = JSON.parse(e.target.result);
             if (!Array.isArray(backup.players) || !Array.isArray(backup.sessions)) { AppAlert.show('❌ Archivo de backup inválido: formato incorrecto'); return; }
 
-            // Validar estructura interna: players
-            for (let i = 0; i < backup.players.length; i++) {
-                const p = backup.players[i];
-                if (!p || typeof p.id !== 'string' || typeof p.name !== 'string') {
-                    AppAlert.show(`❌ Backup inválido: jugadora en posición ${i} no tiene id y name válidos`);
-                    return;
+            // Las copias completas se restauran tal cual; las antiguas se validan antes
+            if (!backup.nodes) {
+                // Validar estructura interna: players
+                for (let i = 0; i < backup.players.length; i++) {
+                    const p = backup.players[i];
+                    if (!p || typeof p.id !== 'string' || typeof p.name !== 'string') {
+                        AppAlert.show(`❌ Backup inválido: jugadora en posición ${i} no tiene id y name válidos`);
+                        return;
+                    }
+                }
+
+                // Validar estructura interna: sessions
+                for (let i = 0; i < backup.sessions.length; i++) {
+                    const s = backup.sessions[i];
+                    if (!s || typeof s.id !== 'string' || typeof s.date !== 'string' ||
+                        typeof s.rpe !== 'number' || typeof s.duration !== 'number') {
+                        AppAlert.show(`❌ Backup inválido: sesión en posición ${i} no tiene los campos requeridos (id, date, rpe, duration)`);
+                        return;
+                    }
                 }
             }
 
-            // Validar estructura interna: sessions
-            for (let i = 0; i < backup.sessions.length; i++) {
-                const s = backup.sessions[i];
-                if (!s || typeof s.id !== 'string' || typeof s.date !== 'string' ||
-                    typeof s.rpe !== 'number' || typeof s.duration !== 'number') {
-                    AppAlert.show(`❌ Backup inválido: sesión en posición ${i} no tiene los campos requeridos (id, date, rpe, duration)`);
-                    return;
-                }
-            }
-
-            AppConfirm.show({title:'¿Restaurar backup?',message:`Backup del ${new Date(backup.exportDate).toLocaleDateString('es-ES')}. Esto REEMPLAZARÁ todos los datos actuales.`,confirmText:'Restaurar',cancelText:'Cancelar',danger:true}).then(ok=>{ if(ok) {
-                if (typeof this._wellnessCanSave === 'function' && !this._wellnessCanSave()) return;
-                this.players      = backup.players;
-                this.sessions     = backup.sessions;
-                this.wellnessData = backup.wellnessData || [];
-                this.injuries     = backup.injuries     || [];
-                this.gymSessions  = backup.gymSessions  || [];
-                if (backup.weekPlan) this.weekPlan = backup.weekPlan;
-                this.savePlayers(); this.saveSessions(); this.saveWellnessData(); this.saveInjuries();
-                this.showToast('✅ Datos restaurados correctamente');
-                setTimeout(() => location.reload(), 1500);
-            }});
+            AppConfirm.show({title:'¿Restaurar backup?',message:`Backup del ${new Date(backup.exportDate).toLocaleDateString('es-ES')}. Esto REEMPLAZARÁ todos los datos actuales.`,confirmText:'Restaurar',cancelText:'Cancelar',danger:true}).then(ok=>{ if (ok) this._applyRestore(backup); });
         } catch (err) { AppAlert.show('❌ Error al leer el archivo: ' + err.message); }
     };
     reader.readAsText(file);
@@ -221,7 +347,7 @@ RPETracker.prototype.exportSeasonAndClear = function() {
     setTimeout(() => document.getElementById('clearChallengeInput')?.focus(), 100);
 };
 
-RPETracker.prototype._confirmSeasonClear = function(expectedAnswer) {
+RPETracker.prototype._confirmSeasonClear = async function(expectedAnswer) {
     const input = document.getElementById('clearChallengeInput');
     const errorEl = document.getElementById('clearChallengeError');
     const given = parseInt(input?.value);
@@ -236,32 +362,29 @@ RPETracker.prototype._confirmSeasonClear = function(expectedAnswer) {
     // y el borrado sobrescribiría lo que hay en la nube: no se hace nada.
     if (typeof this._wellnessCanSave === 'function' && !this._wellnessCanSave()) return;
 
-    // Download full season backup first
-    const now = new Date();
-    const season = `${now.getFullYear()-1}-${now.getFullYear()}`;
-    const backup = {
-        version: '3.0',
-        type: 'season-archive',
-        season,
-        exportDate: now.toISOString(),
-        players:      this.players      || [],
-        sessions:     this.sessions     || [],
-        wellnessData: this.wellnessData || [],
-        injuries:     this.injuries     || [],
-        gymSessions:  this.gymSessions  || [],
-        weekPlan:     this.weekPlan     || null
-    };
-    const fn = `RPE_Temporada_${season}_${String(now.getMonth()+1).padStart(2,'0')}${now.getDate()}.json`;
-    this._downloadJSON(backup, fn);
+    // La copia va primero: si falla, no se borra nada
+    if (this._backupBusy) return;
+    this._backupBusy = true;
+    try {
+        const now = new Date();
+        const season = `${now.getFullYear()-1}-${now.getFullYear()}`;
+        const backup = await this._buildBackup('season-archive');
+        backup.season = season;
+        this._downloadJSON(backup, `RPE_Temporada_${season}_${toLocalISODate(now)}.json`);
+    } catch (e) {
+        console.error('Error creando la copia de temporada:', e);
+        AppAlert.show('❌ No se pudo crear la copia, no se ha borrado nada: ' + e.message);
+        return;
+    } finally {
+        this._backupBusy = false;
+    }
 
     // Clear operational data
     this.sessions     = [];
     this.wellnessData = [];
     this.injuries     = [];
     this.weekPlan     = null;
-    this.saveSessions();
-    this.saveWellnessData();
-    this.saveInjuries();
+    await Promise.all([this.saveSessions(), this.saveWellnessData(), this.saveInjuries()]);
     localStorage.removeItem('basketballWeekPlan');
 
     document.getElementById('clearConfirmOverlay')?.remove();
@@ -334,54 +457,24 @@ RPETracker.prototype._confirmFullReset = async function() {
     this._setFullResetBusy(true);
 
     try {
-        // 1. Backup completo antes de borrar nada
-        const now = new Date();
-        const backup = {
-            version: '3.0',
-            type: 'full-reset-backup',
-            exportDate: now.toISOString(),
-            players:      this.players      || [],
-            sessions:     this.sessions     || [],
-            wellnessData: this.wellnessData || [],
-            injuries:     this.injuries     || [],
-            gymSessions:  this.gymSessions  || [],
-            weekPlan:     this.weekPlan     || null,
-            testSessions: this.testSessions || null
-        };
-        const fn = `RPE_Backup_ResetTotal_${now.toISOString().slice(0, 10)}.json`;
-        this._downloadJSON(backup, fn);
+        // 1. Copia completa antes de borrar nada
+        const backup = await this._buildBackup('full-reset-backup');
+        this._downloadJSON(backup, `RPE_Backup_ResetTotal_${toLocalISODate(new Date())}.json`);
 
-        // 2. Borrar todos los nodos operativos de Firebase.
-        //    IMPORTANTE: 'users' nunca se incluye aquí — ahí viven las cuentas
-        //    de acceso (staff/fisio/jugadoras) y no deben tocarse en un reset.
-        if (window.firebaseDB) {
-            // Nodos con permiso de escritura en su propia raíz: se pueden borrar directamente.
-            const nodesToWipe = [
-                'players', 'sessions', 'testSessions', 'wellness', 'injuries',
-                'gymSessions', 'strength', 'weekPlan', 'matches', 'seasonBlocks',
-                'clinicalNotes', 'anamnesis'
-            ];
-            for (const node of nodesToWipe) {
-                try {
-                    await window.firebaseDB.ref(node).remove();
-                } catch (nodeErr) {
-                    throw new Error(`nodo "${node}": ${nodeErr.message}`);
-                }
-            }
+        // 2. Borrado en una sola escritura. 'users' nunca se incluye: son las cuentas de acceso.
+        const updates = {};
+        [
+            'players', 'sessions', 'testSessions', 'wellness', 'injuries',
+            'gymSessions', 'strength', 'weekPlan', 'matches', 'seasonBlocks',
+            'clinicalNotes'
+        ].forEach(node => { updates[node] = null; });
+        // Las reglas solo permiten borrar estos dos por hijo
+        Object.keys(backup.nodes.wellnessPlayer || {}).forEach(uid => { updates['wellnessPlayer/' + uid] = null; });
+        Object.keys(backup.nodes.players || {}).forEach(id => { updates['anamnesis/' + id] = null; });
+        await window.firebaseDB.ref().update(updates);
 
-            // 'wellnessPlayer' solo tiene permiso de escritura por jugadora
-            // (wellnessPlayer/{uid}), no en el nodo raíz, así que se borra
-            // cada jugadora por separado en vez de borrar el nodo entero.
-            const wpSnap = await window.firebaseDB.ref('wellnessPlayer').once('value');
-            const wpUids = wpSnap.val() ? Object.keys(wpSnap.val()) : [];
-            await Promise.all(wpUids.map(uid => window.firebaseDB.ref('wellnessPlayer/' + uid).remove()));
-        }
-
-        // 3. Limpiar también cualquier resto en localStorage
-        localStorage.removeItem('basketballWeekPlan');
-        localStorage.removeItem('basketballInjuries');
-        localStorage.removeItem('basketballWellness');
-        localStorage.removeItem('basketballAvailability');
+        // 3. Limpiar también los restos en este dispositivo
+        _clearLocalData();
 
         document.getElementById('fullResetOverlay')?.remove();
         this.showToast('✅ App reiniciada. Ya puedes añadir tu equipo real.', 'success');
