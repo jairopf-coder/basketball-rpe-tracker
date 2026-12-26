@@ -134,7 +134,7 @@ test('Volver: un Ãºnico helper con icono arrow-left; los cuatro usos pasan por Ã
     assert.ok(!/<button class="pv-back-btn"/.test(pv.replace(/function _backButton[\s\S]*?\n    \}/, '')));
 });
 test('Salir de la jugadora y volver al panel de staff: icono Tabler, sin emoji ni flecha en el texto', () => {
-    const a = boton(pv, 'AppAuth.logout()'), b = boton(pv, 'PlayerView.exitPreview()');
+    const a = boton(pv, 'PlayerView._onLogout()'), b = boton(pv, 'PlayerView.exitPreview()');
     assert.ok(a.includes("Icon.html('logout')") && b.includes("Icon.html('arrow-left')"));
     assert.ok(!EMOJI.test(a) && !EMOJI.test(b));
 });

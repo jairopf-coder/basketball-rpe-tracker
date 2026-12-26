@@ -92,6 +92,7 @@ const SafeData = {
         };
         const playerId = this.id(raw.playerId);
         if (playerId) out.playerId = playerId;
+        if (raw.timeOfDay === 'morning' || raw.timeOfDay === 'afternoon') out.timeOfDay = raw.timeOfDay;
         return out;
     },
 };

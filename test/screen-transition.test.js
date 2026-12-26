@@ -46,6 +46,7 @@ function sandbox() {
     const screen = { firstElementChild: mkContainer() };
     const ctx = vm.createContext({
         _screenEl: screen, _view: 'menu', _rpeState: {}, _today: () => '2026-12-08',
+        _emptyRpe: () => ({ value: 0 }), _emptyWellness: () => ({}),
         PlayerI18n: { setLang() {} },
         _render() { state.renders++; screen.firstElementChild = mkContainer(); },
     });
