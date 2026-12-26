@@ -46,6 +46,8 @@ function render(header, call) {
         _shell: html => html,
         _esc: s => s,
         _backButton: () => '',
+        _isPending: () => false, _getUid: () => 'u1', _today: () => '2026-12-26',
+        _wellnessState: { date: '2026-12-26' }, _rpeState: { date: '2026-12-26', sessionType: 'match' },
         PlayerI18n: { t: k => k },
     });
     vm.runInContext(`${fnSource(header)}\n${call};`, ctx);
