@@ -75,18 +75,70 @@ const PlayerView = (() => {
     }
 
     // ---- Persistencia ----
-    async function _getLinkedPlayerId(uid) {
-        if (!window.firebaseDB) return null;
-        try {
-            const snap = await window.firebaseDB.ref('users/' + uid + '/playerId').once('value');
-            return snap.val() || null;
-        } catch (_) { return null; /* offline — continuar sin playerId */ }
+    // Cada envío se guarda primero en el móvil y solo sale de la cola cuando la nube lo confirma.
+    // Sin cobertura Firebase no da error: la escritura se queda esperando, por eso hay tiempo límite.
+    const QUEUE_KEY = 'pv_offline_q';
+    const SEND_TIMEOUT_MS = 8000;
+    let _draining = false;
+    let _watching = false;
+    let _rejectedNotice = false;
+
+    function _withTimeout(promise, ms) {
+        let timer;
+        const limit = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), ms); });
+        return Promise.race([promise, limit]).finally(() => clearTimeout(timer));
     }
 
-    function _queueOffline(path, data) {
-        const q = JSON.parse(localStorage.getItem('pv_offline_q') || '[]');
+    const _isRejection = e => /permission[_ ]denied/i.test((e && (e.code || e.message)) || '');
+
+    async function _getLinkedPlayerId(uid) {
+        if (!window.firebaseDB) return null;
+        const key = 'pv_player_' + uid;
+        try {
+            const snap = await _withTimeout(window.firebaseDB.ref('users/' + uid + '/playerId').once('value'), 3000);
+            if (snap.val()) localStorage.setItem(key, snap.val());
+            return snap.val() || null;
+        } catch (_) { return localStorage.getItem(key); /* sin conexión: el último conocido */ }
+    }
+
+    function _readQueue() {
+        try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); }
+        catch (_) { return []; }
+    }
+
+    function _isPending(path) {
+        return _readQueue().some(item => item.path === path);
+    }
+
+    // Un envío por ruta: el más nuevo sustituye al anterior
+    function _queue(path, data) {
+        const q = _readQueue().filter(item => item.path !== path);
         q.push({ path, data, queued: Date.now() });
-        localStorage.setItem('pv_offline_q', JSON.stringify(q));
+        localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
+    }
+
+    // Quita solo ese envío: si mientras tanto hay uno más nuevo en la misma ruta, se conserva
+    function _dequeue(path, data) {
+        const sent = JSON.stringify(data);
+        const q = _readQueue().filter(item => !(item.path === path && JSON.stringify(item.data) === sent));
+        localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
+    }
+
+    // Devuelve 'sent' o 'pending'. Lanza error si la nube rechaza el envío.
+    async function _send(path, data) {
+        if (!window.firebaseDB) return 'pending';
+        const write = window.firebaseDB.ref(path).set(data);
+        write.then(() => { _dequeue(path, data); _refreshStatus(); }, () => {}); // puede llegar tarde
+        try {
+            await _withTimeout(write, SEND_TIMEOUT_MS);
+            _dequeue(path, data);
+            return 'sent';
+        } catch (e) {
+            if (!_isRejection(e)) return 'pending';
+            _dequeue(path, data);
+            localStorage.removeItem('pv_player_' + _getUid());
+            throw Object.assign(new Error('rejected'), { rejected: true });
+        }
     }
 
     async function _writeToFirebase(path, entry) {
@@ -97,24 +149,51 @@ const PlayerView = (() => {
             await new Promise(resolve => setTimeout(resolve, 300));
             return;
         }
-        if (window.firebaseDB) {
-            try { await window.firebaseDB.ref(path).set(entry); return; }
-            catch (e) { /* cae a offline */ }
-        }
-        _queueOffline(path, entry);
+        _queue(path, entry);
+        await _send(path, entry);
     }
 
-    // Intenta re-sincronizar entradas pendientes (llamado al abrir la vista)
+    // Un envío rechazado deja de contar como respondido, para que pueda repetirlo
+    function _forgetAnswer(path) {
+        const [node, uid, date, type] = path.split('/');
+        const key = node === 'wellnessPlayer' ? 'pv_wellness' : 'pv_rpe';
+        const stored = JSON.parse(localStorage.getItem(key) || '{}');
+        if (!stored[uid] || !stored[uid][date]) return;
+        if (type) delete stored[uid][date][type]; else delete stored[uid][date];
+        localStorage.setItem(key, JSON.stringify(stored));
+    }
+
+    // Repinta solo las pantallas de estado; nunca un formulario a medias
+    function _refreshStatus() {
+        if (_view === 'menu' || _view === 'rpeType') _render();
+        else if (_view === 'wellnessDone') _renderWellnessDone(false);
+        else if (_view === 'rpeDone') _renderRpeDone(false);
+    }
+
+    // Reintenta lo pendiente de ESTA cuenta (al abrir la pantalla y al recuperar la conexión)
     async function _drainQueue() {
-        if (!window.firebaseDB) return;
-        const q = JSON.parse(localStorage.getItem('pv_offline_q') || '[]');
-        if (!q.length) return;
-        const remaining = [];
-        for (const item of q) {
-            try { await window.firebaseDB.ref(item.path).set(item.data); }
-            catch (_) { remaining.push(item); }
+        const uid = _getUid();
+        if (_draining || _previewMode || !uid || !window.firebaseDB) return;
+        _draining = true;
+        try {
+            for (const item of _readQueue().filter(i => i.path.split('/')[1] === uid)) {
+                try {
+                    if (await _send(item.path, item.data) === 'pending') break;
+                } catch (_) {
+                    _forgetAnswer(item.path);
+                    _rejectedNotice = true;
+                }
+            }
+        } finally {
+            _draining = false;
+            _refreshStatus();
         }
-        localStorage.setItem('pv_offline_q', JSON.stringify(remaining));
+    }
+
+    function _watchConnection() {
+        if (_watching || !window.firebaseDB) return;
+        _watching = true;
+        window.firebaseDB.ref('.info/connected').on('value', snap => { if (snap.val() === true) _drainQueue(); });
     }
 
     async function _saveWellness() {
@@ -323,10 +402,13 @@ const PlayerView = (() => {
 
     function _renderMenu() {
         const wellnessDone = _hasAnsweredWellnessToday();
+        const wellnessMark = _isPending(`wellnessPlayer/${_getUid()}/${_today()}`) ? '⏳' : '✅';
+        const notice = _rejectedNotice ? `<p class="pv-error" role="alert">${_esc(PlayerI18n.t('pvRejected'))}</p>` : '';
         _screenEl.innerHTML = _shell(`
+            ${notice}
             <button class="pv-menu-btn${wellnessDone ? ' done' : ''}" onclick="PlayerView._goWellness()">
                 <span><span class="pv-menu-btn-icon">🧘</span>${_esc(PlayerI18n.t('menuWellnessBtn'))}</span>
-                ${wellnessDone ? `<span class="pv-menu-btn-check">✅</span>` : ''}
+                ${wellnessDone ? `<span class="pv-menu-btn-check">${wellnessMark}</span>` : ''}
             </button>
             <button class="pv-menu-btn" onclick="PlayerView._goRpeType()">
                 <span><span class="pv-menu-btn-icon">🏃</span>${_esc(PlayerI18n.t('menuRpeBtn'))}</span>
@@ -356,21 +438,25 @@ const PlayerView = (() => {
 
     function _renderWellnessDone(justSubmitted) {
         const anim = justSubmitted ? ' pv-anim' : '';   // solo se anima justo al enviar, no al reabrir la pantalla
+        const pending = _isPending(`wellnessPlayer/${_getUid()}/${justSubmitted ? _wellnessState.date : _today()}`);
+        const title = pending ? 'pvPendingTitle' : justSubmitted ? 'pvDoneTitle' : 'pvAlreadyTitle';
+        const sub = pending ? 'pvPendingSub' : justSubmitted ? 'pvDoneSub' : 'pvAlreadySub';
         _screenEl.innerHTML = _shell(`
             ${_backButton('PlayerView._goMenu()')}
-            <div class="pv-done-icon${anim}">✅</div>
-            <h2 class="pv-done-title${anim}">${_esc(PlayerI18n.t(justSubmitted ? 'pvDoneTitle' : 'pvAlreadyTitle'))}</h2>
-            <p class="pv-done-sub${anim}">${PlayerI18n.t(justSubmitted ? 'pvDoneSub' : 'pvAlreadySub')}</p>
+            <div class="pv-done-icon${anim}">${pending ? '⏳' : '✅'}</div>
+            <h2 class="pv-done-title${anim}">${_esc(PlayerI18n.t(title))}</h2>
+            <p class="pv-done-sub${anim}">${PlayerI18n.t(sub)}</p>
         `);
     }
 
     function _renderRpeTypeSelect() {
         const rows = RPE_TYPES.map(t => {
             const done = _hasAnsweredRpeToday(t.key);
+            const mark = _isPending(`playerRpeReports/${_getUid()}/${_today()}/${t.key}`) ? '⏳' : '✅';
             return `
             <button class="pv-type-btn${done ? ' done' : ''}" ${done ? 'disabled' : ''} onclick="PlayerView._selectRpeType('${t.key}')">
                 <span>${t.icon} ${_esc(PlayerI18n.t(t.labelKey))}</span>
-                ${done ? `<span class="pv-menu-btn-check">✅</span>` : ''}
+                ${done ? `<span class="pv-menu-btn-check">${mark}</span>` : ''}
             </button>`;
         }).join('');
         _screenEl.innerHTML = _shell(`
@@ -414,10 +500,11 @@ const PlayerView = (() => {
 
     function _renderRpeDone(justSubmitted) {
         const anim = justSubmitted ? ' pv-anim' : '';   // solo se anima justo al enviar (un cambio de idioma repinta sin animar)
+        const pending = _isPending(`playerRpeReports/${_getUid()}/${_rpeState.date}/${_rpeState.sessionType}`);
         _screenEl.innerHTML = _shell(`
-            <div class="pv-done-icon${anim}">✅</div>
-            <h2 class="pv-done-title${anim}">${_esc(PlayerI18n.t('pvDoneTitle'))}</h2>
-            <p class="pv-done-sub${anim}">${PlayerI18n.t('pvDoneSub')}</p>
+            <div class="pv-done-icon${anim}">${pending ? '⏳' : '✅'}</div>
+            <h2 class="pv-done-title${anim}">${_esc(PlayerI18n.t(pending ? 'pvPendingTitle' : 'pvDoneTitle'))}</h2>
+            <p class="pv-done-sub${anim}">${PlayerI18n.t(pending ? 'pvPendingSub' : 'pvDoneSub')}</p>
             <button class="pv-menu-btn" style="margin-top:1rem" onclick="PlayerView._goMenu()">
                 ${_esc(PlayerI18n.t('backToMenuBtn'))}
             </button>
@@ -487,7 +574,9 @@ const PlayerView = (() => {
         _screenEl.id = 'player-view-screen';
         document.body.appendChild(_screenEl);
 
+        _rejectedNotice = false;
         _render();
+        _watchConnection();
         _drainQueue();
         _syncTodayStatus();
         _initPush();
@@ -661,7 +750,7 @@ const PlayerView = (() => {
             _renderWellnessDone(true);
         } catch (e) {
             _setSubmitBusy(btn, false, 'pvSubmit');
-            _showInlineError(btn, PlayerI18n.t('pvErrorSave'));
+            _showInlineError(btn, PlayerI18n.t(e.rejected ? 'pvRejected' : 'pvErrorSave'));
         }
     }
 
@@ -675,7 +764,7 @@ const PlayerView = (() => {
             _renderRpeDone(true);
         } catch (e) {
             _setSubmitBusy(btn, false, 'rpeSubmit');
-            _showInlineError(btn, PlayerI18n.t('pvErrorSave'));
+            _showInlineError(btn, PlayerI18n.t(e.rejected ? 'pvRejected' : 'pvErrorSave'));
         }
     }
 
