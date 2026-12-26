@@ -62,7 +62,7 @@ function pintarMenu() {
     let html = '';
     const overlay = { style: {}, set innerHTML(v) { html = v; }, remove() {} };
     const ctx = vm.createContext({
-        window: { ErrorLog: { count: () => 3 } },
+        window: { ErrorLog: { count: () => 3 } }, AppAuth: { isStaff: () => true },
         document: {
             getElementById: () => null, createElement: () => overlay,
             addEventListener() {}, removeEventListener() {}, body: { appendChild() {} }
@@ -79,9 +79,9 @@ function pintarMenu() {
 
 const menu = pintarMenu();
 
-test('14 opciones, cada una con icono Tabler existente en el sprite', () => {
+test('16 opciones y submenús, cada una con icono Tabler existente en el sprite', () => {
     const items = menu.match(/<span class="gear-icon">[\s\S]*?<\/span>/g) || [];
-    assert.strictEqual(items.length, 14);
+    assert.strictEqual(items.length, 16);
     items.forEach(i => {
         const ref = i.match(/<use href="#(ti-[a-z0-9-]+)"/);
         assert.ok(ref && symbols.has(ref[1]), 'icono ausente: ' + i);
@@ -91,8 +91,8 @@ test('el menú no contiene emojis y conserva el contador de diagnóstico', () =>
     assert.ok(!EMOJI.test(menu), 'quedan emojis en el menú');
     assert.ok(menu.includes('Copiar diagnóstico (3)'));
 });
-test('los dos destructivos siguen marcados gear-item--danger', () => {
-    assert.strictEqual((menu.match(/gear-item gear-item--danger/g) || []).length, 2);
+test('borrar temporada, reset y salir siguen marcados gear-item--danger', () => {
+    assert.strictEqual((menu.match(/gear-item gear-item--danger/g) || []).length, 3);
 });
 
 console.log(`\n${passed} OK, ${failed} fallos`);

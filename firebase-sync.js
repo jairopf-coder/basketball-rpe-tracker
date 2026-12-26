@@ -819,6 +819,12 @@ FirebaseSync.prototype._saveByDiff = async function(node, items, label, opts) {
             return false;
         }
     }
+    // El fisio no borra: ni se envía ni se guarda en el móvil, y se recarga para recuperar lo quitado
+    if (!st.paths && window.AppAuth?.isFisio?.() && Object.values(plan.patch).includes(null)) {
+        window.rpeTracker?.showToast('El fisio no puede borrar datos', 'warning');
+        setTimeout(() => location.reload(), 1500);
+        return false;
+    }
     this._storeMirror(node, value, st);
     if (!plan.count) return true;
     st.synced = plan.next;

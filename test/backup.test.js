@@ -81,6 +81,21 @@ const TREE = {
         assert.strictEqual(t.log.alerts.length, 1);
         assert.strictEqual(t.log.updates.length, 0);
     }
+    // Reset total: borra todos los nodos y nunca las cuentas
+    t = setup(TREE);
+    const dom = { fullResetInput: { value: 'BORRAR TODO' }, clearChallengeInput: { value: '7' } };
+    t.app.run('var document = { getElementById: id => (' + JSON.stringify(dom) + ')[id] || null };');
+    await t.app._confirmFullReset();
+    const borrado = t.log.updates[0];
+    ['players', 'gpsData', 'availability', 'templates', 'testSettings', 'anamnesis/p1', 'wellnessPlayer/u1']
+        .forEach(k => assert.strictEqual(borrado[k], null, k));
+    assert.ok(!Object.keys(borrado).some(k => k.startsWith('users')));
+
+    // Borrar temporada: sesiones, wellness, lesiones y envíos; las jugadoras se quedan
+    t = setup(TREE);
+    t.app.run('var document = { getElementById: id => (' + JSON.stringify(dom) + ')[id] || null }; Store.getActiveSeason = () => "2026-27";');
+    await t.app._confirmSeasonClear(7);
+    assert.deepStrictEqual(Object.keys(t.log.updates[0]).sort(), ['injuries', 'sessions', 'wellness', 'wellnessPlayer/u1']);
     console.log('✓ backup.test.js');
 })().catch(e => { console.error(e); process.exit(1); });
 

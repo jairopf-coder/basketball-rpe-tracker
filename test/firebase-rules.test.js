@@ -36,7 +36,8 @@ function makeRoot() {
 }
 
 // ¿Permite la regla `op` (".read" o ".write") sobre `segments` al usuario `uid`?
-function allowed(op, segments, uid) {
+function allowed(op, segments, uid, borra) {
+    const newData = { exists: () => !borra };
     const auth = uid ? { uid } : null;
     const root = makeRoot();
     const vars = {};
@@ -45,9 +46,9 @@ function allowed(op, segments, uid) {
         if (typeof node[op] === 'boolean' && node[op]) return true;
         if (typeof node[op] === 'string') {
             const names = Object.keys(vars);
-            const fn = new Function('auth', 'root', ...names, 'return (' + node[op] + ');');
+            const fn = new Function('auth', 'root', 'newData', ...names, 'return (' + node[op] + ');');
             let ok = false;
-            try { ok = !!fn(auth, root, ...names.map(n => vars[n])); } catch (e) { ok = false; }
+            try { ok = !!fn(auth, root, newData, ...names.map(n => vars[n])); } catch (e) { ok = false; }
             if (ok) return true;
         }
         if (i >= segments.length) return false;
@@ -64,6 +65,7 @@ function allowed(op, segments, uid) {
 }
 
 let fallos = 0, total = 0;
+
 function esperar(descripcion, valor, esperado) {
     total++;
     if (valor !== esperado) {
@@ -112,6 +114,16 @@ for (const nodo of ['wellnessPlayer', 'playerRpeReports']) {
     esperar(`fisio lee /${nodo} entero`, allowed('.read', [nodo], 'fisio1'), true);
     esperar(`cuenta SIN rol NO lee /${nodo} entero`, allowed('.read', [nodo], 'ghost'), false);
 }
+
+// --- El fisio crea y edita, pero no borra; el staff sí ---
+for (const ruta of [['players', 'p1'], ['sessions', 's1'], ['wellness', 'w1'], ['injuries', 'i1'], ['matches', 'm1'],
+    ['anamnesis', 'p1'], ['wellnessPlayer', 'player1', '2026-12-26'], ['playerRpeReports', 'player1', '2026-12-26', 'match']]) {
+    esperar(`fisio NO borra /${ruta.join('/')}`, allowed('.write', ruta, 'fisio1', true), false);
+    esperar(`fisio NO borra /${ruta[0]} entero`, allowed('.write', [ruta[0]], 'fisio1', true), false);
+    esperar(`staff borra /${ruta.join('/')}`, allowed('.write', ruta, 'staff1', true), true);
+}
+esperar('fisio apunta el wellness de una sesión', allowed('.write', ['wellness', 'nuevo'], 'fisio1'), true);
+esperar('fisio apunta el RPE de una sesión', allowed('.write', ['sessions', 'nueva'], 'fisio1'), true);
 
 // --- Push (solo la dueña; el staff y el fisio leen el estado) ---
 esperar('staff NO lee /pushSubscriptions de una jugadora', allowed('.read', ['pushSubscriptions', 'player1'], 'staff1'), false);

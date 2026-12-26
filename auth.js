@@ -312,6 +312,7 @@ const AppAuth = {
             }
 
             this._currentRole = role;
+            document.body?.classList.toggle('role-fisio', role === 'fisio');
             sessionStorage.setItem('appRole', role);
 
             // Staff y fisio dibujan gráficas: Chart.js debe estar antes de crear RPETracker. Se espera ANTES de quitar el login
