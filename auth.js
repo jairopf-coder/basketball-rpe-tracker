@@ -378,7 +378,7 @@ const AppAuth = {
         modal.innerHTML = `
             <div class="modal-content" style="max-width:520px">
                 <div class="modal-header">
-                    <h2 id="userMgmtModalTitle">👥 Gestión de usuarios</h2>
+                    <h2 id="userMgmtModalTitle">👥 Cuentas</h2>
                     <button class="btn-close" aria-label="Cerrar" onclick="document.getElementById('userMgmtModal').remove()">${Icon.html('x')}</button>
                 </div>
 

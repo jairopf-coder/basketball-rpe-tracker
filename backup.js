@@ -49,59 +49,40 @@ RPETracker.prototype.showGearMenu = function() {
     const _escGear = e => { if (e.key === 'Escape') { overlay.remove(); document.removeEventListener('keydown', _escGear); } };
     document.addEventListener('keydown', _escGear);
 
+    const staff = typeof AppAuth !== 'undefined' && AppAuth.isStaff();
+    // Cada opción cierra el menú antes de actuar
+    const item = (icon, label, action, extra = '') => `
+        <button type="button" class="gear-item${extra}" onclick="document.getElementById('gearMenuOverlay').remove();${action}">
+            <span class="gear-icon">${icon}</span><span>${label}</span>
+        </button>`;
+    const group = (icon, label, items) => `
+        <details class="gear-group">
+            <summary class="gear-item"><span class="gear-icon">${icon}</span><span>${label}</span></summary>
+            ${items}
+        </details>`;
+    const errors = window.ErrorLog ? window.ErrorLog.count() : 0;
+    const divider = '<div class="gear-divider"></div>';
+
     overlay.innerHTML = `
         <div class="gear-dropdown" id="gearDropdown">
-            <div class="gear-section-label">Datos</div>
-            <button class="gear-item" onclick="window.rpeTracker?.downloadBackup();document.getElementById('gearMenuOverlay').remove()">
-                <span class="gear-icon">${Icon.html('device-floppy')}</span><span>Backup completo</span>
-            </button>
-            <button class="gear-item" onclick="document.getElementById('restoreFile').click();document.getElementById('gearMenuOverlay').remove()">
-                <span class="gear-icon">${Icon.html('folder-open')}</span><span>Restaurar backup</span>
-            </button>
-            <button class="gear-item" onclick="window.rpeTracker?.exportData();document.getElementById('gearMenuOverlay').remove()">
-                <span class="gear-icon">${Icon.html('download')}</span><span>Exportar CSV</span>
-            </button>
-            <button class="gear-item" onclick="window.rpeTracker?.exportSessionsHistoryPDF();document.getElementById('gearMenuOverlay').remove()">
-                <span class="gear-icon">${Icon.html('file-type-pdf')}</span><span>PDF sesiones</span>
-            </button>
-            <button class="gear-item" onclick="document.getElementById('gearMenuOverlay').remove();window.rpeTracker?.openExportFisioModal()">
-                <span class="gear-icon">${Icon.html('stethoscope')}</span><span>Exportar para el fisio</span>
-            </button>
-            <div class="gear-divider"></div>
-            <div class="gear-section-label">Temporada</div>
-            <button class="gear-item" onclick="document.getElementById('gearMenuOverlay').remove();window.rpeTracker?.exportSeasonAndClear()">
-                <span class="gear-icon">${Icon.html('archive')}</span><span>Exportar temporada y borrar datos</span>
-            </button>
-            <button class="gear-item" onclick="document.getElementById('seasonFileInput').click();document.getElementById('gearMenuOverlay').remove()">
-                <span class="gear-icon">${Icon.html('history')}</span><span>Ver temporada anterior</span>
-            </button>
-            <button class="gear-item gear-item--danger" onclick="document.getElementById('gearMenuOverlay').remove();window.rpeTracker?.showFullResetModal()">
-                <span class="gear-icon">${Icon.html('bomb')}</span><span>Reset total (empezar de 0)</span>
-            </button>
-            <div class="gear-divider"></div>
-            <div class="gear-section-label">Apariencia</div>
-            <button class="gear-item" onclick="DarkMode.toggle();document.getElementById('gearMenuOverlay').remove()">
-                <span class="gear-icon">${Icon.html('moon')}</span><span>Modo oscuro / claro</span>
-            </button>
-            <div class="gear-divider"></div>
-            <div class="gear-section-label">Soporte</div>
-            <button class="gear-item" onclick="window.rpeTracker?.copyDiagnostics();document.getElementById('gearMenuOverlay').remove()">
-                <span class="gear-icon">${Icon.html('tool')}</span><span>Copiar diagnóstico${window.ErrorLog && window.ErrorLog.count() ? ' (' + window.ErrorLog.count() + ')' : ''}</span>
-            </button>
-            <div class="gear-divider"></div>
-            <div class="gear-section-label">Acceso</div>
-            <button class="gear-item" onclick="AppAuth.showChangePasswordModal();document.getElementById('gearMenuOverlay').remove()">
-                <span class="gear-icon">${Icon.html('lock')}</span><span>Cambiar mi contraseña</span>
-            </button>
-            <button class="gear-item" onclick="AppAuth.showPinSettings();document.getElementById('gearMenuOverlay').remove()">
-                <span class="gear-icon">${Icon.html('key')}</span><span>Gestionar PINs</span>
-            </button>
-            <button class="gear-item" onclick="AppAuth.enterPlayerPreview();document.getElementById('gearMenuOverlay').remove()">
-                <span class="gear-icon">${Icon.html('eye')}</span><span>Vista previa jugadora</span>
-            </button>
-            <button class="gear-item gear-item--danger" onclick="AppAuth.logout();document.getElementById('gearMenuOverlay').remove()">
-                <span class="gear-icon">${Icon.html('logout')}</span><span>Salir / Bloquear</span>
-            </button>
+            ${item(Icon.html('device-floppy'), 'Backup completo', 'window.rpeTracker?.downloadBackup()')}
+            ${item(Icon.html('folder-open'), 'Restaurar backup', "document.getElementById('restoreFile').click()")}
+            ${group(Icon.html('download'), 'Exportar',
+                item(Icon.html('download'), 'CSV', 'window.rpeTracker?.exportData()') +
+                item(Icon.html('file-type-pdf'), 'PDF de sesiones', 'window.rpeTracker?.exportSessionsHistoryPDF()') +
+                item(Icon.html('stethoscope'), 'Para el fisio', 'window.rpeTracker?.openExportFisioModal()'))}
+            ${item(Icon.html('history'), 'Ver temporada anterior', "document.getElementById('seasonFileInput').click()")}
+            ${group(Icon.html('trash'), 'Borrar datos',
+                item(Icon.html('archive'), 'Exportar temporada y borrar datos', 'window.rpeTracker?.exportSeasonAndClear()', ' gear-item--danger') +
+                (staff ? item(Icon.html('bomb'), 'Reset total (empezar de 0)', 'window.rpeTracker?.showFullResetModal()', ' gear-item--danger') : ''))}
+            ${divider}
+            ${item(Icon.html('moon'), 'Modo oscuro / claro', 'DarkMode.toggle()')}
+            ${item(Icon.html('tool'), 'Copiar diagnóstico' + (errors ? ` (${errors})` : ''), 'window.rpeTracker?.copyDiagnostics()')}
+            ${divider}
+            ${item(Icon.html('lock'), 'Cambiar mi contraseña', 'AppAuth.showChangePasswordModal()')}
+            ${staff ? item(Icon.html('key'), 'Cuentas', 'AppAuth.showUserManagement()') : ''}
+            ${item(Icon.html('eye'), 'Vista previa jugadora', 'AppAuth.enterPlayerPreview()')}
+            ${item(Icon.html('logout'), 'Salir', 'AppAuth.logout()', ' gear-item--danger')}
         </div>`;
 
     document.body.appendChild(overlay);
@@ -114,6 +95,7 @@ RPETracker.prototype.showGearMenu = function() {
             const r = btn.getBoundingClientRect();
             dd.style.top  = (r.bottom + 6) + 'px';
             dd.style.right = (window.innerWidth - r.right) + 'px';
+            dd.style.maxHeight = `calc(100dvh - ${r.bottom + 14}px - env(safe-area-inset-bottom, 0px))`;
         }
     });
 };
@@ -196,6 +178,13 @@ function _updatesFromLegacy(backup) {
     });
     if (backup.weekPlan) updates.weekPlan = backup.weekPlan;
     return updates;
+}
+
+// «Copia del 26/12/2026, 18:30 · 12 jugadoras · 340 sesiones»
+function _describeBackup(backup) {
+    const when = new Date(backup.exportDate).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' });
+    const count = (list, one, many) => `${(list || []).length} ${(list || []).length === 1 ? one : many}`;
+    return `Copia del ${when} · ${count(backup.players, 'jugadora', 'jugadoras')} · ${count(backup.sessions, 'sesión', 'sesiones')}`;
 }
 
 function _clearLocalData() {
@@ -301,7 +290,7 @@ RPETracker.prototype.restoreBackup = function(event) {
                 }
             }
 
-            AppConfirm.show({title:'¿Restaurar backup?',message:`Backup del ${new Date(backup.exportDate).toLocaleDateString('es-ES')}. Esto REEMPLAZARÁ todos los datos actuales.`,confirmText:'Restaurar',cancelText:'Cancelar',danger:true}).then(ok=>{ if (ok) this._applyRestore(backup); });
+            AppConfirm.show({title:'¿Restaurar backup?',message:`${_describeBackup(backup)}. Esto REEMPLAZARÁ todos los datos actuales.`,confirmText:'Restaurar',cancelText:'Cancelar',danger:true}).then(ok=>{ if (ok) this._applyRestore(backup); });
         } catch (err) { AppAlert.show('❌ Error al leer el archivo: ' + err.message); }
     };
     reader.readAsText(file);
@@ -367,7 +356,7 @@ RPETracker.prototype._confirmSeasonClear = async function(expectedAnswer) {
     this._backupBusy = true;
     try {
         const now = new Date();
-        const season = `${now.getFullYear()-1}-${now.getFullYear()}`;
+        const season = Store.getActiveSeason();
         const backup = await this._buildBackup('season-archive');
         backup.season = season;
         this._downloadJSON(backup, `RPE_Temporada_${season}_${toLocalISODate(now)}.json`);

@@ -10186,6 +10186,15 @@ textarea:focus-visible,
 .pv-time-btn { flex: 1; min-height: 48px; border: 2px solid var(--border); border-radius: 10px; background: var(--bg-surface); color: var(--text-primary); font-size: 1rem; font-weight: 600; cursor: pointer; }
 .pv-time-btn.selected { border-color: var(--primary); background: var(--primary); color: #111; }
 
+/* Menú ⚙️: cabe en pantalla, filas de 44 px y submenús */
+#gearDropdown { overflow-y: auto; overscroll-behavior: contain; }
+#gearDropdown .gear-item { min-height: 44px; box-sizing: border-box; font-family: inherit; }
+.gear-group summary { list-style: none; }
+.gear-group summary::-webkit-details-marker { display: none; }
+.gear-group summary::after { content: '▸'; margin-left: auto; color: var(--text-muted); }
+.gear-group[open] summary::after { content: '▾'; }
+.gear-group .gear-item:not(summary) { padding-left: 2.6rem; }
+
 /* ============================================================
    HEADER — «Tipográfico con latido»
    Sin tarjeta ni sombra: nombre grande (Space Grotesk, con «Ctrl» en naranja), logo de línea,
