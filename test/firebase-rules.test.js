@@ -115,6 +115,10 @@ for (const nodo of ['wellnessPlayer', 'playerRpeReports']) {
     esperar(`cuenta SIN rol NO lee /${nodo} entero`, allowed('.read', [nodo], 'ghost'), false);
 }
 
+for (const nodo of ['wellnessPlayer', 'playerRpeReports', 'pushSubscriptions', 'pushStatus']) {
+    esperar(`cuenta SIN rol NO escribe su /${nodo}`, allowed('.write', [nodo, 'ghost', '2026-10-04'], 'ghost'), false);
+}
+
 // --- El fisio crea y edita, pero no borra; el staff sí ---
 for (const ruta of [['players', 'p1'], ['sessions', 's1'], ['wellness', 'w1'], ['injuries', 'i1'], ['matches', 'm1'],
     ['anamnesis', 'p1'], ['wellnessPlayer', 'player1', '2026-12-26'], ['playerRpeReports', 'player1', '2026-12-26', 'match']]) {

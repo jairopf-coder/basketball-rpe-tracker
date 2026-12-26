@@ -89,6 +89,18 @@ check('staff borra su ficha de jugadora', as('staff1').write('/players/p1', null
 check('staff borra su anamnesis', as('staff1').write('/anamnesis/p1', null), true);
 check('staff borra su buzón de RPE y de wellness', as('staff1').write('/playerRpeReports/uA', null), true);
 
+// Cuenta registrada por fuera (sin rol): no escribe nada
+check('sin rol NO escribe wellness', as('ghost').write('/wellnessPlayer/ghost/2026-10-05', W({ uid: 'ghost' }, ['playerId'])), false);
+check('sin rol NO escribe RPE', as('ghost').write('/playerRpeReports/ghost/2026-10-05/match', R({ uid: 'ghost' }, ['playerId'])), false);
+check('sin rol NO activa avisos', as('ghost').write('/pushStatus/ghost', { active: true, updatedAt: '2026-10-05T10:00:00.000Z' }), false);
+check('sin rol NO escribe su nombre', as('ghost').write('/users/ghost/displayName', 'x'), false);
+check('fisio marca su propio nombre', as('fisio1').write('/users/fisio1/displayName', 'Fisio'), true);
+check('jugadora envía RPE de partido por la tarde', as('uA').write('/playerRpeReports/uA/2026-10-05/match', R({ timeOfDay: 'afternoon' })), true);
+check('hora de partido inventada', as('uA').write('/playerRpeReports/uA/2026-10-05/match', R({ timeOfDay: 'noche' })), false);
+check('campo desconocido en wellness', as('uA').write('/wellnessPlayer/uA/2026-10-05', W({ basura: 'x' })), false);
+check('campo desconocido en RPE', as('uA').write('/playerRpeReports/uA/2026-10-05/match', R({ basura: 'x' })), false);
+check('staff restaura una entrada antigua con otro campo', as('staff1').write('/wellnessPlayer/uA/2026-10-05', W({ antiguo: 'x' })), true);
+
 // Avisos vistos de Inicio: cada usuario del cuerpo técnico, solo en su propio nodo
 const SEEN = (extra, del = []) => { const e = { date: '2026-11-04', keys: 'ac:d:p1,ac:w:p2,wt:p3:sleep,rpe:s1', ...extra }; del.forEach(k => delete e[k]); return e; };
 check('staff guarda su marca de avisos vistos', as('staff1').write('/staffAlertsSeen/staff1', SEEN()), true);
