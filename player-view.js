@@ -33,14 +33,26 @@ const PlayerView = (() => {
     // usaría el uid real de AppAuth se sustituye por un uid de prueba,
     // y el guardado real hacia Firebase/localStorage queda desactivado.
     let _previewMode = false;
-    let _wellnessState = { date: _today(), sleep: 0, fatigue: 0, mood: 0, pain: 0, period: false };
-    let _rpeState = { date: _today(), sessionType: null, value: 0 };
+    const DAYS_BACK = 7;   // hasta cuántos días atrás puede responder
+    let _wellnessState = _emptyWellness();
+    let _rpeState = _emptyRpe();
     // Avisos push (ver push-client.js). null = aún no se ha consultado el estado.
     let _pushState = null;      // 'unconfigured' | 'preview' | 'unsupported' | 'denied' | 'active' | 'ready'
     let _pushBusy = false;
     let _pushMsgKey = '';       // clave i18n de un mensaje bajo el botón (errores)
 
     // ---- Helpers ----
+    function _emptyWellness() { return { date: _today(), sleep: 0, fatigue: 0, mood: 0, pain: 0, period: false }; }
+    function _emptyRpe() { return { date: _today(), sessionType: null, value: 0, matchTime: null }; }
+
+    function _minDate() {
+        const d = new Date();
+        d.setDate(d.getDate() - DAYS_BACK);
+        return toLocalISODate(d);
+    }
+
+    function _validDate(val) { return val && val >= _minDate() && val <= _today() ? val : _today(); }
+
     function _today() {
         return toLocalISODate(new Date());
     }
@@ -241,6 +253,7 @@ const PlayerView = (() => {
             ts: new Date().toISOString(),
         };
         if (playerId) entry.playerId = playerId;
+        if (sessionType === 'match') entry.timeOfDay = _rpeState.matchTime;
 
         await _writeToFirebase(`playerRpeReports/${uid}/${date}/${sessionType}`, entry);
 
@@ -251,18 +264,18 @@ const PlayerView = (() => {
         localStorage.setItem('pv_rpe', JSON.stringify(stored));
     }
 
-    function _hasAnsweredWellnessToday() {
+    function _hasAnsweredWellness(date) {
         const uid = _getUid();
         if (!uid) return false;
         const stored = JSON.parse(localStorage.getItem('pv_wellness') || '{}');
-        return !!(stored[uid] && stored[uid][_today()]);
+        return !!(stored[uid] && stored[uid][date]);
     }
 
-    function _hasAnsweredRpeToday(sessionType) {
+    function _hasAnsweredRpe(date, sessionType) {
         const uid = _getUid();
         if (!uid) return false;
         const stored = JSON.parse(localStorage.getItem('pv_rpe') || '{}');
-        return !!(stored[uid] && stored[uid][_today()] && stored[uid][_today()][sessionType]);
+        return !!(stored[uid] && stored[uid][date] && stored[uid][date][sessionType]);
     }
 
     function _showInlineError(anchorBtn, msg) {
@@ -282,16 +295,16 @@ const PlayerView = (() => {
             : (AppAuth._currentUser?.displayName || PlayerI18n.t('pvDefaultName'));
         const exitBtn = _previewMode
             ? `<button type="button" class="pv-logout" onclick="PlayerView.exitPreview()">${Icon.html('arrow-left')}<span>Volver al panel de staff</span></button>`
-            : `<button type="button" class="pv-logout" onclick="AppAuth.logout()">${Icon.html('logout')}<span>${_esc(PlayerI18n.t('pvLogout'))}</span></button>`;
+            : `<button type="button" class="pv-logout" onclick="PlayerView._onLogout()">${Icon.html('logout')}<span>${_esc(PlayerI18n.t('pvLogout'))}</span></button>`;
         return `
         <div class="pv-container">
             ${_previewMode ? `<div class="pv-preview-banner">${Icon.html('eye')}<span>Vista previa — nada de lo que hagas aquí se guarda de verdad</span></div>` : ''}
             <div class="pv-lang-row">${PlayerI18n.toggleHTML('PlayerView._onLangChange')}</div>
-            <div class="pv-header">
+            ${_view !== 'menu' ? '' : `<div class="pv-header">
                 <div class="pv-logo"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round"><line x1="10" y1="1.5" x2="14" y2="1.5" stroke-width="1.6"/><line x1="12" y1="1.5" x2="12" y2="4" stroke-width="1.6"/><line x1="18.5" y1="4.5" x2="20" y2="3" stroke-width="1.4"/><circle cx="12" cy="13" r="9.5" stroke-width="1.4"/><polyline points="6,13 8.3,13 9.5,9.5 11,16.5 12.3,11 13.3,13 18,13" stroke-width="1.4"/></svg></div>
                 <h1 class="pv-title">${_esc(PlayerI18n.t('pvGreeting'))} ${_esc(name)}!</h1>
                 <p class="pv-subtitle">${_fmtDate(_today())}</p>
-            </div>
+            </div>`}
             ${inner}
             ${exitBtn}
         </div>`;
@@ -340,19 +353,13 @@ const PlayerView = (() => {
         </div>`;
     }
 
-    function _renderDateField() {
+    function _renderDateField(value, handler) {
         return `
         <div class="pv-date-row">
             <label class="pv-date-label" for="pv-date-input">${_esc(PlayerI18n.t('pvDateLabel'))}</label>
-            <input
-                type="date"
-                id="pv-date-input"
-                class="pv-date-input"
-                value="${_esc(_wellnessState.date)}"
-                max="${_esc(_today())}"
-                onchange="PlayerView._onDate(this.value)"
-                aria-label="Fecha / Date"
-            >
+            <input type="date" id="pv-date-input" class="pv-date-input"
+                value="${_esc(value)}" min="${_esc(_minDate())}" max="${_esc(_today())}"
+                onchange="PlayerView.${handler}(this.value)">
         </div>`;
     }
 
@@ -401,9 +408,13 @@ const PlayerView = (() => {
     }
 
     function _renderMenu() {
-        const wellnessDone = _hasAnsweredWellnessToday();
+        const wellnessDone = _hasAnsweredWellness(_today());
         const wellnessMark = _isPending(`wellnessPlayer/${_getUid()}/${_today()}`) ? '⏳' : '✅';
         const notice = _rejectedNotice ? `<p class="pv-error" role="alert">${_esc(PlayerI18n.t('pvRejected'))}</p>` : '';
+        const sent = RPE_TYPES.filter(t => _hasAnsweredRpe(_today(), t.key));
+        const sentLine = sent.length
+            ? `<small class="pv-menu-sent">${sent.map(t => `${_isPending(`playerRpeReports/${_getUid()}/${_today()}/${t.key}`) ? '⏳' : '✅'} ${_esc(PlayerI18n.t(t.labelKey))}`).join(' · ')}</small>`
+            : '';
         _screenEl.innerHTML = _shell(`
             ${notice}
             <button class="pv-menu-btn${wellnessDone ? ' done' : ''}" onclick="PlayerView._goWellness()">
@@ -411,27 +422,33 @@ const PlayerView = (() => {
                 ${wellnessDone ? `<span class="pv-menu-btn-check">${wellnessMark}</span>` : ''}
             </button>
             <button class="pv-menu-btn" onclick="PlayerView._goRpeType()">
-                <span><span class="pv-menu-btn-icon">🏃</span>${_esc(PlayerI18n.t('menuRpeBtn'))}</span>
+                <span><span class="pv-menu-btn-icon">🏃</span>${_esc(PlayerI18n.t('menuRpeBtn'))}${sentLine}</span>
             </button>
             ${_renderPushCard()}
         `);
     }
 
+    function _missingWellnessText() {
+        const n = ['sleep', 'fatigue', 'mood', 'pain'].filter(k => !_wellnessState[k]).length;
+        if (!n) return '';
+        return n === 1 ? PlayerI18n.t('pvMissingOne') : PlayerI18n.t('pvMissingMany').replace('{n}', n);
+    }
+
     function _renderWellnessForm() {
-        if (_hasAnsweredWellnessToday()) { _view = 'wellnessDone'; return _renderWellnessDone(false); }
+        const date = _wellnessState.date;
+        const body = _hasAnsweredWellness(date)
+            ? `<p class="pv-hint">${_esc(PlayerI18n.t(_isPending(`wellnessPlayer/${_getUid()}/${date}`) ? 'pvPendingTitle' : 'pvSentDay'))}</p>`
+            : `${_renderWellnessButtons()}
+                ${_renderPeriodToggle()}
+                <button type="button" class="btn-ui btn-ui--primary btn-ui--lg" id="pv-submit-btn"
+                    onclick="PlayerView._onSubmitWellness()" ${_allWellnessAnswered() ? '' : 'disabled'}
+                ><span class="btn-label">${_esc(PlayerI18n.t('pvSubmit'))}</span></button>
+                <p class="pv-hint" id="pv-missing" aria-live="polite">${_esc(_missingWellnessText())}</p>`;
         _screenEl.innerHTML = _shell(`
             ${_backButton('PlayerView._goMenu()')}
             <div id="pv-step-form">
-                ${_renderWellnessButtons()}
-                ${_renderPeriodToggle()}
-                ${_renderDateField()}
-                <button
-                    type="button"
-                    class="btn-ui btn-ui--primary btn-ui--lg"
-                    id="pv-submit-btn"
-                    onclick="PlayerView._onSubmitWellness()"
-                    ${_allWellnessAnswered() ? '' : 'disabled'}
-                ><span class="btn-label">${_esc(PlayerI18n.t('pvSubmit'))}</span></button>
+                ${_renderDateField(date, '_onDate')}
+                ${body}
             </div>
         `);
     }
@@ -451,8 +468,8 @@ const PlayerView = (() => {
 
     function _renderRpeTypeSelect() {
         const rows = RPE_TYPES.map(t => {
-            const done = _hasAnsweredRpeToday(t.key);
-            const mark = _isPending(`playerRpeReports/${_getUid()}/${_today()}/${t.key}`) ? '⏳' : '✅';
+            const done = _hasAnsweredRpe(_rpeState.date, t.key);
+            const mark = _isPending(`playerRpeReports/${_getUid()}/${_rpeState.date}/${t.key}`) ? '⏳' : '✅';
             return `
             <button class="pv-type-btn${done ? ' done' : ''}" ${done ? 'disabled' : ''} onclick="PlayerView._selectRpeType('${t.key}')">
                 <span>${t.icon} ${_esc(PlayerI18n.t(t.labelKey))}</span>
@@ -461,6 +478,7 @@ const PlayerView = (() => {
         }).join('');
         _screenEl.innerHTML = _shell(`
             ${_backButton('PlayerView._goMenu()')}
+            ${_renderDateField(_rpeState.date, '_onRpeDate')}
             <div class="pv-question">
                 <div class="pv-q-label">${_esc(PlayerI18n.t('rpeSelectTypeTitle'))}</div>
                 <div class="pv-type-row">${rows}</div>
@@ -468,33 +486,53 @@ const PlayerView = (() => {
         `);
     }
 
+    function _rpeReady() {
+        return _rpeState.value > 0 && (_rpeState.sessionType !== 'match' || !!_rpeState.matchTime);
+    }
+
+    function _renderMatchTime() {
+        if (_rpeState.sessionType !== 'match') return '';
+        const buttons = RPE_TYPES.filter(t => t.key !== 'match').map(t => {
+            const on = _rpeState.matchTime === t.key;
+            return `<button type="button" class="pv-time-btn${on ? ' selected' : ''}" aria-pressed="${on}"
+                onclick="PlayerView._onMatchTime('${t.key}')">${t.icon} ${_esc(PlayerI18n.t(t.labelKey))}</button>`;
+        }).join('');
+        return `
+            <div class="pv-question">
+                <div class="pv-q-label">${_esc(PlayerI18n.t('pvMatchTime'))}</div>
+                <div class="pv-time-row">${buttons}</div>
+            </div>`;
+    }
+
     function _renderRpeValueSelect() {
         const v = _rpeState.value;
         const labels = PlayerI18n.rpeLabels();
         const desc = v > 0 ? `${v} — ${labels[v]}` : PlayerI18n.t('pvRpeMove');
-        const descColor = v > 0 ? RPE_COLORS[v] : 'var(--text-faint)';
+        const type = RPE_TYPES.find(t => t.key === _rpeState.sessionType) || RPE_TYPES[0];
+        const missing = _rpeState.sessionType === 'match' && !_rpeState.matchTime ? PlayerI18n.t('pvPickTime')
+            : v > 0 ? '' : PlayerI18n.t('pvRpeMove');
+        // El color de la escala va en borde y fondo; el número usa un color legible sobre cada uno
         const grid = [1,2,3,4,5,6,7,8,9,10].map(n => {
             const c = RPE_COLORS[n];
             const style = n === v
-                ? `background:${c};border-color:${c};color:#fff`
-                : `color:${c};border-color:${c}`;
-            return `<button class="pv-rpe-btn${n === v ? ' selected' : ''}" style="${style}" onclick="PlayerView._onRpeValue(${n})">${n}</button>`;
+                ? `background:${c};border-color:${c};color:${n >= 8 ? '#fff' : '#111'}`
+                : `border-color:${c}`;
+            return `<button class="pv-rpe-btn${n === v ? ' selected' : ''}" style="${style}" aria-pressed="${n === v}" onclick="PlayerView._onRpeValue(${n})">${n}</button>`;
         }).join('');
         _screenEl.innerHTML = _shell(`
             ${_backButton('PlayerView._goRpeType()')}
+            <h2 class="pv-session-title">${type.icon} ${_esc(PlayerI18n.t(type.labelKey))} · ${_esc(_fmtDate(_rpeState.date))}</h2>
+            ${_renderMatchTime()}
             <div class="pv-question">
                 <div class="pv-q-label">${_esc(PlayerI18n.t('pvRpeLabel'))}</div>
                 <div class="pv-q-sub">${_esc(PlayerI18n.t('rpeSelectValueSub'))}</div>
                 <div class="pv-rpe-grid">${grid}</div>
-                <div class="pv-rpe-desc" style="color:${descColor}">${_esc(desc)}</div>
+                <div class="pv-rpe-desc">${_esc(desc)}</div>
             </div>
-            <button
-                type="button"
-                class="btn-ui btn-ui--primary btn-ui--lg"
-                id="pv-rpe-submit-btn"
-                onclick="PlayerView._onSubmitRpe()"
-                ${v > 0 ? '' : 'disabled'}
+            <button type="button" class="btn-ui btn-ui--primary btn-ui--lg" id="pv-rpe-submit-btn"
+                onclick="PlayerView._onSubmitRpe()" ${_rpeReady() ? '' : 'disabled'}
             ><span class="btn-label">${_esc(PlayerI18n.t('rpeSubmit'))}</span></button>
+            <p class="pv-hint" aria-live="polite">${_esc(missing)}</p>
         `);
     }
 
@@ -514,10 +552,10 @@ const PlayerView = (() => {
     // Comprueba en Firebase si hoy ya se registró wellness/RPE (evita que
     // responder desde un dispositivo y luego abrir la app en otro el mismo
     // día deje ver el formulario como si no se hubiera respondido).
-    async function _syncTodayStatus() {
+    async function _syncDayStatus(date) {
         const uid = _getUid();
         if (!uid || !window.firebaseDB) return;
-        const today = _today();
+        const today = date;
 
         try {
             const [wellSnap, rpeSnap] = await Promise.all([
@@ -566,8 +604,8 @@ const PlayerView = (() => {
         const existing = document.getElementById('player-view-screen');
         if (existing) existing.remove();
 
-        _wellnessState = { date: _today(), sleep: 0, fatigue: 0, mood: 0, pain: 0, period: false };
-        _rpeState = { date: _today(), sessionType: null, value: 0 };
+        _wellnessState = _emptyWellness();
+        _rpeState = _emptyRpe();
         _view = 'menu';
 
         _screenEl = document.createElement('div');
@@ -578,7 +616,7 @@ const PlayerView = (() => {
         _render();
         _watchConnection();
         _drainQueue();
-        _syncTodayStatus();
+        _syncDayStatus(_today());
         _initPush();
     }
 
@@ -592,8 +630,8 @@ const PlayerView = (() => {
         const existing = document.getElementById('player-view-screen');
         if (existing) existing.remove();
 
-        _wellnessState = { date: _today(), sleep: 0, fatigue: 0, mood: 0, pain: 0, period: false };
-        _rpeState = { date: _today(), sessionType: null, value: 0 };
+        _wellnessState = _emptyWellness();
+        _rpeState = _emptyRpe();
         _view = 'menu';
 
         _screenEl = document.createElement('div');
@@ -620,15 +658,19 @@ const PlayerView = (() => {
     }
     function _goMenu() {
         _view = 'menu';
-        _rpeState = { date: _today(), sessionType: null, value: 0 };
+        _rpeState = _emptyRpe();
         _render();
         _animateScreen();
     }
-    function _goWellness() { _view = 'wellness'; _render(); _animateScreen(); }
+    function _goWellness() {
+        _wellnessState = _emptyWellness();
+        _view = 'wellness'; _render(); _animateScreen();
+    }
     function _goRpeType()  { _view = 'rpeType'; _render(); _animateScreen(); }
     function _selectRpeType(type) {
         _rpeState.sessionType = type;
         _rpeState.value = 0;
+        _rpeState.matchTime = null;
         _view = 'rpeValue';
         _render();
         _animateScreen();
@@ -644,6 +686,8 @@ const PlayerView = (() => {
         });
         const btn = document.getElementById('pv-submit-btn');
         if (btn) btn.disabled = !_allWellnessAnswered();
+        const missing = document.getElementById('pv-missing');
+        if (missing) missing.textContent = _missingWellnessText();
     }
 
     // ---- Avisos push ----
@@ -718,7 +762,27 @@ const PlayerView = (() => {
     }
 
     function _onDate(val) {
-        _wellnessState.date = val || _today();
+        _wellnessState.date = _validDate(val);
+        _render();
+        _syncDayStatus(_wellnessState.date);
+    }
+
+    function _onRpeDate(val) {
+        _rpeState.date = _validDate(val);
+        _render();
+        _syncDayStatus(_rpeState.date);
+    }
+
+    function _onMatchTime(time) {
+        _rpeState.matchTime = time;
+        _renderRpeValueSelect();
+    }
+
+    function _onLogout() {
+        AppConfirm.show({
+            title: PlayerI18n.t('pvLogoutTitle'), message: PlayerI18n.t('pvLogoutMsg'),
+            confirmText: PlayerI18n.t('pvLogout'), cancelText: PlayerI18n.t('pvCancel'), danger: true,
+        }).then(ok => { if (ok) AppAuth.logout(); });
     }
 
     function _onRpeValue(n) {
@@ -755,7 +819,7 @@ const PlayerView = (() => {
     }
 
     async function _onSubmitRpe() {
-        if (!_rpeState.value) return;
+        if (!_rpeReady()) return;
         const btn = document.getElementById('pv-rpe-submit-btn');
         _setSubmitBusy(btn, true, 'rpeSubmit');
         try {
@@ -778,6 +842,9 @@ const PlayerView = (() => {
         _onEnablePush,
         _onDisablePush,
         _onDate,
+        _onRpeDate,
+        _onMatchTime,
+        _onLogout,
         _onRpeValue,
         _onSubmitWellness,
         _onSubmitRpe,

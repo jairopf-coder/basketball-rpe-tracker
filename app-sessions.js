@@ -1338,8 +1338,9 @@ RPETracker.prototype._registerPlayerRpeListener = function() {
 
 // Traduce sessionType ('morning'|'afternoon'|'match') al type/timeOfDay
 // que usa el resto de la app para las sesiones del staff.
-RPETracker.prototype._sessionTypeToTypeTimeOfDay = function(sessionType) {
-    if (sessionType === 'match') return { type: 'match', timeOfDay: 'morning' };
+RPETracker.prototype._sessionTypeToTypeTimeOfDay = function(sessionType, matchTime) {
+    // Los envíos de partido anteriores no traen hora: se asume mañana
+    if (sessionType === 'match') return { type: 'match', timeOfDay: matchTime || 'morning' };
     if (sessionType === 'afternoon') return { type: 'training', timeOfDay: 'afternoon' };
     return { type: 'training', timeOfDay: 'morning' }; // 'morning' o valor inesperado
 };
@@ -1378,7 +1379,7 @@ RPETracker.prototype._analyzePlayerRpe = function() {
         }
 
         const sessionType = entry.sessionType || 'morning';
-        const { type, timeOfDay } = this._sessionTypeToTypeTimeOfDay(sessionType);
+        const { type, timeOfDay } = this._sessionTypeToTypeTimeOfDay(sessionType, entry.timeOfDay);
         const item = {
             key: entry._path || `${entry.uid}/${entry.date}/${sessionType}`,
             path: entry._path || null,
@@ -1389,7 +1390,8 @@ RPETracker.prototype._analyzePlayerRpe = function() {
             const existing = (this.sessions || []).find(s =>
                 s.playerId === playerId &&
                 (s.date || '').slice(0, 10) === entry.date &&
-                s.timeOfDay === timeOfDay &&
+                // Un partido sin hora indicada vale para el partido de ese día, sea cuando sea
+                (s.timeOfDay === timeOfDay || (type === 'match' && !entry.timeOfDay)) &&
                 s.type === type
             );
             if (existing) {
@@ -1420,8 +1422,9 @@ RPETracker.prototype._analyzePlayerRpe = function() {
     return { pending, unlinked, discrepancies };
 };
 
-RPETracker.prototype._priTurnLabel = function(sessionType) {
-    return sessionType === 'match' ? '🏀 Partido' : sessionType === 'afternoon' ? 'Tarde' : 'Mañana';
+RPETracker.prototype._priTurnLabel = function(sessionType, timeOfDay) {
+    if (sessionType === 'match') return '🏀 Partido' + (timeOfDay === 'afternoon' ? ' · Tarde' : ' · Mañana');
+    return sessionType === 'afternoon' ? 'Tarde' : 'Mañana';
 };
 
 RPETracker.prototype._priDateLabel = function(isoDate) {
@@ -1447,15 +1450,15 @@ RPETracker.prototype._renderPlayerRpeInbox = function() {
     // Agrupar por día + turno: en un partido las quedan todas juntas.
     const groups = [];
     pending.forEach(item => {
-        const gKey = item.date + '|' + item.sessionType;
+        const gKey = item.date + '|' + item.sessionType + '|' + item.timeOfDay;
         let g = groups.find(x => x.gKey === gKey);
-        if (!g) { g = { gKey, date: item.date, sessionType: item.sessionType, items: [] }; groups.push(g); }
+        if (!g) { g = { gKey, date: item.date, sessionType: item.sessionType, timeOfDay: item.timeOfDay, items: [] }; groups.push(g); }
         g.items.push(item);
     });
 
     const groupsHtml = groups.map(g => `
         <div class="pri-group">
-            <div class="pri-group-title">${esc(this._priDateLabel(g.date))} · ${this._priTurnLabel(g.sessionType)}
+            <div class="pri-group-title">${esc(this._priDateLabel(g.date))} · ${this._priTurnLabel(g.sessionType, g.timeOfDay)}
                 <span class="pri-group-count">${g.items.length}</span></div>
             ${g.items.map(it => {
                 const k = esc(it.key);
@@ -1485,7 +1488,7 @@ RPETracker.prototype._renderPlayerRpeInbox = function() {
             ${unlinked.map(it => `<div class="pri-row">
                 <div class="pri-info">
                     <span class="pri-name pri-name--muted">⚠️ …${esc(String(it.uid || '').slice(-6))}</span>
-                    <span class="pri-meta">${esc(this._priDateLabel(it.date))} · ${this._priTurnLabel(it.sessionType)}</span>
+                    <span class="pri-meta">${esc(this._priDateLabel(it.date))} · ${this._priTurnLabel(it.sessionType, it.timeOfDay)}</span>
                     <span class="pri-rpe" style="background:${this.getRPEColor(it.rpe)}">RPE ${it.rpe}</span>
                 </div>
                 <div class="pri-actions">
@@ -1570,7 +1573,7 @@ RPETracker.prototype.dismissPendingPlayerRpe = function(key) {
     const who = item.playerName || 'cuenta sin vincular';
     AppConfirm.show({
         title: '¿Descartar este RPE?',
-        message: `${who} · ${this._priDateLabel(item.date)} · ${this._priTurnLabel(item.sessionType)} · RPE ${item.rpe}. No se creará ninguna sesión.`,
+        message: `${who} · ${this._priDateLabel(item.date)} · ${this._priTurnLabel(item.sessionType, item.timeOfDay)} · RPE ${item.rpe}. No se creará ninguna sesión.`,
         confirmText: 'Descartar',
         cancelText: 'Cancelar',
         danger: true

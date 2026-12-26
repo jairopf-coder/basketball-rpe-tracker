@@ -10170,6 +10170,22 @@ textarea:focus-visible,
     }
 }
 
+/* Pantalla de la jugadora: zonas táctiles, textos legibles y sesión elegida */
+#player-view-screen .pi18n-btn { min-height: 44px; min-width: 44px; }
+#player-view-screen .pv-back-btn, #player-view-screen .pv-logout, #player-view-screen .pv-push-link { min-height: 44px; }
+#player-view-screen .pv-logout { color: var(--text-muted); }
+#player-view-screen .pv-scale-lbl { font-size: 0.72rem; }
+#player-view-screen .pv-scale-btn { padding-left: 2px; padding-right: 2px; min-width: 0; }
+#player-view-screen .pv-rpe-btn { color: var(--text-primary); }
+#player-view-screen .pv-rpe-desc { color: var(--text-primary); }
+#player-view-screen #pv-submit-btn, #player-view-screen #pv-rpe-submit-btn { width: 100%; }
+.pv-session-title { font-size: 1.15rem; margin: 0 0 1rem; text-align: center; color: var(--text-primary); }
+.pv-hint { min-height: 1.3rem; margin: 0.5rem 0; font-size: 0.9rem; text-align: center; color: var(--text-muted); }
+.pv-menu-sent { display: block; margin-top: 0.3rem; font-size: 0.8rem; font-weight: 500; text-align: left; }
+.pv-time-row { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+.pv-time-btn { flex: 1; min-height: 48px; border: 2px solid var(--border); border-radius: 10px; background: var(--bg-surface); color: var(--text-primary); font-size: 1rem; font-weight: 600; cursor: pointer; }
+.pv-time-btn.selected { border-color: var(--primary); background: var(--primary); color: #111; }
+
 /* ============================================================
    HEADER — «Tipográfico con latido»
    Sin tarjeta ni sombra: nombre grande (Space Grotesk, con «Ctrl» en naranja), logo de línea,
