@@ -10195,6 +10195,9 @@ textarea:focus-visible,
 .gear-group[open] summary::after { content: '▾'; }
 .gear-group .gear-item:not(summary) { padding-left: 2.6rem; }
 
+/* El fisio no puede borrar: sus botones de borrar no se muestran */
+body.role-fisio :is([onclick*="delete" i], #deleteSessionBtn, [data-action="delete"], [data-action="del-injury"]) { display: none !important; }
+
 /* ============================================================
    HEADER — «Tipográfico con latido»
    Sin tarjeta ni sombra: nombre grande (Space Grotesk, con «Ctrl» en naranja), logo de línea,
