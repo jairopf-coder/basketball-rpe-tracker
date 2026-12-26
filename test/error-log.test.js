@@ -265,8 +265,8 @@ test('error-log.js se carga el PRIMERO (antes de Firebase y del resto), está en
     assert.ok(iLog < html.indexOf('firebase-app-compat.js'));
     assert.ok(/'error-log\.js',\s*\n\s*'security\.js'/.test(read('sw.js')));
     const b = read('backup.js');
-    assert.ok(b.includes('onclick="window.rpeTracker?.copyDiagnostics();document.getElementById(\'gearMenuOverlay\').remove()"'));
-    assert.ok(b.includes('Copiar diagnóstico${window.ErrorLog && window.ErrorLog.count()'), 'la etiqueta muestra el nº de errores si hay');
+    assert.ok(b.includes("'window.rpeTracker?.copyDiagnostics()'"));
+    assert.ok(b.includes("'Copiar diagnóstico' + (errors ?"), 'la etiqueta muestra el nº de errores si hay');
 });
 
 test('error-log.js no envía nada fuera: sin fetch, XMLHttpRequest, sendBeacon ni Firebase', () => {

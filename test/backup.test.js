@@ -83,3 +83,16 @@ const TREE = {
     }
     console.log('✓ backup.test.js');
 })().catch(e => { console.error(e); process.exit(1); });
+
+// Menú ⚙️: el fisio no ve «Cuentas» ni «Reset total»; el staff sí
+for (const [isStaff, expected] of [[false, false], [true, true]]) {
+    let overlay;
+    const ctx = vm.createContext({
+        window: {}, Icon: { html: () => '' }, AppAuth: { isStaff: () => isStaff }, requestAnimationFrame() {},
+        document: { getElementById: () => null, createElement: () => (overlay = { style: {} }), addEventListener() {}, body: { appendChild() {} } },
+    });
+    vm.runInContext('function RPETracker() {}\n' + src + '\nnew RPETracker().showGearMenu();', ctx);
+    assert.strictEqual(overlay.innerHTML.includes('showUserManagement'), expected);
+    assert.strictEqual(overlay.innerHTML.includes('showFullResetModal'), expected);
+}
+console.log('✓ menú ⚙️ por rol');
