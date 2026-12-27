@@ -3967,6 +3967,20 @@ header h1 {
 /* ===== ESTILOS PIN LEGACY (mantenidos por si acaso) ===== */
 .pin-error { color: #f44336; font-size: 0.85rem; }
 
+/* Aviso de versión nueva (app-version.js) */
+.app-update {
+    position: sticky; top: 0; z-index: 9000;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem 1rem;
+    padding: calc(0.6rem + env(safe-area-inset-top, 0px)) 1rem 0.6rem;
+    background: linear-gradient(var(--warning-soft), var(--warning-soft)), var(--bg-surface);
+    color: var(--text-primary);
+    border-bottom: 1px solid var(--warning);
+}
+.app-update-title { font-weight: 600; }
+.app-update button { min-height: 44px; }
+.app-update-help { width: 100%; text-align: center; font-size: 0.85rem; }
+body:has(.app-update) header { padding-top: 1rem; }
+
 /* ===== PLAYER VIEW (jugadora autenticada) ===== */
 #player-view-screen {
     min-height: 100vh; min-height: 100dvh;

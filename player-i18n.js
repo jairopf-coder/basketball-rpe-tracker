@@ -45,6 +45,10 @@ const PlayerI18n = (() => {
             // PlayerView (RPE + wellness)
             pvGreeting: '¡Hola,',
             pvDefaultName: 'Jugadora',
+            updTitle: 'Hay una versión nueva',
+            updButton: 'Actualizar',
+            updHelpTouch: 'Si sigue saliendo, cierra la app (desliza hacia arriba) y vuelve a abrirla.',
+            updHelpDesktop: 'Si sigue saliendo, pulsa Ctrl+Shift+R (en Mac, Cmd+Shift+R).',
             pvRpeLabel: '🏃 RPE — Percepción del esfuerzo',
             pvRpeMove: 'Elige un valor',
             pvDateLabel: '📅 Fecha',
@@ -141,6 +145,10 @@ const PlayerI18n = (() => {
 
             pvGreeting: 'Hi,',
             pvDefaultName: 'Player',
+            updTitle: 'A new version is available',
+            updButton: 'Update',
+            updHelpTouch: 'If this stays, close the app (swipe up) and open it again.',
+            updHelpDesktop: 'If this stays, press Ctrl+Shift+R (on Mac, Cmd+Shift+R).',
             pvRpeLabel: '🏃 RPE — Perceived exertion',
             pvRpeMove: 'Choose a value',
             pvDateLabel: '📅 Date',

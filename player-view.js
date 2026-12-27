@@ -665,6 +665,7 @@ const PlayerView = (() => {
     function _goWellness() {
         _wellnessState = _emptyWellness();
         _view = 'wellness'; _render(); _animateScreen();
+        if (typeof AppVersion !== 'undefined') AppVersion.check();
     }
     function _goRpeType()  { _view = 'rpeType'; _render(); _animateScreen(); }
     function _selectRpeType(type) {
