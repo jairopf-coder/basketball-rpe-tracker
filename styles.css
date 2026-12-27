@@ -5005,6 +5005,13 @@ button.db-avail-pill[aria-pressed="true"] { box-shadow: inset 0 0 0 2px currentC
     .db-right        { grid-column: 1; grid-row: auto; gap: 0.75rem; }
     .db-cal-col      { grid-column: 1; grid-row: auto; gap: 0.75rem; }
 
+    /* Móvil: Ratio A:C antes que la carga y el resumen (solo orden visual) */
+    .db-right        { order: -1; }
+    /* Título en su fila; etiquetas y PDF comparten la siguiente */
+    .db-right-header-left    { display: contents; }
+    .db-right-title          { flex-basis: 100%; }
+    .db-avail-pills-inline   { flex: 1; min-width: 0; }
+
     .db-right-header { padding: 0.6rem 1rem 0.45rem; border-radius: 12px 12px 0 0; }
     .db-right-legend { padding: 0.3rem 1rem; font-size: 0.65rem; gap: 0.5rem; border-radius: 0 0 12px 12px; }
     .db-players      { --db-cols: 22px minmax(0, 1fr) 68px 30px 30px 28px; --db-gap: 0.4rem; padding: 0.25rem 1rem 0.5rem; border-radius: 0; }

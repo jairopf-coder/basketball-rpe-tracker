@@ -88,4 +88,35 @@ test('solo se ve en móvil y con Inicio activo', () => {
     assert.ok(/@media \(max-width: 768px\) \{\s*#app:has\(#dashboardView\.active\) #headerNewSessionBtn/.test(css));
 });
 
+console.log('\nInicio — wellness y orden en móvil');
+
+vm.runInContext(require('./icon-helper')(), ctx);
+function widgets(wellnessData) {
+    const col = { innerHTML: '' };
+    ctx.document.getElementById = () => col;
+    const t = vm.runInContext('new RPETracker()', ctx);
+    Object.assign(t, { wellnessData, activePlayers: [{ id: 'p1' }, { id: 'p2' }],
+        _pendingToday: () => ({ wellness: [], rpe: [] }), _pushFeatureOn: () => false });
+    t._renderRightWidgets();
+    return col.innerHTML;
+}
+const values = html => [...html.matchAll(/db-rw-bar-num"[^>]*>([^<]*)</g)].map(m => m[1]);
+
+test('sin respuestas: se ve el bloque con 0/2 y «—» en las cuatro filas', () => {
+    const html = widgets([]);
+    assert.ok(/Wellness hoy\s*<span class="db-rw-coverage">0\/2</.test(html));
+    assert.deepStrictEqual(values(html), ['—', '—', '—', '—']);
+});
+
+test('con una respuesta: media de quien ha contestado', () => {
+    const date = vm.runInContext('toLocalISODate(new Date())', ctx);
+    const html = widgets([{ playerId: 'p1', date, sleep: 4, fatigue: 3, mood: 5, soreness: 2 }]);
+    assert.ok(html.includes('>1/2<'));
+    assert.deepStrictEqual(values(html), ['4.0', '3.0', '5.0', '2.0']);
+});
+
+test('en móvil Ratio A:C va primero', () => {
+    assert.ok(/\.db-right\s+\{ order: -1; \}/.test(read('styles.css')));
+});
+
 process.exit(failed ? 1 : 0);
