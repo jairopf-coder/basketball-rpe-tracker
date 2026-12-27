@@ -246,11 +246,11 @@ RPETracker.prototype.renderDashboard = function() {
                         <span class="db-metric-val">${counts.season.match}</span>
                     </div>
                     <div class="db-metric-row">
-                        <span class="db-metric-lbl">Media de entrenos semanales</span>
+                        <span class="db-metric-lbl">Entrenamientos por semana</span>
                         <span class="db-metric-val">${counts.weekly.training}</span>
                     </div>
                     <div class="db-metric-row">
-                        <span class="db-metric-lbl">Media de partidos semanales</span>
+                        <span class="db-metric-lbl">Partidos por semana</span>
                         <span class="db-metric-val">${counts.weekly.match}</span>
                     </div>
                     <div class="db-metric-row">
@@ -587,10 +587,9 @@ RPETracker.prototype._renderRightWidgets = function() {
     const _wToday = toLocalISODate(new Date());
     const _wData  = this.wellnessData || [];
 
-    // Wellness summary
+    // Wellness summary: siempre visible; sin respuestas, barras vacías y «—»
     const wsum = (() => {
         const todayEntries = _wData.filter(e => e.date === _wToday);
-        if (!todayEntries.length) return '';
         const avg = (field) => {
             const vals = todayEntries.map(e => e[field]).filter(v => v != null);
             return vals.length ? (vals.reduce((s, v) => s + v, 0) / vals.length).toFixed(1) : '—';
