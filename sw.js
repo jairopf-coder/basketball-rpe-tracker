@@ -34,6 +34,7 @@ const urlsToCache = [
   'firebase-config.js',
   'firebase-sync.js',
   'push-client.js',
+  'app-version.js',
   'ewma-calculator.js',
   'dashboard-renderer.js',
   'dashboard-comparison.js',
