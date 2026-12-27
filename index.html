@@ -40,7 +40,7 @@
         @keyframes splashColor { from { color: #8a8a93; } }
         @keyframes splashPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
     </style>
-    <link rel="stylesheet" href="styles.min.css?v=v143-b361">
+    <link rel="stylesheet" href="styles.min.css?v=v143-b362">
 
     <!-- Dark mode aplicado inmediatamente para evitar flash blanco -->
     <script>
@@ -62,8 +62,8 @@
     <script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
     <script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
     <script defer src="firebase-config.js"></script>
-    <script defer src="app-core.min.js?v=v143-b361"></script>
-    <meta name="staff-bundle" content="app-staff.min.js?v=v143-b361">
+    <script defer src="app-core.min.js?v=v143-b362"></script>
+    <meta name="staff-bundle" content="app-staff.min.js?v=v143-b362">
 </head>
 <body>
     <!-- Pantalla de carga: primer hijo del body para pintarse en cuanto el parser llega aquí. La retira auth.js -->
@@ -153,6 +153,7 @@
                 <div class="header-actions" id="headerActions">
                     <button id="headerPreSessionBtn" class="btn-ui" onclick="window.rpeTracker?.openPreSessionModal()" title="Resumen pre-entrenamiento"><svg class="ti" aria-hidden="true" focusable="false"><use href="#ti-player-play"/></svg>Pre-sesión</button>
                     <button id="addBtn" class="btn-ui"><svg class="ti" aria-hidden="true" focusable="false"><use href="#ti-plus"/></svg>Nueva Sesión</button>
+                    <button type="button" id="headerNewSessionBtn" class="btn-ui btn-ui--icon" onclick="window.rpeTracker?.openNewSessionModal()" aria-label="Nueva sesión"><svg class="ti" aria-hidden="true" focusable="false"><use href="#ti-ball-basketball"/></svg></button>
                     <button id="gearBtn" class="btn-ui btn-ui--icon" onclick="window.rpeTracker?.showGearMenu()" title="Opciones" aria-label="Opciones"><svg class="ti" aria-hidden="true" focusable="false"><use href="#ti-settings"/></svg></button>
                 </div>
             </div>
@@ -680,7 +681,7 @@
         </div>
     </div>
 
-    <script defer src="app.min.js?v=v143-b361"></script>
+    <script defer src="app.min.js?v=v143-b362"></script>
     <script>
         function toggleAdvancedFilters() {
             const panel = document.getElementById('advancedFiltersPanel');
