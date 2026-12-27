@@ -3,7 +3,7 @@
 //   A) push-client.js   — permiso, suscripción y guardado en Firebase
 //   B) player-view.js   — la tarjeta "Avisos" de la pantalla de la jugadora
 //   C) sw.js            — rutas dentro de la subruta, instalación tolerante, avisos siempre visibles
-//   D) lado staff       — 🔔 en "Faltan hoy"
+//   D) lado staff       — avisos activados en verde en "Faltan hoy"
 //   E) comprobaciones de estructura (reglas, index.html, clave pegada)
 // Ejecutar con:  node test/push-client.test.js
 'use strict';
@@ -515,7 +515,7 @@ test('mensaje SHOW_NOTIFICATION (avisos locales del staff) usa los iconos de la 
 });
 
 // ════════════════════════════════════════════════════════════════════
-// D) Lado staff: 🔔 en "Faltan hoy"
+// D) Lado staff: avisos activados en verde en "Faltan hoy"
 // ════════════════════════════════════════════════════════════════════
 const dom = { widgets: { innerHTML: '' } };
 function loadStaff(pushOn, withDb) {
@@ -538,19 +538,15 @@ function loadStaff(pushOn, withDb) {
     return { t, refs, ctx };
 }
 console.log('\nD) Lado staff');
-test('sin la función activada (sin clave): ni 🔔 ni leyenda', () => {
+const enVerde = name => `<span class="db-rw-push">${name}<span`;
+test('sin la función activada (sin clave): nadie sale en verde', () => {
     const { t } = loadStaff(null); t._pushStatus = { uA: { active: true } };
-    t._renderRightWidgets(); assert.ok(!dom.widgets.innerHTML.includes('🔔'));
+    t._renderRightWidgets(); assert.ok(!dom.widgets.innerHTML.includes('db-rw-push'));
 });
-test('con la función activada: 🔔 solo junto a quien tiene los avisos activos', () => {
+test('con la función activada: en verde solo quien tiene los avisos activos', () => {
     const { t } = loadStaff(true); t._pushStatus = { uA: { active: true }, uB: { active: false } };
     t._renderRightWidgets(); const h = dom.widgets.innerHTML;
-    assert.ok(h.includes('Ana 🔔') && h.includes('Bea,') && !h.includes('Bea 🔔') && !h.includes('Carla 🔔'));
-    assert.ok(h.includes('🔔 = tiene los avisos activados en su móvil'));
-});
-test('la leyenda aparece con la función activada aunque nadie tenga 🔔', () => {
-    const { t } = loadStaff(true); t._pushStatus = {};
-    t._renderRightWidgets(); assert.ok(dom.widgets.innerHTML.includes('🔔 = tiene'));
+    assert.ok(h.includes(enVerde('Ana')) && h.includes('Bea') && !h.includes(enVerde('Bea')) && !h.includes(enVerde('Carla')));
 });
 test('el mensaje de WhatsApp NO lleva 🔔', () => {
     const { t } = loadStaff(true); t._pushStatus = { uA: { active: true } };

@@ -119,4 +119,23 @@ test('en móvil Ratio A:C va primero', () => {
     assert.ok(/\.db-right\s+\{ order: -1; \}/.test(read('styles.css')));
 });
 
+console.log('\nInicio — faltan hoy');
+vm.runInContext(`function esc(v){return String(v).replace(/</g,'&lt;')}`, ctx);
+
+test('avisos activados en verde, sin campana ni emojis, y botones solo con icono', () => {
+    const col = { innerHTML: '' };
+    ctx.document.getElementById = () => col;
+    const t = vm.runInContext('new RPETracker()', ctx);
+    const ana = { id: 'p1', name: 'Ana' }, eva = { id: 'p2', name: '<Eva>' };
+    Object.assign(t, { wellnessData: [], activePlayers: [ana, eva],
+        _pendingToday: () => ({ wellness: [ana, eva], rpe: [eva] }),
+        _shortPlayerName: p => p.name, _hasPushActive: p => p.id === 'p1' });
+    t._renderRightWidgets();
+    const html = col.innerHTML.slice(col.innerHTML.indexOf('Faltan hoy'));
+    assert.ok(html.includes('<span class="db-rw-push">Ana<span class="sr-only"> (con avisos)</span></span>, &lt;Eva>'));
+    assert.ok(!/[🔔😴💪]/u.test(html));
+    ['Copiar aviso', 'WhatsApp'].forEach(name => assert.ok(
+        new RegExp(`aria-label="${name}" title="${name}"><svg[\\s\\S]*?</svg></button>`).test(html), name));
+});
+
 process.exit(failed ? 1 : 0);
