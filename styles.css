@@ -2459,7 +2459,7 @@ header h1 {
     }
 
     /* #addBtn ya hereda display:none de .header-actions .btn-ui (regla arriba) —
-       en móvil "Nueva Sesión" vive en el dashboard (.dashboard-quick-actions) y en el FAB. */
+       en móvil "Nueva sesión" es el balón #headerNewSessionBtn. */
 
     /* Pestañas: solo icono en móvil, sin texto */
     .tabs {
@@ -8657,7 +8657,7 @@ details[open] .ewma-toggle-hint { display: none; }
 }
 
 /* ============================================================
-   v6 — NAVEGACIÓN UNIFICADA: drawer Más + quick-actions + FAB
+   v6 — NAVEGACIÓN UNIFICADA: drawer Más + acciones + FAB
    ============================================================ */
 
 /* ── Desktop: sub-nav bar como card secundaria dentro del nav-groups sticky ── */
@@ -8695,28 +8695,37 @@ details[open] .ewma-toggle-hint { display: none; }
         font-weight: 500;
     }
 
-    /* Desktop: hide bottom-nav FAB and drawer (el botón de acción del
-       dashboard SÍ debe verse en desktop — ver .dashboard-quick-actions abajo) */
+    /* Desktop: hide bottom-nav FAB and drawer */
     #bnMoreBtn, #bnMoreMenu, #bnMoreOverlay,
     .view-fab { display: none !important; }
 }
 
-/* ── Quick-action buttons (dashboard, desktop) ── */
-.dashboard-quick-actions {
-    display: flex;
-    gap: 0.75rem;
-    margin-bottom: 1.25rem;
-    flex-wrap: wrap;
+/* ── Nueva sesión en la cabecera: solo móvil y solo en Inicio ── */
+#headerNewSessionBtn { display: none; }
+#headerNewSessionBtn .ti { color: var(--primary); font-size: 1.35rem; }
+@media (max-width: 768px) {
+    #app:has(#dashboardView.active) #headerNewSessionBtn { display: flex; width: 44px; }
 }
 
-/* En PC e iPad (≥641px) el botón "+ Nueva Sesión" del header/nav ya cubre
-   esta función, así que el botón duplicado bajo la barra de navegación
-   se oculta. En iPhone (≤640px) se mantiene y se centra. */
-@media (min-width: 641px) {
-    .dashboard-quick-actions { display: none; }
+/* ── Temporada plegable (en pantallas anchas se pinta abierta y fija) ── */
+.db-season > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0.9rem 0 0;
+    padding-bottom: 0.65rem;
+    cursor: pointer;
+    list-style: none;
 }
-@media (max-width: 640px) {
-    .dashboard-quick-actions { justify-content: center; }
+.db-season > summary::-webkit-details-marker { display: none; }
+.db-season > summary .ti { font-size: 1.1rem; }
+.db-season[open] > summary .ti { transform: rotate(180deg); }
+@media (max-width: 768px) {
+    .db-season > summary { min-height: 44px; margin-top: 0.4rem; padding-bottom: 0; }
+}
+@media (min-width: 769px) {
+    .db-season[open] > summary { pointer-events: none; }
+    .db-season[open] > summary .ti { display: none; }
 }
 
 .btn-ui {
@@ -8775,8 +8784,8 @@ details[open] .ewma-toggle-hint { display: none; }
 }
 .gear-icon .ti { vertical-align: middle; }
 
-/* ── In-view FAB (desactivado: sustituido por el botón centrado
-   .dashboard-quick-actions, que ya cumple la misma función sin tapar datos) ── */
+/* ── In-view FAB (desactivado: sustituido por el
+   botón de la cabecera, que no tapa datos) ── */
 .view-fab {
     display: none !important;
     position: fixed;

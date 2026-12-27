@@ -7,6 +7,33 @@
 
 'use strict';
 
+// ── Recuentos de la tarjeta resumen ──────────────────────────────────
+// Semana = lunes a domingo. Las medias usan solo semanas terminadas con algún entreno o partido,
+// para que los parones y la semana a medias no las bajen.
+RPETracker.prototype._dashSessionCounts = function(sessions, today) {
+    const mondayOf = iso => {
+        const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
+        const date = new Date(y, m - 1, d);
+        date.setDate(date.getDate() - (date.getDay() + 6) % 7);
+        return toLocalISODate(date);
+    };
+    const thisMonday = mondayOf(today);
+    const relevant = sessions.filter(s => ['training', 'match'].includes(s.type || 'training'));
+    const count = list => ({
+        training: this.countUniqueSessions(list.filter(s => (s.type || 'training') === 'training')),
+        match:    this.countUniqueSessions(list.filter(s => s.type === 'match')),
+    });
+    const finished = relevant.filter(s => mondayOf(s.date) < thisMonday);
+    const weeks = new Set(finished.map(s => mondayOf(s.date))).size;
+    const done = count(finished);
+    const average = n => (weeks ? (n / weeks).toFixed(1).replace('.', ',') : '—');
+    return {
+        week:   count(relevant.filter(s => mondayOf(s.date) === thisMonday)),
+        season: count(relevant),
+        weekly: { training: average(done.training), match: average(done.match) },
+    };
+};
+
 // ── renderDashboard ──────────────────────────────────────────────────
 RPETracker.prototype.renderDashboard = function() {
     const container = document.getElementById('dashboardContent');
@@ -21,14 +48,13 @@ RPETracker.prototype.renderDashboard = function() {
     // Medias y recuentos de EQUIPO: sin las sesiones de jugadoras que ese día estaban fuera del
     // grupo (readaptación / trabajo individual). Siguen en su ficha y en su historial.
     const _teamSessions = typeof this.getTeamSessions === 'function' ? this.getTeamSessions(this.sessions) : this.sessions;
-    const totalSessions = this.countUniqueSessions(_teamSessions);
-    const trainingCount = this.countUniqueSessions(_teamSessions.filter(s => s.type === 'training'));
-    const matchCount    = this.countUniqueSessions(_teamSessions.filter(s => s.type === 'match'));
+    const counts = this._dashSessionCounts(_teamSessions, toLocalISODate(new Date()));
+    const isMobile = !!window.matchMedia?.('(max-width: 768px)').matches;
+    const seasonOpen = !isMobile || this._seasonOpen === true;
     const avgRPE = _teamSessions.length > 0
         ? (_teamSessions.reduce((sum, s) => sum + s.rpe, 0) / _teamSessions.length).toFixed(1) : '—';
     const sevenDaysAgo = new Date(); sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
     const recent7 = _teamSessions.filter(s => new Date(s.date) >= sevenDaysAgo);
-    const recentUnique = this.countUniqueSessions(recent7);
     const avgRPE7 = recent7.length > 0
         ? (recent7.reduce((s, x) => s + x.rpe, 0) / recent7.length).toFixed(1) : '—';
 
@@ -137,11 +163,6 @@ RPETracker.prototype.renderDashboard = function() {
             <button class="btn-ui btn-ui--sm" onclick="window.rpeTracker?._toggleMatchDayMode()">${matchDayBtnLabel}</button>
         </div>` : ''}
 
-        <!-- Acción permanente: Nueva Sesión (siempre visible en Inicio, con o sin modo día de partido) -->
-        <div class="dashboard-quick-actions">
-            <button type="button" class="btn-ui" onclick="window.rpeTracker?.openNewSessionModal()">${Icon.html('plus')}Nueva Sesión</button>
-        </div>
-
         ${this._matchDayMode ? this._renderMatchDayView(availGroups, players) : `
 
 
@@ -203,43 +224,45 @@ RPETracker.prototype.renderDashboard = function() {
                 <div class="db-left-section">
                     <div class="db-left-label">Esta semana</div>
                     <div class="db-metric-row">
-                        <span class="db-metric-lbl">Sesiones</span>
-                        <span class="db-metric-val">${recentUnique}</span>
+                        <span class="db-metric-lbl">Entrenamientos</span>
+                        <span class="db-metric-val">${counts.week.training}</span>
                     </div>
                     <div class="db-metric-row">
-                        <span class="db-metric-lbl">RPE medio</span>
-                        <span class="db-metric-val" style="color:#ff9800">${avgRPE7}</span>
+                        <span class="db-metric-lbl">Partidos</span>
+                        <span class="db-metric-val">${counts.week.match}</span>
                     </div>
                     <div class="db-metric-row">
                         <span class="db-metric-lbl">RPE medio última sesión</span>
                         <span class="db-metric-val" style="color:#ff9800">${avgRPELastSession}</span>
                     </div>
+                    <details class="db-season"${seasonOpen ? ' open' : ''}>
+                    <summary class="db-left-label" onclick="window.rpeTracker._seasonOpen = !this.parentElement.open">Temporada${Icon.html('chevron-down')}</summary>
                     <div class="db-metric-row">
                         <span class="db-metric-lbl">Entrenamientos</span>
-                        <span class="db-metric-val">${trainingCount}</span>
+                        <span class="db-metric-val">${counts.season.training}</span>
                     </div>
                     <div class="db-metric-row">
                         <span class="db-metric-lbl">Partidos</span>
-                        <span class="db-metric-val">${matchCount}</span>
+                        <span class="db-metric-val">${counts.season.match}</span>
                     </div>
-                    <div class="db-left-label" style="margin-top:0.9rem">Temporada</div>
                     <div class="db-metric-row">
-                        <span class="db-metric-lbl">Total sesiones</span>
-                        <span class="db-metric-val">${totalSessions}</span>
+                        <span class="db-metric-lbl">Media de entrenos semanales</span>
+                        <span class="db-metric-val">${counts.weekly.training}</span>
+                    </div>
+                    <div class="db-metric-row">
+                        <span class="db-metric-lbl">Media de partidos semanales</span>
+                        <span class="db-metric-val">${counts.weekly.match}</span>
                     </div>
                     <div class="db-metric-row">
                         <span class="db-metric-lbl">RPE medio global</span>
                         <span class="db-metric-val">${avgRPE}</span>
-                    </div>
-                    <div class="db-metric-row">
-                        <span class="db-metric-lbl">Jugadoras</span>
-                        <span class="db-metric-val">${this.activePlayers.length}</span>
                     </div>
                     ${activeInjuries > 0 ? `
                     <div class="db-metric-row">
                         <span class="db-metric-lbl">Lesionadas</span>
                         <span class="db-metric-val" style="color:#f44336">${activeInjuries}</span>
                     </div>` : ''}
+                    </details>
                 </div>
 
             </div>
