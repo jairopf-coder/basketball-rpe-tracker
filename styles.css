@@ -4951,11 +4951,12 @@ button.db-avail-pill[aria-pressed="true"] { box-shadow: inset 0 0 0 2px currentC
 .db-rw-pending + .db-rw-pending { margin-top: 0.25rem; }
 .db-rw-pending-label { font-weight: 600; color: var(--text-primary); white-space: nowrap; }
 .db-rw-pending-actions { display: flex; gap: 0.5rem; margin-top: 0.65rem; flex-wrap: wrap; }
-.db-rw-hint { margin-top: 0.45rem; font-size: 0.72rem; color: var(--text-secondary); }
+.db-rw-push { color: #2e7d32; }
 
 /* ── Dark mode ───────────────────────────────────────────────────── */
 [data-theme="dark"] .db-rw-bar-track  { background: #2a2a32; }
-[data-theme="dark"] .db-rw-pending--ok { color: #81c784; }
+[data-theme="dark"] .db-rw-pending--ok,
+[data-theme="dark"] .db-rw-push { color: #81c784; }
 [data-theme="dark"] .db-cal           { background: var(--bg-surface); border-color: var(--border); }
 [data-theme="dark"] .db-cal-header    { background: var(--bg-surface); }
 [data-theme="dark"] .db-cal-nav       { background: var(--bg-subtle); }

@@ -638,18 +638,22 @@ RPETracker.prototype._renderRightWidgets = function() {
 
     // "Faltan hoy": quién no ha cubierto wellness ni RPE + aviso para WhatsApp
     const pend = this._pendingToday();
-    const pendingRow = (icon, label, list) => list.length
-        ? `<div class="db-rw-pending"><span class="db-rw-pending-label">${icon} ${label}:</span> <span class="db-rw-pending-names">${list.map(p => esc(this._shortPlayerName(p)) + (this._hasPushActive(p) ? ' 🔔' : '')).join(', ')}</span></div>`
+    // En verde: tiene los avisos activados en su móvil (el texto oculto lo dice al lector de pantalla)
+    const pendingName = p => {
+        const name = esc(this._shortPlayerName(p));
+        return this._hasPushActive(p) ? `<span class="db-rw-push">${name}<span class="sr-only"> (con avisos)</span></span>` : name;
+    };
+    const pendingRow = (label, list) => list.length
+        ? `<div class="db-rw-pending"><span class="db-rw-pending-label">${label}:</span> <span class="db-rw-pending-names">${list.map(pendingName).join(', ')}</span></div>`
         : '';
     const pendingHTML = (pend.wellness.length || pend.rpe.length) ? `<div class="db-rw-section">
         <div class="db-rw-label">Faltan hoy</div>
-        ${pendingRow('😴', 'Wellness', pend.wellness)}
-        ${pendingRow('💪', 'RPE', pend.rpe)}
+        ${pendingRow('Wellness', pend.wellness)}
+        ${pendingRow('RPE', pend.rpe)}
         <div class="db-rw-pending-actions">
-            <button type="button" class="btn-ui btn-ui--sm" onclick="window.rpeTracker?.copyPendingNotice()">${Icon.html('clipboard')}Copiar aviso</button>
-            <button type="button" class="btn-ui btn-ui--sm" onclick="window.rpeTracker?.sendPendingNoticeWhatsApp()">${Icon.html('brand-whatsapp')}WhatsApp</button>
+            <button type="button" class="btn-ui btn-ui--icon" onclick="window.rpeTracker?.copyPendingNotice()" aria-label="Copiar aviso" title="Copiar aviso">${Icon.html('clipboard')}</button>
+            <button type="button" class="btn-ui btn-ui--icon" onclick="window.rpeTracker?.sendPendingNoticeWhatsApp()" aria-label="WhatsApp" title="WhatsApp">${Icon.html('brand-whatsapp')}</button>
         </div>
-        ${this._pushFeatureOn() ? '<div class="db-rw-hint">🔔 = tiene los avisos activados en su móvil</div>' : ''}
     </div>` : `<div class="db-rw-section"><div class="db-rw-pending db-rw-pending--ok">✅ Todas al día</div></div>`;
 
     // Render into dedicated card (id="dbRightWidgets")
