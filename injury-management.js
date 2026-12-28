@@ -576,7 +576,8 @@ RPETracker.prototype.editInjuryModal = function(injuryId) {
 
                 </div><!-- /modal-body -->
 
-                <div class="modal-footer">
+                <div class="modal-footer" style="flex-wrap:wrap">
+                    ${window.AppAuth?.isStaff?.() ? `<button type="button" class="btn-ui btn-ui--danger" style="margin-right:auto" onclick="window.rpeTracker?.deleteInjury('${injury.id}')">${Icon.html('trash')}Eliminar lesión</button>` : ''}
                     <button type="button" onclick="this.closest('.modal').remove()" class="btn-ui">Cancelar</button>
                     <button type="submit" class="btn-ui btn-ui--primary">${Icon.html('device-floppy')}Guardar cambios</button>
                 </div>
@@ -644,6 +645,25 @@ RPETracker.prototype.saveEditedInjury = function(injuryId) {
     this.saveInjuries();
     this.renderInjuryHub?.();
     this.showToast('✏️ Lesión actualizada');
+};
+
+// Para registros equivocados: una lesión curada se cierra con el alta. Solo staff.
+RPETracker.prototype.deleteInjury = function(injuryId) {
+    const injury = this.injuries.find(i => i.id === injuryId);
+    if (!injury || !window.AppAuth?.isStaff?.()) return Promise.resolve();
+
+    const player = this.players.find(p => p.id === injury.playerId);
+    const what = [player?.name, this.getLocationName(injury.location), formatDMY(injury.startDate)]
+        .filter(Boolean).join(' · ');
+
+    return AppConfirm.show({ title: '¿Eliminar lesión?', message: `${what}. No se puede deshacer.`, confirmText: 'Eliminar lesión', danger: true }).then(ok => {
+        if (!ok) return;
+        this.injuries = this.injuries.filter(i => i.id !== injuryId);
+        document.getElementById('editInjuryForm')?.closest('.modal').remove();
+        this.saveInjuries();
+        this.renderInjuryHub?.();
+        this.showToast('Lesión eliminada');
+    });
 };
 
 RPETracker.prototype.saveNewInjury = function() {
