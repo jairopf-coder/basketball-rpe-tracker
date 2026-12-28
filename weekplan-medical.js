@@ -834,6 +834,17 @@ RPETracker.prototype._injuryDays = function(inj) {
     return Math.max(0, Math.ceil((end - new Date(inj.startDate) - withDischarge) / DAY));
 };
 
+// Cuánto queda según la fecha estimada: es un cálculo por tiempo, no una valoración clínica
+RPETracker.prototype._recoveryEstimate = function(inj) {
+    if (inj.status !== 'active' || !inj.expectedDate) return '';
+    const left = Math.round((new Date(inj.expectedDate) - new Date(toLocalISODate(new Date()))) / 86400000);
+    const days = n => `${n} día${n === 1 ? '' : 's'}`;
+    if (left < 0) return `Superada hace ${days(-left)}`;
+    if (left === 0) return 'Prevista para hoy';
+    const pct = Math.round(left / (this._injuryDays(inj) + left) * 100);
+    return `Queda ${pct}% · ${days(left)}`;
+};
+
 // ============================================================
 // 2. TARJETA DE LESIÓN
 // ============================================================
@@ -844,6 +855,7 @@ RPETracker.prototype._renderMedCard = function(inj, extraHtml = '') {
     const startDate = formatDMY(inj.startDate);
     const endDate = inj.endDate ? formatDMY(inj.endDate) : null;
     const days = this._injuryDays(inj);
+    const estimate = this._recoveryEstimate(inj);
 
     const statusColors={active:'#f44336',recovered:'#4caf50',recurring:'#ff9800'};
     const statusLabel={active:'🔴 Activa',recovered:'🟢 Recuperada',recurring:'🟠 Recurrente'};
@@ -872,6 +884,7 @@ RPETracker.prototype._renderMedCard = function(inj, extraHtml = '') {
             <div class="med-info-cell"><span class="mic-label">⏱ Días baja</span><span class="mic-val" style="font-weight:700;color:${statusColors[inj.status]}">${days}d</span></div>
             <div class="med-info-cell"><span class="mic-label">🏀 Entrenos perdidos</span><span class="mic-val">${this._calcMissedByType(inj, 'training')}</span></div>
             <div class="med-info-cell"><span class="mic-label">🏟 Partidos perdidos</span><span class="mic-val">${this._calcMissedByType(inj, 'match')}</span></div>
+            ${estimate ? `<div class="med-info-cell"><span class="mic-label">🎯 Estimada ${formatDMY(inj.expectedDate)}</span><span class="mic-val">${estimate}</span></div>` : ''}
         </div>
         ${extraHtml}
         ${inj.description ? `<p style="margin:.6rem 0 0;font-size:.83rem;color:var(--text-secondary)">${esc(inj.description)}</p>` : ''}

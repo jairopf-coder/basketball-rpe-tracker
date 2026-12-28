@@ -11,6 +11,7 @@ class Injury {
         this.severity = data.severity; // 'minor', 'moderate', 'severe', 'very_severe'
         this.startDate = data.startDate;
         this.endDate = data.endDate || null; // null if still injured
+        this.expectedDate = data.expectedDate || null; // fecha estimada por los servicios médicos
         this.description = data.description || '';
         this.mechanism = data.mechanism || '';               // Mecanismo lesional (ya se capturaba en el formulario pero no se guardaba)
         this.initialTreatment = data.initialTreatment || '';  // Tratamiento inicial aplicado (idem)
@@ -522,12 +523,17 @@ RPETracker.prototype.editInjuryModal = function(injuryId) {
 
                 <div class="form-group">
                     <label>⚠️ Severidad</label>
-                    ${buildSelect('editInjurySeverity', severityOptions, injury.severity, "window.rpeTracker?.updateEditInjuryTimeline()")}
+                    ${buildSelect('editInjurySeverity', severityOptions, injury.severity)}
                 </div>
 
                 <div class="form-group">
                     <label>📅 Fecha de Lesión</label>
-                    <input type="date" id="editInjuryStartDate" value="${esc(injury.startDate || '')}" required>
+                    <input type="date" id="editInjuryStartDate" value="${esc(injury.startDate || '')}" required onchange="document.getElementById('editInjuryExpectedDate').min=this.value">
+                </div>
+
+                <div class="form-group">
+                    <label for="editInjuryExpectedDate">🎯 Fecha estimada de recuperación</label>
+                    <input type="date" id="editInjuryExpectedDate" value="${esc(injury.expectedDate || '')}" min="${esc(injury.startDate || '')}">
                 </div>
 
                 <div class="form-group">
@@ -558,9 +564,6 @@ RPETracker.prototype.editInjuryModal = function(injuryId) {
                     </div>
                 </div>
 
-                <div id="editInjuryTimeline" style="background:var(--bg-subtle);padding:0.6rem 1rem;border-radius:8px;margin-top:0.5rem;font-size:0.88rem">
-                    <strong>Tiempo estimado:</strong> <span id="editTimelineText">—</span>
-                </div>
                 </div><!-- /modal-body -->
 
                 <div class="modal-footer">
@@ -573,8 +576,6 @@ RPETracker.prototype.editInjuryModal = function(injuryId) {
 
     document.body.appendChild(modal);
 
-    this.updateEditInjuryTimeline();
-
     document.getElementById('editInjuryForm').addEventListener('submit', (e) => {
         e.preventDefault();
         this.saveEditedInjury(injuryId);
@@ -584,18 +585,6 @@ RPETracker.prototype.editInjuryModal = function(injuryId) {
     modal.addEventListener('click', (e) => {
         if (e.target === modal) modal.remove();
     });
-};
-
-RPETracker.prototype.updateEditInjuryTimeline = function() {
-    const severity = document.getElementById('editInjurySeverity')?.value;
-    const timelines = {
-        'minor': '3-7 días',
-        'moderate': '1-3 semanas (7-21 días)',
-        'severe': '3-12 semanas (21-90 días)',
-        'very_severe': '3-9 meses (90-270 días)'
-    };
-    const el = document.getElementById('editTimelineText');
-    if (el) el.textContent = timelines[severity] || '1-3 semanas';
 };
 
 RPETracker.prototype.saveEditedInjury = function(injuryId) {
@@ -610,6 +599,7 @@ RPETracker.prototype.saveEditedInjury = function(injuryId) {
     injury.location = document.getElementById('editInjuryLocation').value;
     injury.severity = document.getElementById('editInjurySeverity').value;
     injury.startDate = document.getElementById('editInjuryStartDate').value;
+    injury.expectedDate = document.getElementById('editInjuryExpectedDate').value || null;
     injury.description = document.getElementById('editInjuryDescription').value;
     injury.mechanism = document.getElementById('editInjuryMechanism')?.value || '';
     injury.initialTreatment = document.getElementById('editInjuryInitialTreatment')?.value || '';
