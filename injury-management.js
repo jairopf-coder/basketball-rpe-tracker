@@ -496,6 +496,10 @@ RPETracker.prototype.editInjuryModal = function(injuryId) {
 
     const painLevel = injury.painLevel != null ? injury.painLevel : 5;
 
+    const today = toLocalISODate(new Date());
+    const lastReopen = this._lastReopenDate(injury);
+    const dischargeMin = lastReopen > (injury.startDate || '') ? lastReopen : injury.startDate || '';
+
     modal.innerHTML = `
         <div class="modal-content">
             <div class="modal-header">
@@ -528,8 +532,14 @@ RPETracker.prototype.editInjuryModal = function(injuryId) {
 
                 <div class="form-group">
                     <label>📅 Fecha de Lesión</label>
-                    <input type="date" id="editInjuryStartDate" value="${esc(injury.startDate || '')}" required onchange="document.getElementById('editInjuryExpectedDate').min=this.value">
+                    <input type="date" id="editInjuryStartDate" value="${esc(injury.startDate || '')}" required onchange="document.getElementById('editInjuryExpectedDate').min=this.value;const d=document.getElementById('editInjuryEndDate');if(d)d.min=this.value>'${esc(lastReopen)}'?this.value:'${esc(lastReopen)}'">
                 </div>
+
+                ${injury.status === 'recovered' ? `
+                <div class="form-group">
+                    <label for="editInjuryEndDate">✅ Fecha de alta</label>
+                    <input type="date" id="editInjuryEndDate" value="${esc(String(injury.endDate || '').slice(0, 10))}" min="${esc(dischargeMin)}" max="${today}" required>
+                </div>` : ''}
 
                 <div class="form-group">
                     <label for="editInjuryExpectedDate">🎯 Fecha estimada de recuperación</label>
@@ -587,13 +597,35 @@ RPETracker.prototype.editInjuryModal = function(injuryId) {
     });
 };
 
+// Día de la última vuelta a la baja: el alta no puede ser anterior
+RPETracker.prototype._lastReopenDate = function(injury) {
+    return (injury.history || [])
+        .filter(h => h && h.reopenedAfter)
+        .map(h => String(h.date).slice(0, 10))
+        .sort().pop() || '';
+};
+
+// La participación se calcula con el historial: el alta se corrige en los dos sitios
+RPETracker.prototype._setDischargeDate = function(injury, date) {
+    const previous = String(injury.endDate || '').slice(0, 10);
+    if (injury.status !== 'recovered' || !date || date === previous) return;
+    if (date > toLocalISODate(new Date()) || date < this._lastReopenDate(injury)) return;
+    if (date < String(injury.startDate || '').slice(0, 10)) return;
+
+    const entry = [...injury.history].reverse()
+        .find(h => h.phase === 6 && String(h.date).slice(0, 10) === previous);
+    if (entry) entry.date = date;
+    else injury.history.push({ date, phase: 6 });
+    injury.endDate = date;
+};
+
 RPETracker.prototype.saveEditedInjury = function(injuryId) {
     const injury = this.injuries.find(i => i.id === injuryId);
     if (!injury) return;
 
     // Solo se actualizan los campos del formulario de edición.
-    // rtpPhase, rtpProgress, status, endDate, history y id NO se tocan aquí:
-    // esos los gestionan "Dar de alta" y "Volver a dar de baja", para no pisar el historial.
+    // status e id NO se tocan aquí ("Dar de alta" y "Volver a dar de baja");
+    // endDate e history solo al corregir la fecha de alta.
     injury.playerId = document.getElementById('editInjuryPlayerId').value;
     injury.type = document.getElementById('editInjuryType').value;
     injury.location = document.getElementById('editInjuryLocation').value;
@@ -607,6 +639,7 @@ RPETracker.prototype.saveEditedInjury = function(injuryId) {
     if (isNaN(injury.painLevel)) injury.painLevel = null;
     // El tiempo estimado de recuperación depende de la severidad; se recalcula si ha cambiado.
     injury.timeline = injury.calculateTimeline(injury.severity);
+    this._setDischargeDate(injury, document.getElementById('editInjuryEndDate')?.value);
 
     this.saveInjuries();
     this.renderInjuryHub?.();
