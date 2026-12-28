@@ -68,4 +68,10 @@ const before = inj.history.length;
 t.reopenInjury('i', false);
 assert.strictEqual(inj.history.length, before);
 
+for (const [date, kept] of [['2026-12-12', null], ['2026-12-30', '2026-12-30']]) {
+    now = '2026-12-01'; t = setup(); inj = t.injuries[0]; inj.expectedDate = date;
+    now = '2026-12-15'; t.reopenInjury('i', false);
+    assert.strictEqual(inj.expectedDate, kept);
+}
+
 console.log('✓ lesiones-reabrir: OK');

@@ -159,6 +159,8 @@ RPETracker.prototype.reopenInjury = function(injuryId, wasMistake) {
     } else {
         if (at < 0) injury.history.push({ date: dischargedOn, phase: 6 });
         injury.history.push({ date: today, phase: 1, reopenedAfter: dischargedOn });
+        // Una estimación ya vencida no sirve para la recaída
+        if (injury.expectedDate && injury.expectedDate <= today) injury.expectedDate = null;
     }
 
     this.saveInjuries();
