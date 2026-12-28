@@ -1351,6 +1351,8 @@ const AppAuth = {
     getPlayerPin()     { return ''; },
     savePins()         {},
 };
+// `const` no crea window.AppAuth, y varios permisos lo consultan así
+window.AppAuth = AppAuth;
 
 // ========== ARRANQUE ==========
 window.addEventListener('load', () => {
