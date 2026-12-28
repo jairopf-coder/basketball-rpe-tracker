@@ -5497,12 +5497,12 @@ button.db-avail-pill[aria-pressed="true"] { box-shadow: inset 0 0 0 2px currentC
 
 /* ===== DASHBOARD — team sparkline ===== */
 .db-team-sparkline {
-    display: block;
+    position: relative;   /* Chart.js mide este contenedor */
     width: 100%;
-    max-width: 200px;
     height: 70px;
     margin-top: 0.4rem;
 }
+.db-left { min-width: 0; }   /* deja encoger la gráfica al girar la pantalla */
 
 /* ===== NAV ALERT BADGE ===== */
 .nav-group-btn {
