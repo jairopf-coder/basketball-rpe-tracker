@@ -824,6 +824,16 @@ RPETracker.prototype._drawWpLoadChart = function(days, dayLabels, weekStart, pla
     });
 };
 
+// Días de baja: del inicio al alta (o a hoy), sin contar los tramos en que estuvo de alta antes de recaer
+RPETracker.prototype._injuryDays = function(inj) {
+    const DAY = 86400000;
+    const end = inj.endDate ? new Date(inj.endDate) : new Date();
+    const withDischarge = (inj.history || []).reduce((sum, h) => h && h.reopenedAfter
+        ? sum + (new Date(String(h.date).slice(0, 10)) - new Date(h.reopenedAfter))
+        : sum, 0);
+    return Math.max(0, Math.ceil((end - new Date(inj.startDate) - withDischarge) / DAY));
+};
+
 // ============================================================
 // 2. TARJETA DE LESIÓN
 // ============================================================
@@ -833,9 +843,7 @@ RPETracker.prototype._renderMedCard = function(inj, extraHtml = '') {
     if (!player) return '';
     const startDate = formatDMY(inj.startDate);
     const endDate = inj.endDate ? formatDMY(inj.endDate) : null;
-    const days = inj.endDate
-        ? Math.ceil((new Date(inj.endDate)-new Date(inj.startDate))/(1000*60*60*24))
-        : Math.ceil((new Date()-new Date(inj.startDate))/(1000*60*60*24));
+    const days = this._injuryDays(inj);
 
     const statusColors={active:'#f44336',recovered:'#4caf50',recurring:'#ff9800'};
     const statusLabel={active:'🔴 Activa',recovered:'🟢 Recuperada',recurring:'🟠 Recurrente'};
@@ -843,7 +851,6 @@ RPETracker.prototype._renderMedCard = function(inj, extraHtml = '') {
     const severityLabel={minor:'Leve',moderate:'Moderada',severe:'Grave',very_severe:'Muy grave'};
     const typeLabel=typeof this.getTypeName==='function'?this.getTypeName(inj.type):(inj.type||'Desconocido');
     const locLabel=typeof this.getLocationName==='function'?this.getLocationName(inj.location):(inj.location||'—');
-    const phaseName = typeof RTP_PHASES !== 'undefined' ? RTP_PHASES[inj.rtpPhase||1]?.name : '';
 
     return `<div class="wellness-card med-injury-card" style="border-left:4px solid ${statusColors[inj.status]||'#ccc'}">
         <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:.75rem;flex-wrap:wrap">
@@ -861,18 +868,17 @@ RPETracker.prototype._renderMedCard = function(inj, extraHtml = '') {
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:.5rem;margin-top:.75rem">
             <div class="med-info-cell"><span class="mic-label">📅 Inicio</span><span class="mic-val">${startDate}</span></div>
-            <div class="med-info-cell"><span class="mic-label">📅 Alta</span><span class="mic-val">${endDate||'Pendiente'}</span></div>
+            ${endDate ? `<div class="med-info-cell"><span class="mic-label">📅 Alta</span><span class="mic-val">${endDate}</span></div>` : ''}
             <div class="med-info-cell"><span class="mic-label">⏱ Días baja</span><span class="mic-val" style="font-weight:700;color:${statusColors[inj.status]}">${days}d</span></div>
             <div class="med-info-cell"><span class="mic-label">🏀 Sesiones</span><span class="mic-val">${inj.missedSessions||0} perdidas</span></div>
-            <div class="med-info-cell"><span class="mic-label">🔄 Fase RTP</span><span class="mic-val">${inj.rtpPhase||1}/6${phaseName ? ` · ${phaseName}` : ''}</span></div>
-            <div class="med-info-cell"><span class="mic-label">📈 Progreso</span><span class="mic-val">${inj.rtpProgress||0}%</span></div>
         </div>
         ${extraHtml}
         ${inj.description ? `<p style="margin:.6rem 0 0;font-size:.83rem;color:var(--text-secondary)">${esc(inj.description)}</p>` : ''}
         <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.75rem;padding-top:.75rem;border-top:1px solid var(--border-color)">
             ${inj.status === 'active' ? `
-            <button type="button" class="btn-ui btn-ui--sm" onclick="window.rpeTracker?.updateRTPPhase('${inj.id}')">${Icon.html('refresh')}Actualizar RTP</button>
             <button type="button" class="btn-ui btn-ui--sm" onclick="window.rpeTracker?.markAsRecovered('${inj.id}')">${Icon.html('check')}Dar de alta</button>` : ''}
+            ${inj.status === 'recovered' ? `
+            <button type="button" class="btn-ui btn-ui--sm" onclick="window.rpeTracker?.openReopenInjuryModal('${inj.id}')">${Icon.html('refresh')}Volver a dar de baja</button>` : ''}
             <button type="button" class="btn-ui btn-ui--sm" onclick="window.rpeTracker?.openClinicalNotesPanel('${inj.playerId}')">${Icon.html('notebook')}Notas clínicas</button>
             <button type="button" class="btn-ui btn-ui--icon btn-ui--sm" onclick="window.rpeTracker?.editInjuryModal('${inj.id}')" title="Editar" aria-label="Editar">${Icon.html('pencil')}</button>
         </div>
@@ -883,25 +889,19 @@ RPETracker.prototype._renderMedCard = function(inj, extraHtml = '') {
 // 3. CARGA DURANTE READAPTACIÓN (se muestra en Lesiones → Gestión)
 // ============================================================
 
-// % de la carga media del equipo recomendado en cada fase RTP
-const REHAB_LOAD_TARGETS = { 1: [0, 20], 2: [0, 20], 3: [20, 40], 4: [40, 70], 5: [70, 90], 6: [100, 100] };
-
-// Carga de 7 días de una lesión activa frente al equipo. Naranja solo si supera el objetivo de su fase.
+// Carga de 7 días de una lesión activa frente al equipo
 RPETracker.prototype._renderRehabLoadCells = function(inj) {
     if (inj.status !== 'active') return '';
     const player = this.players.find(p => p.id === inj.playerId);
     if (!player) return '';
 
     const { load7d, teamLoad7d, pct } = this._getRehabLoadData(inj, player);
-    const [min, max] = REHAB_LOAD_TARGETS[parseInt(inj.rtpPhase) || 1] || REHAB_LOAD_TARGETS[1];
-    const over = teamLoad7d > 0 && pct > max;
-    const target = min === max ? `${max}%` : `${min}–${max}%`;
     const cell = (label, value, style = '') => `<div class="med-info-cell"><span class="mic-label">${label}</span><span class="mic-val"${style}>${value}</span></div>`;
 
     return `<div class="med-rehab-load" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:.5rem;margin-top:.5rem">
             ${cell('Carga 7d', load7d)}
             ${cell('Media equipo 7d', teamLoad7d)}
-            ${cell(`% vs equipo (objetivo ${target})`, teamLoad7d > 0 ? `${over ? '⚠️ ' : ''}${pct}%` : '—', over ? ' style="font-weight:700;color:#ff9800"' : '')}
+            ${cell('% vs equipo', teamLoad7d > 0 ? `${pct}%` : '—')}
         </div>
         ${inj.notes ? `<p style="margin:.6rem 0 0;font-size:.82rem;color:var(--text-secondary);white-space:pre-line">${esc(inj.notes)}</p>` : ''}`;
 };
@@ -1123,10 +1123,7 @@ RPETracker.prototype._renderInjIndividual = function() {
     // Build per-player stats
     const playerStats = this.players.map(p => {
         const pInj = injuries.filter(i => i.playerId === p.id);
-        const totalDays = pInj.reduce((sum, i) => {
-            const end = i.endDate ? new Date(i.endDate) : new Date();
-            return sum + Math.max(0, Math.ceil((end - new Date(i.startDate)) / 86400000));
-        }, 0);
+        const totalDays = pInj.reduce((sum, i) => sum + this._injuryDays(i), 0);
         const missedTrainings = pInj.reduce((sum, i) => sum + this._calcMissedByType(i, 'training'), 0);
         const missedMatches   = pInj.reduce((sum, i) => sum + this._calcMissedByType(i, 'match'), 0);
         return { p, pInj, totalDays, missedTrainings, missedMatches };
@@ -1203,10 +1200,7 @@ RPETracker.prototype._renderInjEquipo = function() {
 
     // ── Totales globales ──
     const totalInj   = injuries.length;
-    const totalDays  = injuries.reduce((sum, i) => {
-        const end = i.endDate ? new Date(i.endDate) : new Date();
-        return sum + Math.max(0, Math.ceil((end - new Date(i.startDate)) / 86400000));
-    }, 0);
+    const totalDays  = injuries.reduce((sum, i) => sum + this._injuryDays(i), 0);
     const totalTrainings = injuries.reduce((sum, i) => sum + this._calcMissedByType(i, 'training'), 0);
     const totalMatches   = injuries.reduce((sum, i) => sum + this._calcMissedByType(i, 'match'), 0);
     const avgDays = totalInj ? Math.round(totalDays / totalInj) : 0;
@@ -1216,9 +1210,8 @@ RPETracker.prototype._renderInjEquipo = function() {
     injuries.forEach(inj => {
         const loc = this.getLocationName?.(inj.location) || inj.location || 'Otra';
         if (!byZone[loc]) byZone[loc] = { count: 0, days: 0, trainings: 0, matches: 0, active: 0 };
-        const end = inj.endDate ? new Date(inj.endDate) : new Date();
         byZone[loc].count++;
-        byZone[loc].days      += Math.max(0, Math.ceil((end - new Date(inj.startDate)) / 86400000));
+        byZone[loc].days      += this._injuryDays(inj);
         byZone[loc].trainings += this._calcMissedByType(inj, 'training');
         byZone[loc].matches   += this._calcMissedByType(inj, 'match');
         if (inj.status === 'active') byZone[loc].active++;
@@ -1230,10 +1223,7 @@ RPETracker.prototype._renderInjEquipo = function() {
     const byPlayer = this.players.map(p => {
         const pInj = injuries.filter(i => i.playerId === p.id);
         if (!pInj.length) return null;
-        const days = pInj.reduce((sum, i) => {
-            const end = i.endDate ? new Date(i.endDate) : new Date();
-            return sum + Math.max(0, Math.ceil((end - new Date(i.startDate)) / 86400000));
-        }, 0);
+        const days = pInj.reduce((sum, i) => sum + this._injuryDays(i), 0);
         return {
             p,
             count:     pInj.length,

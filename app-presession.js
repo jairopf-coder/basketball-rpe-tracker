@@ -102,8 +102,7 @@ RPETracker.prototype._renderPreSessionModal = function() {
         const inj = (this.injuries || []).find(i => i.playerId === p.id && i.status === 'active');
         if (!inj) return null;
         const loc = this.getLocationName ? this.getLocationName(inj.location) : (inj.location || 'lesión activa');
-        const phase = inj.rtpPhase ? `Fase ${inj.rtpPhase} RTP` : 'En baja';
-        return { player: p, injury: inj, loc, phase };
+        return { player: p, injury: inj, loc };
     }).filter(Boolean);
 
     // Section 4: 3+ day low wellness trend (from _wTrendAlerts)
@@ -161,7 +160,7 @@ RPETracker.prototype._renderPreSessionModal = function() {
     const injRows = injured.map(d => `<div class="pss-row">
         ${PlayerTokens.avatar(d.player, 22, '0.65rem')}
         <span class="pss-name">${esc(d.player.name)}</span>
-        <span class="pss-tag pss-tag--inj">🏥 ${d.loc} — ${d.phase}</span>
+        <span class="pss-tag pss-tag--inj">🏥 ${d.loc}</span>
     </div>`).join('');
 
     const trendRows = wellnessTrend.map(d => `<div class="pss-row pss-row--trend">

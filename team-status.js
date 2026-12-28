@@ -105,9 +105,8 @@ RPETracker.prototype.generateWeeklyTeamPDF = function() {
             <td style="padding:8px 14px;border-bottom:1px solid var(--border,#e8e8e8);font-weight:600">${esc(p?.name || '?')}</td>
             <td style="padding:8px 14px;border-bottom:1px solid var(--border,#e8e8e8)">${inj.location ? this.getLocationName(inj.location) : '—'}</td>
             <td style="padding:8px 14px;border-bottom:1px solid var(--border,#e8e8e8);text-align:center">${typeof inj.getDaysInjured === 'function' ? inj.getDaysInjured() : '?'} días</td>
-            <td style="padding:8px 14px;border-bottom:1px solid var(--border,#e8e8e8)">Fase RTP ${inj.rtpPhase || 1}/6</td>
         </tr>`;
-    }).join('') || `<tr><td colspan="4" style="padding:14px;color:var(--text-faint);text-align:center;font-style:italic">Ninguna jugadora lesionada</td></tr>`;
+    }).join('') || `<tr><td colspan="3" style="padding:14px;color:var(--text-faint);text-align:center;font-style:italic">Ninguna jugadora lesionada</td></tr>`;
 
     const wTeamRows = rosterWeek.map(player => {
         const e7 = wData.filter(x => x.playerId === player.id).slice(-7);
@@ -232,7 +231,7 @@ RPETracker.prototype.generateWeeklyTeamPDF = function() {
 
     <div class="section-title">Lesiones activas <span>${activeInj.length}</span></div>
     <table>
-        <thead><tr><th>Jugadora</th><th>Zona</th><th style="text-align:center">Días baja</th><th>Fase RTP</th></tr></thead>
+        <thead><tr><th>Jugadora</th><th>Zona</th><th style="text-align:center">Días baja</th></tr></thead>
         <tbody>${injuryRows}</tbody>
     </table>
 

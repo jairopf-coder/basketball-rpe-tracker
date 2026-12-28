@@ -33,14 +33,10 @@ test('modales Registrar y Editar lesión: Cancelar contorneado, Guardar naranja 
 test('hub y tarjeta de lesión: acciones en .btn-ui, sin la pantalla antigua', () => {
     const WM = read('weekplan-medical.js');
     assert.ok(/showNewInjuryForm\(\)">\$\{Icon\.html\('plus'\)\}Nueva lesión/.test(WM));
-    ['updateRTPPhase', 'markAsRecovered', 'openClinicalNotesPanel', 'editInjuryModal']
+    ['markAsRecovered', 'openReopenInjuryModal', 'openClinicalNotesPanel', 'editInjuryModal']
         .forEach(fn => assert.ok(WM.includes(`window.rpeTracker?.${fn}(`), fn));
     assert.ok(!/renderInjuryManagement|showRTPProgram/.test(IM + IM2 + WM));
 });
-test('actualizar fase: Guardar naranja conserva el id saveRTPBtn', () => {
-    assert.ok(/id="saveRTPBtn"[\s\S]*?class="btn-ui btn-ui--primary">\$\{Icon\.html\('device-floppy'\)\}Guardar actualización<\/button>/.test(IM2));
-});
-
 console.log('\nNotas clínicas');
 
 test('botones pequeños de la lista conservan su clase y cambian el emoji por Tabler (con aria-label)', () => {

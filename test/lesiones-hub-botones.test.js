@@ -65,8 +65,7 @@ console.log('\nLesiones y Disponibilidad');
 test('«Nueva lesión» naranja con plus', () => {
     assert.strictEqual((WP.match(/class="btn-ui btn-ui--primary" onclick="window\.rpeTracker\?\.showNewInjuryForm\(\)">\$\{Icon\.html\('plus'\)\}Nueva lesión<\/button>/g) || []).length, 1);
 });
-test('tarjeta de lesión: Actualizar RTP, Dar de alta y Notas clínicas compactos con icono; lápiz solo icono con aria-label', () => {
-    assert.ok(/class="btn-ui btn-ui--sm" onclick="window\.rpeTracker\?\.updateRTPPhase\('\$\{inj\.id\}'\)">\$\{Icon\.html\('refresh'\)\}Actualizar RTP/.test(WP));
+test('tarjeta de lesión: Dar de alta y Notas clínicas compactos con icono; lápiz solo icono con aria-label', () => {
     assert.ok(/class="btn-ui btn-ui--sm" onclick="window\.rpeTracker\?\.markAsRecovered\('\$\{inj\.id\}'\)">\$\{Icon\.html\('check'\)\}Dar de alta/.test(WP));
     assert.ok(/class="btn-ui btn-ui--sm" onclick="window\.rpeTracker\?\.openClinicalNotesPanel\('\$\{inj\.playerId\}'\)">\$\{Icon\.html\('notebook'\)\}Notas clínicas/.test(WP));
     assert.ok(/class="btn-ui btn-ui--icon btn-ui--sm" onclick="window\.rpeTracker\?\.editInjuryModal\('\$\{inj\.id\}'\)" title="Editar" aria-label="Editar">\$\{Icon\.html\('pencil'\)\}/.test(WP));

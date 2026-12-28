@@ -38,14 +38,7 @@ const render = (app, load7d, extra) => {
 const app = load();
 
 let html = render(app, 300);
-assert.ok(html.includes('30%') && html.includes('objetivo 20–40%'), 'porcentaje y objetivo de la fase');
-assert.ok(!html.includes('⚠️'), 'dentro del objetivo no avisa');
-assert.ok(!render(app, 50).includes('⚠️'), 'por debajo del objetivo no avisa');
-assert.ok(!render(app, 400).includes('⚠️'), 'en el límite no avisa');
-assert.ok(render(app, 410).includes('⚠️ 41%'), 'por encima del objetivo avisa');
-assert.ok(render(app, 1000, { rtpPhase: 6 }).includes('objetivo 100%'), 'fase 6');
-assert.ok(render(app, 100, { rtpPhase: '2' }).includes('objetivo 0–20%'), 'fase guardada como texto');
-assert.ok(render(app, 100, { rtpPhase: undefined }).includes('objetivo 0–20%'), 'sin fase = fase 1');
+assert.ok(html.includes('30%') && !html.includes('objetivo') && !html.includes('⚠️'), 'porcentaje sin objetivo por fase');
 assert.ok(render(app, 100, { notes: '<b>x' }).includes('&lt;b>x'), 'notas escapadas');
 
 app.sessions = [];
