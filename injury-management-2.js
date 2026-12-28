@@ -66,15 +66,9 @@ RPETracker.prototype.renderAvailabilityRow = function(player, dates) {
         let title = 'Disponible';
         
         if (activeInjury) {
-            if (activeInjury.rtpPhase >= 5) {
-                icon = '📋';
-                color = '#2196f3';
-                title = `RTP Fase ${activeInjury.rtpPhase}`;
-            } else {
-                icon = '🏥';
-                color = '#f44336';
-                title = 'Lesionada';
-            }
+            icon = '🏥';
+            color = '#f44336';
+            title = 'Lesionada';
         } else if (availability === 'limited') {
             icon = '⚠️';
             color = '#ff9800';
@@ -124,197 +118,83 @@ RPETracker.prototype.toggleAvailability = function(playerId, dateKey) {
     this.renderInjuryHub?.();
 };
 
-// ========== UPDATE RTP PHASE ==========
-
-RPETracker.prototype.updateRTPPhase = function(injuryId) {
-    const injury = this.injuries.find(i => i.id === injuryId);
-    if (!injury) return;
-
-    const player = this.players.find(p => p.id === injury.playerId);
-    const currentPhase = RTP_PHASES[injury.rtpPhase];
-
-    // Retrieve last saved criteriaChecks for current phase
-    const lastChecks = (injury.history || []).slice().reverse()
-        .find(h => h.criteriaChecks && Array.isArray(h.criteriaChecks))?.criteriaChecks || [];
-    const checkedSet = new Set(lastChecks);
-
-    const buildCriteriaHTML = (phaseNum) => {
-        const ph = RTP_PHASES[phaseNum];
-        if (!ph?.criteria?.conditions) return '';
-        const minReq = ph.criteria.minConditions || ph.criteria.conditions.length;
-        return `
-        <div class="form-group" id="criteriaBlock">
-            <label style="margin-bottom:0.5rem;display:block">📋 Criterios para avanzar a Fase ${parseInt(phaseNum)+1} <span style="font-weight:400;color:var(--text-muted)">(mín. ${minReq} de ${ph.criteria.conditions.length})</span></label>
-            <div class="inj-criteria-checklist" id="criteriaChecklist">
-                ${ph.criteria.conditions.map(c => `
-                <label class="inj-criteria-check-row ${checkedSet.has(c.id) ? 'checked' : ''}">
-                    <input type="checkbox" name="rtpCriteria" value="${c.id}" ${checkedSet.has(c.id) ? 'checked' : ''} onchange="window.rpeTracker?._onCriteriaChange('${phaseNum}')">
-                    <span>${c.label}</span>
-                </label>`).join('')}
-            </div>
-            <div id="criteriaStatus" class="inj-criteria-status"></div>
-        </div>`;
-    };
-
-    const modal = document.createElement('div');
-    modal.className = 'modal active';
-    modal.innerHTML = `
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2>🔄 Actualizar Fase RTP — ${esc(player.name)}</h2>
-                <button onclick="this.closest('.modal').remove()" class="btn-close" aria-label="Cerrar">${Icon.html('x')}</button>
-            </div>
-            <div class="modal-body" style="padding:1.5rem">
-                <div style="background:var(--bg-subtle);padding:1rem;border-radius:8px;margin-bottom:1rem">
-                    <strong>Fase Actual: ${injury.rtpPhase} — ${currentPhase.name}</strong>
-                    <p style="margin-top:0.5rem;color:var(--text-muted)">${currentPhase.description}</p>
-                </div>
-
-                <div class="form-group">
-                    <label>Nueva Fase</label>
-                    <select id="newRTPPhase" class="filter-select">
-                        ${Object.keys(RTP_PHASES).map(phaseNum => `
-                            <option value="${phaseNum}" ${phaseNum == injury.rtpPhase ? 'selected' : ''}>
-                                Fase ${phaseNum}: ${RTP_PHASES[phaseNum].name}
-                            </option>`).join('')}
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label>Progreso en esta Fase (%)</label>
-                    <div style="display:flex;align-items:center;gap:1rem">
-                        <input type="range" id="rtpProgress" min="0" max="100" value="${injury.rtpProgress}"
-                               style="flex:1" oninput="document.getElementById('progressValue').textContent=this.value+'%'">
-                        <span id="progressValue" style="font-weight:bold;min-width:50px">${injury.rtpProgress}%</span>
-                    </div>
-                </div>
-
-                ${buildCriteriaHTML(injury.rtpPhase)}
-
-                <div class="form-group">
-                    <label>Notas de Progreso</label>
-                    <textarea id="rtpNotes" rows="3" placeholder="Estado actual, pruebas superadas, próximos pasos..."></textarea>
-                </div>
-
-                <div id="phaseInfo" style="background:var(--bg-subtle);padding:1rem;border-radius:8px;margin-top:1rem"></div>
-                </div><!-- /modal-body -->
-
-                <div class="modal-footer">
-                    <button type="button" onclick="this.closest('.modal').remove()" class="btn-ui">Cancelar</button>
-                    <button id="saveRTPBtn" onclick="window.rpeTracker?.saveRTPUpdate('${injuryId}');this.closest('.modal').remove();"
-                            class="btn-ui btn-ui--primary">${Icon.html('device-floppy')}Guardar actualización</button>
-                </div>
-        </div>`;
-
-    document.body.appendChild(modal);
-
-    const updatePhaseInfo = () => {
-        const phaseNum = document.getElementById('newRTPPhase').value;
-        const ph = RTP_PHASES[phaseNum];
-        // Rebuild criteria when phase selector changes
-        const criteriaBlock = document.getElementById('criteriaBlock');
-        if (criteriaBlock) {
-            criteriaBlock.outerHTML = buildCriteriaHTML(phaseNum) || '';
-        }
-        document.getElementById('phaseInfo').innerHTML = `
-            <strong>Actividades recomendadas:</strong>
-            <ul style="margin:0.5rem 0 0 1.5rem">${ph.activities.map(a => `<li>${a}</li>`).join('')}</ul>
-            <p style="margin-top:0.5rem"><strong>Carga recomendada:</strong> RPE ${ph.loadRecommendation.rpe} × ${ph.loadRecommendation.duration} min</p>`;
-        this._onCriteriaChange(phaseNum);
-    };
-
-    document.getElementById('newRTPPhase').addEventListener('change', updatePhaseInfo);
-    updatePhaseInfo();
-
-    modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
-};
-
-RPETracker.prototype._onCriteriaChange = function(phaseNum) {
-    const ph = RTP_PHASES[phaseNum];
-    if (!ph?.criteria?.conditions) return;
-    const checkboxes = document.querySelectorAll('#criteriaChecklist input[type=checkbox]');
-    const checkedCount = Array.from(checkboxes).filter(cb => cb.checked).length;
-    const total   = ph.criteria.conditions.length;
-    const minReq  = ph.criteria.minConditions || total;
-    const ready   = checkedCount >= minReq;
-    const status  = document.getElementById('criteriaStatus');
-    const saveBtn = document.getElementById('saveRTPBtn');
-    if (status) {
-        status.textContent = ready
-            ? `✅ ${checkedCount}/${total} criterios cumplidos — listo para avanzar`
-            : `⬜ ${checkedCount}/${total} criterios — se necesitan ${minReq} para avanzar (puedes guardar igualmente)`;
-        status.style.color = ready ? '#4caf50' : '#ff9800';
-    }
-    // Visually highlight save button when ready but never disable it
-    if (saveBtn) {
-        saveBtn.style.background = ready ? '#4caf50' : '';
-    }
-    // Update row styling
-    document.querySelectorAll('.inj-criteria-check-row').forEach(row => {
-        const cb = row.querySelector('input');
-        row.classList.toggle('checked', cb?.checked || false);
-    });
-};
-
-RPETracker.prototype.saveRTPUpdate = function(injuryId) {
-    const injury = this.injuries.find(i => i.id === injuryId);
-    if (!injury) return;
-
-    const newPhase    = parseInt(document.getElementById('newRTPPhase').value);
-    const newProgress = parseInt(document.getElementById('rtpProgress').value);
-    const notes       = document.getElementById('rtpNotes').value;
-
-    // Collect criteria checks
-    const criteriaChecks = Array.from(
-        document.querySelectorAll('#criteriaChecklist input[type=checkbox]:checked')
-    ).map(cb => cb.value);
-
-    injury.history.push({
-        date: new Date().toISOString(),
-        phase: newPhase,
-        progress: newProgress,
-        notes,
-        criteriaChecks
-    });
-
-    injury.rtpPhase    = newPhase;
-    injury.rtpProgress = newProgress;
-
-    if (notes) {
-        injury.notes = (injury.notes ? injury.notes + '\n\n' : '') +
-                       `[${new Date().toLocaleDateString('es-ES')}] ${notes}`;
-    }
-
-    this.saveInjuries();
-    this.renderInjuryHub?.();
-    this.showToast('🔄 Fase RTP actualizada');
-};
-
-// ========== RTP PROGRAM VIEW ==========
-
-// ========== MARK AS RECOVERED ==========
+// ========== ALTA Y VUELTA A LA BAJA ==========
 
 RPETracker.prototype.markAsRecovered = function(injuryId) {
     const injury = this.injuries.find(i => i.id === injuryId);
     if (!injury) return;
-    
-    AppConfirm.show({title:'¿Marcar como recuperada?',message:'Esto cerrará el proceso de RTP.',confirmText:'Confirmar',danger:false}).then(ok=>{ if(!ok) return;
-    
-    injury.status = 'recovered';
-    injury.endDate = new Date().toISOString().split('T')[0];
-    injury.rtpPhase = 6;
-    injury.rtpProgress = 100;
-    
-    injury.history.push({
-        date: new Date().toISOString(),
-        phase: 6,
-        progress: 100,
-        notes: 'Recuperación completa - Return to Play exitoso'
+
+    AppConfirm.show({title:'¿Dar de alta?',message:'Se guardará hoy como fecha de alta.',confirmText:'Dar de alta',danger:false}).then(ok => {
+        if (!ok || injury.status === 'recovered') return;
+        const today = toLocalISODate(new Date());
+        injury.status = 'recovered';
+        injury.endDate = today;
+        injury.rtpPhase = 6;
+        injury.history.push({ date: today, phase: 6 });
+        this.saveInjuries();
+        this.renderInjuryHub?.();
+        this.showToast('✅ Jugadora dada de alta');
     });
-    
+};
+
+// El historial conserva cada alta y cada vuelta a la baja: así los días en que
+// entrenó con el alta siguen contando como disponible.
+RPETracker.prototype.reopenInjury = function(injuryId, wasMistake) {
+    const injury = this.injuries.find(i => i.id === injuryId);
+    if (!injury || injury.status !== 'recovered') return;
+
+    const today = toLocalISODate(new Date());
+    const dischargedOn = injury.endDate ? String(injury.endDate).slice(0, 10) : today;
+    const isDischarge = h => h.phase === 6 && String(h.date).slice(0, 10) === dischargedOn;
+    const at = injury.history.map(isDischarge).lastIndexOf(true);
+
+    injury.status = 'active';
+    injury.endDate = null;
+    injury.rtpPhase = 1;
+
+    if (wasMistake) {
+        if (at >= 0) injury.history.splice(at, 1);
+        // Si quedara una fase antigua avanzada, la jugadora no contaría como baja
+        if (this._injuryPhaseOn(injury, today) > 1) injury.history.push({ date: today, phase: 1 });
+    } else {
+        if (at < 0) injury.history.push({ date: dischargedOn, phase: 6 });
+        injury.history.push({ date: today, phase: 1, reopenedAfter: dischargedOn });
+    }
+
     this.saveInjuries();
     this.renderInjuryHub?.();
-    this.showToast('✅ Jugadora marcada como recuperada');
+    this.showToast('🏥 Jugadora de nuevo de baja');
+};
+
+RPETracker.prototype.openReopenInjuryModal = function(injuryId) {
+    const injury = this.injuries.find(i => i.id === injuryId);
+    if (!injury || injury.status !== 'recovered') return;
+
+    const modal = document.createElement('div');
+    modal.className = 'modal active';
+    modal.innerHTML = `
+        <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="reopenTitle">
+            <div class="modal-header">
+                <h2 id="reopenTitle">Volver a dar de baja</h2>
+                <button type="button" data-close class="btn-close" aria-label="Cerrar">${Icon.html('x')}</button>
+            </div>
+            <div class="modal-body" style="padding:1.5rem">
+                <p><strong>Ha recaído:</strong> los días con el alta no cuentan como baja.</p>
+                <p><strong>El alta fue un error:</strong> se borra y la baja cuenta seguida.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" data-close class="btn-ui">Cancelar</button>
+                <button type="button" data-mistake="1" class="btn-ui">El alta fue un error</button>
+                <button type="button" data-mistake="" class="btn-ui btn-ui--primary">Ha recaído</button>
+            </div>
+        </div>`;
+    document.body.appendChild(modal);
+
+    modal.addEventListener('click', e => {
+        const button = e.target.closest('button');
+        if (e.target !== modal && !button) return;
+        modal.remove();
+        if (button && button.dataset.mistake !== undefined) this.reopenInjury(injuryId, !!button.dataset.mistake);
     });
 };
 

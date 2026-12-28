@@ -36,112 +36,10 @@ class Injury {
     }
     
     getDaysInjured() {
-        const start = new Date(this.startDate);
-        const end = this.endDate ? new Date(this.endDate) : new Date();
-        return Math.ceil((end - start) / (1000 * 60 * 60 * 24));
+        return RPETracker.prototype._injuryDays(this);
     }
     
 }
-
-// ========== RETURN TO PLAY PHASES ==========
-
-const RTP_PHASES = {
-    1: {
-        name: 'Descanso y Recuperación',
-        description: 'Sin actividad. Tratamiento médico y fisioterapia.',
-        activities: ['Reposo', 'Fisioterapia', 'Movilidad pasiva'],
-        loadRecommendation: { rpe: 0, duration: 0 },
-        criteria: {
-            summary: 'Sin dolor en reposo',
-            minConditions: 2,
-            conditions: [
-                { id: 'p1c1', label: 'Sin dolor en reposo (EVA = 0)' },
-                { id: 'p1c2', label: 'Inflamación/edema controlado' },
-                { id: 'p1c3', label: 'Aprobación médica para iniciar movilidad' }
-            ]
-        }
-    },
-    2: {
-        name: 'Movilidad Activa',
-        description: 'Ejercicios de movilidad sin carga.',
-        activities: ['Movilidad activa', 'Ejercicios isométricos', 'Bicicleta estática'],
-        loadRecommendation: { rpe: 2, duration: 20 },
-        criteria: {
-            summary: 'Movilidad completa sin dolor',
-            minConditions: 3,
-            conditions: [
-                { id: 'p2c1', label: 'Rango de movimiento completo (ROM ≥ 90% contralateral)' },
-                { id: 'p2c2', label: 'Sin dolor en movilidad activa (EVA ≤ 1)' },
-                { id: 'p2c3', label: 'Isométricos sin compensación ni dolor' },
-                { id: 'p2c4', label: 'Marcha normal sin cojera' }
-            ]
-        }
-    },
-    3: {
-        name: 'Ejercicios con Carga Progresiva',
-        description: 'Introducción de ejercicios con peso corporal.',
-        activities: ['Sentadillas', 'Estocadas', 'Trabajo de fuerza básico'],
-        loadRecommendation: { rpe: 3, duration: 30 },
-        criteria: {
-            summary: 'Fuerza >70% miembro sano',
-            minConditions: 3,
-            conditions: [
-                { id: 'p3c1', label: 'Fuerza muscular >70% del miembro contralateral (dinamómetro o test manual)' },
-                { id: 'p3c2', label: 'Sentadilla monopodal sin dolor ni compensación' },
-                { id: 'p3c3', label: 'Sin dolor durante ni 24h post-ejercicio (EVA ≤ 2)' },
-                { id: 'p3c4', label: 'Equilibrio monopodal ≥ 20 segundos' }
-            ]
-        }
-    },
-    4: {
-        name: 'Ejercicios Específicos del Deporte',
-        description: 'Movimientos propios del baloncesto sin contacto.',
-        activities: ['Dribling', 'Tiro estático', 'Pases', 'Desplazamientos laterales'],
-        loadRecommendation: { rpe: 4, duration: 45 },
-        criteria: {
-            summary: 'Sin dolor en gestos específicos de baloncesto',
-            minConditions: 3,
-            conditions: [
-                { id: 'p4c1', label: 'Carrera continua 10 min sin dolor ni cojera' },
-                { id: 'p4c2', label: 'Cambios de dirección y pivotes sin dolor (EVA = 0)' },
-                { id: 'p4c3', label: 'Salto y aterrizaje bilateral sin asimetría visible' },
-                { id: 'p4c4', label: 'Dribling y gestos técnicos a velocidad moderada sin molestias' }
-            ]
-        }
-    },
-    5: {
-        name: 'Entrenamiento Modificado',
-        description: 'Participación parcial en entrenamientos del equipo.',
-        activities: ['Entrenamiento técnico', 'Juegos reducidos', 'Sin contacto'],
-        loadRecommendation: { rpe: 5, duration: 60 },
-        criteria: {
-            summary: 'Completa sesiones de equipo sin limitaciones funcionales',
-            minConditions: 4,
-            conditions: [
-                { id: 'p5c1', label: 'Completa entrenamiento completo sin restricciones de carga' },
-                { id: 'p5c2', label: 'Confianza plena de la jugadora en el gesto lesionado' },
-                { id: 'p5c3', label: 'Ratio A:C en zona óptima (0.8–1.3) durante 7 días' },
-                { id: 'p5c4', label: 'Sin dolor ni inflamación post-entrenamiento' },
-                { id: 'p5c5', label: 'Aval del cuerpo médico para competición' }
-            ]
-        }
-    },
-    6: {
-        name: 'Retorno Completo',
-        description: 'Participación completa sin restricciones.',
-        activities: ['Entrenamiento completo', 'Contacto', 'Competición'],
-        loadRecommendation: { rpe: 7, duration: 75 },
-        criteria: {
-            summary: 'Sin dolor, fuerza 100%, confianza total',
-            minConditions: 3,
-            conditions: [
-                { id: 'p6c1', label: 'Sin dolor en ningún gesto deportivo (EVA = 0)' },
-                { id: 'p6c2', label: 'Fuerza ≥ 90% miembro contralateral' },
-                { id: 'p6c3', label: 'La jugadora se siente lista para competir' }
-            ]
-        }
-    }
-};
 
 // ========== INJURY MANAGEMENT SYSTEM ==========
 
@@ -706,7 +604,7 @@ RPETracker.prototype.saveEditedInjury = function(injuryId) {
 
     // Solo se actualizan los campos del formulario de edición.
     // rtpPhase, rtpProgress, status, endDate, history y id NO se tocan aquí:
-    // esos los gestionan "Actualizar RTP" y "Dar de alta", para no pisar ese progreso.
+    // esos los gestionan "Dar de alta" y "Volver a dar de baja", para no pisar el historial.
     injury.playerId = document.getElementById('editInjuryPlayerId').value;
     injury.type = document.getElementById('editInjuryType').value;
     injury.location = document.getElementById('editInjuryLocation').value;

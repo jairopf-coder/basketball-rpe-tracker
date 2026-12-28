@@ -6535,31 +6535,6 @@ details[open] .ewma-toggle-hint { display: none; }
 }
 
 /* Modal criteria checklist */
-.inj-criteria-checklist { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 0.5rem; }
-.inj-criteria-check-row {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.55rem;
-    padding: 0.4rem 0.6rem;
-    border-radius: 6px;
-    cursor: pointer;
-    font-size: 0.85rem;
-    color: var(--text-secondary);
-    border: 1px solid var(--border);
-    transition: background 0.15s, color 0.15s;
-}
-.inj-criteria-check-row.checked {
-    background: rgba(76,175,80,0.09);
-    border-color: rgba(76,175,80,0.35);
-    color: var(--text-primary);
-}
-.inj-criteria-check-row input[type=checkbox] { margin-top: 1px; flex-shrink: 0; }
-.inj-criteria-status {
-    font-size: 0.82rem;
-    font-weight: 600;
-    margin-top: 0.35rem;
-    min-height: 1.2em;
-}
 
 /* Nav badge – trend variant (purple) */
 .nav-alert-badge--trend { background: #9c27b0 !important; }
