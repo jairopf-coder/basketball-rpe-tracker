@@ -34,6 +34,56 @@ RPETracker.prototype._dashSessionCounts = function(sessions, today) {
     };
 };
 
+// ── Gráfica «Carga equipo 7d» ──
+RPETracker.prototype._drawTeamLoadChart = function(_teamSessions) {
+    // Cada repintado crea un canvas nuevo: hay que cerrar la gráfica anterior o se acumulan
+    this._teamLoadChart?.destroy();
+    this._teamLoadChart = null;
+    const canvas = document.getElementById('teamSparklineCanvas');
+    if (!canvas) return;
+    const now = new Date();
+    const teamData = [];
+    const dayLabels = [];
+    const DAY_SHORT = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+    for (let d = 6; d >= 0; d--) {
+        const dayStart = new Date(now); dayStart.setDate(dayStart.getDate() - d); dayStart.setHours(0,0,0,0);
+        const dayEnd   = new Date(dayStart); dayEnd.setHours(23,59,59,999);
+        const dayLoad  = _teamSessions
+            .filter(s => { const sd = new Date(s.date); return sd >= dayStart && sd <= dayEnd; })
+            .reduce((sum, s) => sum + (s.load || s.rpe * (s.duration || 60)), 0);
+        teamData.push(dayLoad);
+        const isToday = d === 0;
+        dayLabels.push(isToday ? 'Hoy' : DAY_SHORT[dayStart.getDay()]);
+    }
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const textCol = isDark ? '#888' : '#999';
+    this._teamLoadChart = new Chart(canvas.getContext('2d'), {
+        type: 'bar',
+        data: {
+            labels: dayLabels,
+            datasets: [{
+                data: teamData,
+                backgroundColor: teamData.map((_, i) =>
+                    i === 6 ? '#ff6600' : 'rgba(255,102,0,0.35)'),
+                borderRadius: 3,
+                borderSkipped: false,
+            }]
+        },
+        options: {
+            responsive: true,          // ocupa el ancho del contenedor .db-team-sparkline
+            maintainAspectRatio: false,   // y su alto fijo
+            animation: false,
+            plugins: { legend: { display: false }, tooltip: {
+                callbacks: { label: ctx => `Carga: ${ctx.raw}` }
+            }},
+            scales: {
+                x: { ticks: { color: textCol, font: { size: 9 } }, grid: { display: false } },
+                y: { display: false, beginAtZero: true }
+            }
+        }
+    });
+};
+
 // ── renderDashboard ──────────────────────────────────────────────────
 RPETracker.prototype.renderDashboard = function() {
     const container = document.getElementById('dashboardContent');
@@ -217,7 +267,7 @@ RPETracker.prototype.renderDashboard = function() {
                 <!-- Tarjeta 1: Gráfico de carga 7d -->
                 <div class="db-left-section">
                     <div class="db-left-label">📈 Carga equipo 7d</div>
-                    <canvas id="teamSparklineCanvas" class="db-team-sparkline" width="200" height="70"></canvas>
+                    <div class="db-team-sparkline"><canvas id="teamSparklineCanvas" role="img" aria-label="Carga del equipo de los últimos 7 días"></canvas></div>
                 </div>
 
                 <!-- Tarjeta 2: Resumen semana + temporada -->
@@ -318,53 +368,8 @@ RPETracker.prototype.renderDashboard = function() {
         `}
     `;
 
-    // Draw team load 7d chart with day labels
     requestAnimationFrame(() => {
-        const canvas = document.getElementById('teamSparklineCanvas');
-        if (canvas) {
-            if (canvas._chartInstance) { canvas._chartInstance.destroy(); canvas._chartInstance = null; }
-            const now = new Date();
-            const teamData = [];
-            const dayLabels = [];
-            const DAY_SHORT = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
-            for (let d = 6; d >= 0; d--) {
-                const dayStart = new Date(now); dayStart.setDate(dayStart.getDate() - d); dayStart.setHours(0,0,0,0);
-                const dayEnd   = new Date(dayStart); dayEnd.setHours(23,59,59,999);
-                const dayLoad  = _teamSessions
-                    .filter(s => { const sd = new Date(s.date); return sd >= dayStart && sd <= dayEnd; })
-                    .reduce((sum, s) => sum + (s.load || s.rpe * (s.duration || 60)), 0);
-                teamData.push(dayLoad);
-                const isToday = d === 0;
-                dayLabels.push(isToday ? 'Hoy' : DAY_SHORT[dayStart.getDay()]);
-            }
-            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-            const textCol = isDark ? '#888' : '#999';
-            const gridCol = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)';
-            canvas._chartInstance = new Chart(canvas.getContext('2d'), {
-                type: 'bar',
-                data: {
-                    labels: dayLabels,
-                    datasets: [{
-                        data: teamData,
-                        backgroundColor: teamData.map((_, i) =>
-                            i === 6 ? '#ff6600' : 'rgba(255,102,0,0.35)'),
-                        borderRadius: 3,
-                        borderSkipped: false,
-                    }]
-                },
-                options: {
-                    responsive: false,
-                    animation: false,
-                    plugins: { legend: { display: false }, tooltip: {
-                        callbacks: { label: ctx => `Carga: ${ctx.raw}` }
-                    }},
-                    scales: {
-                        x: { ticks: { color: textCol, font: { size: 9 } }, grid: { display: false } },
-                        y: { display: false, beginAtZero: true }
-                    }
-                }
-            });
-        }
+        this._drawTeamLoadChart(_teamSessions);
         // nav alert badge
         this._updateNavAlertBadge();
         // Render mini calendar column

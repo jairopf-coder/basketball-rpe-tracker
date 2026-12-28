@@ -138,4 +138,24 @@ test('avisos activados en verde, sin campana ni emojis, y botones solo con icono
         new RegExp(`aria-label="${name}" title="${name}"><svg[\\s\\S]*?</svg></button>`).test(html), name));
 });
 
+console.log('\nInicio — gráfica de carga');
+
+test('ocupa el ancho, reparte 7 días y cierra la gráfica anterior', () => {
+    const charts = [];
+    ctx.document.documentElement = { getAttribute: () => null };
+    ctx.document.getElementById = () => ({ getContext: () => ({}) });
+    ctx.Chart = function (_, config) { this.config = config; this.destroyed = false; this.destroy = () => { this.destroyed = true; }; charts.push(this); };
+    const t = vm.runInContext('new RPETracker()', ctx);
+    const today = vm.runInContext('toLocalISODate(new Date())', ctx);
+    t._drawTeamLoadChart([{ date: today + 'T12:00', load: 300 }]);
+    t._drawTeamLoadChart([]);
+    const { data, options } = charts[0].config;
+    assert.strictEqual(data.labels.length, 7);
+    assert.strictEqual(data.labels[6], 'Hoy');
+    assert.deepStrictEqual(Array.from(data.datasets[0].data), [0, 0, 0, 0, 0, 0, 300]);
+    assert.ok(options.responsive === true && options.maintainAspectRatio === false);
+    assert.deepStrictEqual(charts.map(c => c.destroyed), [true, false]);
+    assert.ok(!/\.db-team-sparkline \{[^}]*max-width/.test(read('styles.css')));
+});
+
 process.exit(failed ? 1 : 0);
