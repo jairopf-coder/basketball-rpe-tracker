@@ -405,30 +405,6 @@ RPETracker.prototype._cancelEditNote = function(noteId) {
     if (textDiv && note) textDiv.innerHTML = esc(note.text).replace(/\n/g,'<br>');
 };
 
-
-RPETracker.prototype.updateMissedSessions = function() {
-    if (!this.injuries || !this.sessions) return;
-    
-    this.injuries.forEach(injury => {
-        if (injury.status !== 'active') return;
-        
-        const startDate = new Date(injury.startDate);
-        const endDate = injury.endDate ? new Date(injury.endDate) : new Date();
-        
-        // Count sessions of other players in this period
-        const totalSessionsInPeriod = this.sessions.filter(s => {
-            const sessionDate = new Date(s.date);
-            return sessionDate >= startDate && sessionDate <= endDate && s.playerId !== injury.playerId;
-        }).length;
-        
-        // Estimate missed sessions (assuming similar attendance)
-        const avgSessionsPerPlayer = totalSessionsInPeriod / Math.max(this.players.length - 1, 1);
-        injury.missedSessions = Math.round(avgSessionsPerPlayer > 0 ? avgSessionsPerPlayer : 0);
-    });
-    
-    this.saveInjuries();
-};
-
 // Initialize on load
 AppReady.dom(() => {
     if (typeof rpeTracker !== 'undefined' && rpeTracker.initializeInjuryManagement) {
