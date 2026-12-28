@@ -535,7 +535,6 @@ class RPETracker {
                 break;
             case 'injury':
                 if (typeof this.renderInjuryHub === 'function') {
-                    this.updateMissedSessions();
                     this.renderInjuryHub();
                 }
                 break;

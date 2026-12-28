@@ -24,6 +24,7 @@ const ctx = vm.createContext({
 vm.runInContext('function RPETracker() {}', ctx);
 vm.runInContext(read('weekplan-medical.js'), ctx);
 const app = vm.runInContext('new RPETracker()', ctx);
+app._calcMissedByType = () => 0;   // el recuento se prueba en lesiones-perdidos.test.js
 
 app.players = ['a', 'b', 'c', 'd'].map(id => ({ id, name: id === 'b' ? '<Bea>' : id.toUpperCase() }));
 app.activePlayers = app.players;

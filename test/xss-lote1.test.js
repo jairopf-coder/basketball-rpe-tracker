@@ -115,6 +115,7 @@ test('tarjeta de lesión: nombre, dorsal y descripción escapados', () => {
     ctx.formatDMY = v => v;
     T.players = [{ id: 'p1', name: EVIL, number: QUOTE }];
     T.getLocationName = T.getTypeName = v => String(v || '');
+    T._calcMissedByType = () => 0;   // el recuento se prueba en lesiones-perdidos.test.js
     const html = T._renderMedCard({ id: 'i1', playerId: 'p1', status: 'active', severity: 'moderate',
         startDate: '2026-10-01', description: `Caída "fea" ${EVIL}` });
     noCode(html, 'tarjeta');

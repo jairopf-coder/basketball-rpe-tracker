@@ -26,6 +26,7 @@ function load() {
     const app = vm.runInContext('new RPETracker()', ctx);
     app.players = [{ id: 'a', name: 'Ana' }, { id: 'b', name: 'Bea' }];
     app.activePlayers = app.players;
+    app._calcMissedByType = () => 0;   // el recuento se prueba en lesiones-perdidos.test.js
     app.sessions = [{ playerId: 'b', date: day(-1), load: 1000 }];
     return app;
 }

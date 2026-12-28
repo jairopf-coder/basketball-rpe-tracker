@@ -870,7 +870,8 @@ RPETracker.prototype._renderMedCard = function(inj, extraHtml = '') {
             <div class="med-info-cell"><span class="mic-label">📅 Inicio</span><span class="mic-val">${startDate}</span></div>
             ${endDate ? `<div class="med-info-cell"><span class="mic-label">📅 Alta</span><span class="mic-val">${endDate}</span></div>` : ''}
             <div class="med-info-cell"><span class="mic-label">⏱ Días baja</span><span class="mic-val" style="font-weight:700;color:${statusColors[inj.status]}">${days}d</span></div>
-            <div class="med-info-cell"><span class="mic-label">🏀 Sesiones</span><span class="mic-val">${inj.missedSessions||0} perdidas</span></div>
+            <div class="med-info-cell"><span class="mic-label">🏀 Entrenos perdidos</span><span class="mic-val">${this._calcMissedByType(inj, 'training')}</span></div>
+            <div class="med-info-cell"><span class="mic-label">🏟 Partidos perdidos</span><span class="mic-val">${this._calcMissedByType(inj, 'match')}</span></div>
         </div>
         ${extraHtml}
         ${inj.description ? `<p style="margin:.6rem 0 0;font-size:.83rem;color:var(--text-secondary)">${esc(inj.description)}</p>` : ''}
@@ -1318,28 +1319,21 @@ RPETracker.prototype._renderInjEquipo = function() {
 // ── Helper: sesiones perdidas por tipo ────────────────────────
 RPETracker.prototype._calcMissedByType = function(inj, type) {
     if (!inj.startDate) return 0;
-    const start = new Date(inj.startDate);
-    const end   = inj.endDate ? new Date(inj.endDate) : new Date();
-    return this.sessions.filter(s =>
-        s.playerId !== inj.playerId &&  // use team sessions as proxy
-        (s.type === type || (type === 'match' && s.type === 'match')) &&
-        new Date(s.date) >= start &&
-        new Date(s.date) <= end
-    ).length > 0
-        ? this.sessions.filter(s =>
-            s.playerId === inj.playerId &&
-            (s.type === type) &&
-            new Date(s.date) >= start &&
-            new Date(s.date) <= end
-          ).length === 0
-            // fallback: count team sessions of that type in window / avg players
-            ? Math.round(this.sessions.filter(s =>
-                (s.type === type) &&
-                new Date(s.date) >= start &&
-                new Date(s.date) <= end
-              ).length / Math.max(this.players.length, 1))
-            : 0
-        : 0;
+    const dayOf = d => String(d).slice(0, 10);
+    const start = dayOf(inj.startDate);
+    const end = inj.endDate ? dayOf(inj.endDate) : null;   // el día del alta ya está disponible
+    const today = toLocalISODate(new Date());
+    // Tramos con alta antes de recaer (ver reopenInjury)
+    const discharged = (inj.history || []).filter(h => h && h.reopenedAfter);
+    const isOff = day => day >= start && day <= today && (!end || day < end) &&
+        !discharged.some(h => day >= h.reopenedAfter && day < dayOf(h.date));
+
+    // Una sesión de equipo = una por fecha, turno y tipo, aunque tenga un registro por jugadora
+    const key = s => `${dayOf(s.date)}|${s.timeOfDay || ''}`;
+    const inPeriod = this.sessions.filter(s => s.type === type && s.date && isOff(dayOf(s.date)));
+    const attended = new Set(inPeriod.filter(s => s.playerId === inj.playerId).map(key));
+    const team = this.getTeamSessions(inPeriod.filter(s => s.playerId !== inj.playerId));
+    return new Set(team.map(key).filter(k => !attended.has(k))).size;
 };
 
 // ── Inline correlation block (compact version) ────────────────
