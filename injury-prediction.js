@@ -227,12 +227,18 @@ RPETracker.prototype.getInjuryPreventionRecommendations = function(riskLevel, fa
 
 // ========== RENDER INJURY PREDICTION UI ==========
 
-// State for prediction dashboard
-RPETracker.prototype._predState = {
-    sortOrder: 'desc',      // 'desc' = mayor riesgo primero, 'asc' = menor
-    expanded: new Set()     // Set of player IDs whose cards are expanded
+// Jugadoras con el detalle abierto (se conserva al repintar)
+RPETracker.prototype._predState = { expanded: new Set() };
+
+const RISK_LEVELS = {
+    high:     { order: 4, label: 'Alto' },
+    moderate: { order: 3, label: 'Moderado' },
+    low:      { order: 2, label: 'Bajo' },
+    minimal:  { order: 1, label: 'Mínimo' },
+    unknown:  { order: 0, label: 'Sin datos' },
 };
 
+// Lista compacta en Lesiones → Gestión: una fila por jugadora, de más a menos riesgo
 RPETracker.prototype.renderInjuryPredictionDashboard = function() {
     const container = document.getElementById('injuryPredictionView');
     if (!container) return;
@@ -243,220 +249,24 @@ RPETracker.prototype.renderInjuryPredictionDashboard = function() {
     // re-renderizamos cuando esté listo (no bloquea el render inicial).
     if (!this._fullHistoryLoaded) {
         this.ensureFullSessionHistory().then(() => {
-            if (this.currentView === 'injury' && this._injuryHubTab === 'prediction') this.renderInjuryPredictionDashboard();
+            if (this.currentView === 'injury' && this._injuryHubTab === 'gestion') this.renderInjuryPredictionDashboard();
         });
     }
 
-    // Ensure state object exists (in case of first load)
-    if (!this._predState) {
-        this._predState = { sortOrder: 'desc', expanded: new Set() };
-    }
+    const rows = this.activePlayers   // el riesgo se predice para la plantilla actual
+        .map(player => ({ player, pred: this.predictInjuryRisk(player.id) }))
+        .sort((a, b) => RISK_LEVELS[b.pred.riskLevel].order - RISK_LEVELS[a.pred.riskLevel].order
+            || b.pred.probability - a.pred.probability);
 
-    // ── 1. Compute all predictions ───────────────────────────────────────
-    let predictions = this.activePlayers.map(player => ({   // el riesgo se predice para la plantilla actual
-        player,
-        prediction: this.predictInjuryRisk(player.id)
-    }));
-
-    // ── 2. Sort by risk ──────────────────────────────────────────────────
-    const riskOrder = { high: 4, moderate: 3, low: 2, minimal: 1, unknown: 0 };
-    predictions.sort((a, b) => {
-        const ra = riskOrder[a.prediction.riskLevel] ?? 0;
-        const rb = riskOrder[b.prediction.riskLevel] ?? 0;
-        const byLevel = rb - ra;
-        if (byLevel !== 0) return this._predState.sortOrder === 'desc' ? byLevel : -byLevel;
-        // Secondary sort: probability
-        return this._predState.sortOrder === 'desc'
-            ? b.prediction.probability - a.prediction.probability
-            : a.prediction.probability - b.prediction.probability;
-    });
-
-    // ── 3. Team summary banner ───────────────────────────────────────────
-    const counts = { high: 0, moderate: 0, low: 0, minimal: 0, unknown: 0 };
-    predictions.forEach(({ prediction: p }) => {
-        if (counts[p.riskLevel] !== undefined) counts[p.riskLevel]++;
-    });
-
-    const total  = predictions.length;
-    const atRisk = counts.high + counts.moderate;
-
-    const summaryChips = [
-        { level: 'high',     label: 'Alto',      color: '#f44336', count: counts.high     },
-        { level: 'moderate', label: 'Moderado',  color: '#ff9800', count: counts.moderate },
-        { level: 'low',      label: 'Bajo',      color: '#2196f3', count: counts.low      },
-        { level: 'minimal',  label: 'Mínimo',    color: '#4caf50', count: counts.minimal  },
-        { level: 'unknown',  label: 'Sin datos', color: '#9e9e9e', count: counts.unknown  },
-    ].filter(c => c.count > 0);
-
-    const summaryHtml = total === 0 ? '' : `
-        <div class="pred-team-summary">
-            <div class="pred-summary-left">
-                <div class="pred-summary-icon">${atRisk > 0 ? '⚠️' : '✅'}</div>
-                <div>
-                    <div class="pred-summary-title">Resumen del equipo</div>
-                    <div class="pred-summary-sub">${total} jugadoras · ${atRisk > 0 ? `${atRisk} requieren atención` : 'Sin alertas activas'}</div>
-                </div>
-            </div>
-            <div class="pred-summary-chips">
-                ${summaryChips.map(c => `
-                    <div class="pred-summary-chip" style="--chip-color:${c.color}">
-                        <span class="pred-chip-dot"></span>
-                        <span class="pred-chip-count">${c.count}</span>
-                        <span class="pred-chip-label">${c.label}</span>
-                    </div>
-                `).join('')}
-            </div>
-        </div>
-    `;
-
-    // ── 4. Sort controls ─────────────────────────────────────────────────
-    const sortBarHtml = predictions.length === 0 ? '' : `
-        <div class="pred-sort-bar">
-            <button class="pred-sort-btn"
-                onclick="window._rpeTracker._predSetSort('${this._predState.sortOrder === 'desc' ? 'asc' : 'desc'}')"
-                title="${this._predState.sortOrder === 'desc' ? 'Ordenado por mayor riesgo primero' : 'Ordenado por menor riesgo primero'} · toca para cambiar orden"
-                aria-label="Cambiar orden de riesgo">
-                ${this._predState.sortOrder === 'desc' ? '↓' : '↑'}
-            </button>
-        </div>
-    `;
-
-    // ── 5. Player cards – collapsible two-column grid ────────────────────
-    const cardsHtml = predictions.length === 0
-        ? `<div class="pred-empty">No hay jugadoras registradas. Añade jugadoras para activar la predicción.</div>`
-        : `<div class="pred-grid">
-            ${predictions.map(({ player, prediction: pred }) => {
-                const isUnknown      = pred.riskLevel === 'unknown';
-                const isLowConf      = pred.confidence === 'low';
-                const hex       = pred.colorHex;
-                const isExpanded = this._predState.expanded.has(player.id);
-
-                // Compact ring values (smaller for collapsed header)
-                const R    = 20;
-                const circ = Math.round(2 * Math.PI * R);
-                const dash = Math.round((pred.probability / 100) * circ);
-
-                const levelLabel = {
-                    high: '🚨 Alto', moderate: '⚠️ Moderado',
-                    low: 'ℹ️ Bajo', minimal: '✅ Mínimo', unknown: '— Sin datos'
-                }[pred.riskLevel] || '—';
-
-                const factorsHtml = pred.factors.length > 0 ? `
-                    <div class="pred-factors">
-                        <div class="pred-factors-title">Factores de riesgo</div>
-                        ${pred.factors.map(f => `
-                            <div class="pred-factor-row pred-factor--${f.status}">
-                                <span class="pred-factor-name">${f.name}</span>
-                                <span class="pred-factor-value">${f.value}</span>
-                                <span class="pred-factor-impact">${f.impact}</span>
-                            </div>
-                        `).join('')}
-                    </div>
-                ` : '';
-
-                const recsHtml = pred.recommendations.length > 0 ? `
-                    <div class="pred-recs-title">Recomendaciones</div>
-                    <ul class="pred-recs">
-                        ${pred.recommendations.map(r => `<li>${r}</li>`).join('')}
-                    </ul>
-                ` : '';
-
-                // Compact inline ring for the collapsed header
-                const compactRingHtml = !isUnknown ? `
-                    <div class="pred-compact-ring" style="--ring-color:${hex}">
-                        <svg viewBox="0 0 46 46" width="46" height="46">
-                            <circle cx="23" cy="23" r="${R}" fill="none" stroke-width="4" class="pred-ring-track"/>
-                            <circle cx="23" cy="23" r="${R}" fill="none" stroke-width="4"
-                                stroke="${hex}" stroke-linecap="round"
-                                stroke-dasharray="${dash} ${circ - dash}"
-                                transform="rotate(-90 23 23)"/>
-                        </svg>
-                        <div class="pred-compact-ring-label">
-                            <span style="color:${hex};font-weight:800;font-size:0.75rem;line-height:1">${pred.probability}%</span>
-                        </div>
-                    </div>
-                ` : `<div class="pred-compact-ring-unknown">—</div>`;
-
-                // Full ring for expanded view (larger)
-                const R2 = 28, circ2 = Math.round(2 * Math.PI * R2), dash2 = Math.round((pred.probability / 100) * circ2);
-                const fullRingHtml = !isUnknown ? `
-                    <div class="pred-ring-wrap">
-                        <svg class="pred-ring" viewBox="0 0 70 70" width="64" height="64">
-                            <circle cx="35" cy="35" r="${R2}" fill="none" stroke-width="6" class="pred-ring-track"/>
-                            <circle cx="35" cy="35" r="${R2}" fill="none" stroke-width="6"
-                                stroke="${hex}" stroke-linecap="round"
-                                stroke-dasharray="${dash2} ${circ2 - dash2}"
-                                transform="rotate(-90 35 35)"/>
-                        </svg>
-                        <div class="pred-ring-label">
-                            <span class="pred-ring-pct" style="color:${hex}">${pred.probability}%</span>
-                            <span class="pred-ring-sub">riesgo</span>
-                        </div>
-                    </div>
-                ` : `<div class="pred-ring-unknown">—</div>`;
-
-                return `
-                    <div class="pred-card pred-card--${pred.riskLevel} ${isExpanded ? 'pred-card--expanded' : ''}"
-                         id="pred-card-${player.id}">
-
-                        <!-- Collapsed header (always visible) -->
-                        <div class="pred-card-collapsed"
-                             onclick="window._rpeTracker._predToggleExpand('${player.id}')">
-                            <div class="pred-collapsed-left">
-                                <div class="pred-player-name">
-                                    ${esc(player.name)}
-                                    ${player.number ? `<span class="pred-player-num">#${esc(player.number)}</span>` : ''}
-                                </div>
-                                <div style="display:flex;gap:0.4rem;align-items:center;flex-wrap:wrap">
-                                    <div class="pred-level-badge pred-level-badge--${pred.riskLevel}">${levelLabel}</div>
-                                    ${isLowConf ? `<div class="pred-conf-badge">⚠️ ${pred.sessionCount}/14</div>` : ''}
-                                </div>
-                            </div>
-                            <div class="pred-collapsed-right">
-                                ${compactRingHtml}
-                                <span class="pred-expand-chevron">${isExpanded ? '▲' : '▼'}</span>
-                            </div>
-                        </div>
-
-                        <!-- Expanded content -->
-                        ${isExpanded ? `
-                        <div class="pred-card-expanded-body">
-                            <div class="pred-card-header">
-                                <div class="pred-player-info">
-                                    <div class="pred-player-name">
-                                        ${esc(player.name)}
-                                        ${player.number ? `<span class="pred-player-num">#${esc(player.number)}</span>` : ''}
-                                    </div>
-                                    <div class="pred-level-badge pred-level-badge--${pred.riskLevel}">${levelLabel}</div>
-                                </div>
-                                ${fullRingHtml}
-                            </div>
-                            <div class="pred-message pred-message--${pred.riskLevel}" style="border-left-color:${hex}; background:${hex}18">
-                                ${pred.message}
-                            </div>
-                            ${isLowConf ? `
-                            <div class="pred-low-conf-bar">
-                                <div class="pred-low-conf-label">⚠️ <strong>Confianza baja</strong> — ${pred.sessionCount} de 14 sesiones registradas. La predicción mejora con más datos.</div>
-                                <div class="pred-low-conf-track">
-                                    <div class="pred-low-conf-fill" style="width:${Math.round((pred.sessionCount/14)*100)}%"></div>
-                                </div>
-                                <div class="pred-low-conf-hint">${pred.sessionCount}/14 sesiones · ${14 - pred.sessionCount} para confianza plena</div>
-                            </div>` : ''}
-                            ${factorsHtml}
-                            ${recsHtml}
-                        </div>
-                        ` : ''}
-                    </div>
-                `;
-            }).join('')}
-        </div>`;
-
-    // ── 6. "Cómo funciona" collapsible at bottom ─────────────────────────
-    const howItWorksHtml = `
+    container.innerHTML = `
+        <h3 class="ijh-section-title ijh-risk-title">Riesgo de lesión · próximos 7 días</h3>
+        ${rows.length
+            ? `<div class="risk-list">${rows.map(r => this._renderRiskRow(r.player, r.pred)).join('')}</div>`
+            : '<div class="pred-empty">No hay jugadoras registradas.</div>'}
         <details class="pred-how-details">
             <summary class="pred-how-summary">
-                <span>ℹ️ Cómo funciona la predicción</span>
-                <span class="pred-how-chevron">›</span>
+                <span>Cómo se calcula</span>
+                <span class="pred-how-chevron" aria-hidden="true">›</span>
             </summary>
             <div class="pred-how-body">
                 <p>El sistema combina <strong>6 factores ponderados</strong> para estimar el riesgo de lesión en los próximos 7 días:</p>
@@ -470,35 +280,45 @@ RPETracker.prototype.renderInjuryPredictionDashboard = function() {
                 </div>
                 <p class="pred-how-note">Requiere <strong>mínimo 8 sesiones</strong> por jugadora para activar la predicción (confianza plena con 14+). Metodología basada en ACWR (Hulin et al., 2016) y Strain de Foster.</p>
             </div>
-        </details>
-    `;
-
-    // ── 7. Final assembly ────────────────────────────────────────────────
-    container.innerHTML = `
-        ${summaryHtml}
-        ${sortBarHtml}
-        ${cardsHtml}
-        ${howItWorksHtml}
-    `;
-
-    // Expose tracker reference for onclick handlers
-    window._rpeTracker = this;
+        </details>`;
 };
 
-// ── Toggle expand/collapse of a player card ──────────────────────────────────
-RPETracker.prototype._predToggleExpand = function(playerId) {
-    if (!this._predState) this._predState = { sortOrder: 'desc', expanded: new Set() };
-    if (this._predState.expanded.has(playerId)) {
-        this._predState.expanded.delete(playerId);
-    } else {
-        this._predState.expanded.add(playerId);
-    }
-    this.renderInjuryPredictionDashboard();
-};
+RPETracker.prototype._renderRiskRow = function(player, pred) {
+    const known = pred.riskLevel !== 'unknown';
+    const lowData = pred.confidence === 'low';
+    const injured = (this.injuries || []).some(i => i.playerId === player.id && i.status === 'active');
+    const notes = [injured ? 'Lesionada' : '', lowData ? '⚠️ pocos datos' : ''].filter(Boolean).join(' · ');
 
-// ── Change sort order ─────────────────────────────────────────────────────────
-RPETracker.prototype._predSetSort = function(order) {
-    if (!this._predState) this._predState = { sortOrder: 'desc', expanded: new Set() };
-    this._predState.sortOrder = order;
-    this.renderInjuryPredictionDashboard();
+    const factors = pred.factors.length ? `
+        <div class="pred-factors">
+            <div class="pred-factors-title">Factores de riesgo</div>
+            ${pred.factors.map(f => `
+                <div class="pred-factor-row pred-factor--${f.status}">
+                    <span class="pred-factor-name">${f.name}</span>
+                    <span class="pred-factor-value">${f.value}</span>
+                    <span class="pred-factor-impact">${f.impact}</span>
+                </div>`).join('')}
+        </div>` : '';
+
+    // A una lesionada no se le recomienda cambiar la carga de equipo
+    const recs = !injured && pred.recommendations.length ? `
+        <div class="pred-recs-title">Recomendaciones</div>
+        <ul class="pred-recs">${pred.recommendations.map(r => `<li>${r}</li>`).join('')}</ul>` : '';
+
+    return `
+        <details class="risk-row" ${this._predState.expanded.has(player.id) ? 'open' : ''}
+            ontoggle="window.rpeTracker?._predState.expanded[this.open ? 'add' : 'delete']('${player.id}')">
+            <summary>
+                <span class="risk-name">${esc(player.name)}${notes ? `<small>${notes}</small>` : ''}</span>
+                <span class="pred-level-badge pred-level-badge--${pred.riskLevel}">${RISK_LEVELS[pred.riskLevel].label}</span>
+                <span class="risk-pct">${known ? `${pred.probability}%` : '—'}</span>
+                <span class="risk-chevron" aria-hidden="true">›</span>
+            </summary>
+            <div class="risk-body">
+                ${injured ? '' : `<p class="pred-message" style="border-left-color:${pred.colorHex}">${pred.message}</p>`}
+                ${lowData ? `<p>${pred.sessionCount} de 14 sesiones registradas: la estimación mejora con más datos.</p>` : ''}
+                ${factors}
+                ${recs}
+            </div>
+        </details>`;
 };
