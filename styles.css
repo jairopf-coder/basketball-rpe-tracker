@@ -10035,15 +10035,14 @@ header .header-ecg {
 .ijh-wrap .an-tab { flex-shrink: 0; white-space: nowrap; }
 .ijh-none { margin: 1rem 0; color: var(--text-secondary); }
 .ijh-risk-title { margin: 1.25rem 0 0.5rem; }
-.risk-list { background: var(--bg-surface); border-radius: 12px; box-shadow: var(--shadow-sm); margin-bottom: 0.75rem; }
-.risk-row + .risk-row { border-top: 1px solid var(--border); }
-.risk-row summary { display: flex; align-items: center; gap: 0.6rem; min-height: 48px; padding: 0.35rem 0.75rem; cursor: pointer; list-style: none; }
+.risk-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 0.4rem; margin-bottom: 0.75rem; }
+.risk-row { background: var(--bg-surface); border-radius: 10px; box-shadow: var(--shadow-sm); }
+.risk-row[open] { grid-column: 1 / -1; }
+.risk-row summary { display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; min-height: 48px; padding: 0.35rem 0.6rem; cursor: pointer; list-style: none; }
 .risk-row summary::-webkit-details-marker { display: none; }
-.risk-name { flex: 1; min-width: 0; font-weight: 600; font-size: 0.9rem; }
-.risk-name small { display: block; font-weight: 400; color: var(--text-secondary); }
-.risk-pct { min-width: 3em; text-align: right; font-weight: 700; font-size: 0.9rem; }
-.risk-chevron { color: var(--text-secondary); transition: transform .15s; }
-.risk-row[open] .risk-chevron { transform: rotate(90deg); }
+.risk-name { max-width: 100%; overflow-wrap: anywhere; font-weight: 600; font-size: 0.9rem; line-height: 1.3; }
+.risk-meta { display: flex; align-items: center; gap: 0.3rem; }
+.risk-row summary small { color: var(--text-secondary); }
 .risk-body { padding: 0 0.75rem 0.75rem; font-size: 0.85rem; }
 
 /* Dos filas de cabecera: la de grupos (App / GPS) se desplaza y queda fija la de columnas. */

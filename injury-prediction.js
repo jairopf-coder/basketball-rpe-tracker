@@ -238,7 +238,7 @@ const RISK_LEVELS = {
     unknown:  { order: 0, label: 'Sin datos' },
 };
 
-// Lista compacta en Lesiones → Gestión: una fila por jugadora, de más a menos riesgo
+// Lista compacta en Lesiones → Gestión: dos columnas, de más a menos riesgo
 RPETracker.prototype.renderInjuryPredictionDashboard = function() {
     const container = document.getElementById('injuryPredictionView');
     if (!container) return;
@@ -287,7 +287,7 @@ RPETracker.prototype._renderRiskRow = function(player, pred) {
     const known = pred.riskLevel !== 'unknown';
     const lowData = pred.confidence === 'low';
     const injured = (this.injuries || []).some(i => i.playerId === player.id && i.status === 'active');
-    const notes = [injured ? 'Lesionada' : '', lowData ? '⚠️ pocos datos' : ''].filter(Boolean).join(' · ');
+    const level = RISK_LEVELS[pred.riskLevel].label + (known ? ` · ${pred.probability}%` : '');
 
     const factors = pred.factors.length ? `
         <div class="pred-factors">
@@ -309,10 +309,12 @@ RPETracker.prototype._renderRiskRow = function(player, pred) {
         <details class="risk-row" ${this._predState.expanded.has(player.id) ? 'open' : ''}
             ontoggle="window.rpeTracker?._predState.expanded[this.open ? 'add' : 'delete']('${player.id}')">
             <summary>
-                <span class="risk-name">${esc(player.name)}${notes ? `<small>${notes}</small>` : ''}</span>
-                <span class="pred-level-badge pred-level-badge--${pred.riskLevel}">${RISK_LEVELS[pred.riskLevel].label}</span>
-                <span class="risk-pct">${known ? `${pred.probability}%` : '—'}</span>
-                <span class="risk-chevron" aria-hidden="true">›</span>
+                <span class="risk-name">${esc(player.name)}</span>
+                <span class="risk-meta">
+                    <span class="pred-level-badge pred-level-badge--${pred.riskLevel}">${level}</span>
+                    ${lowData ? '<span role="img" aria-label="pocos datos">⚠️</span>' : ''}
+                </span>
+                ${injured ? '<small>Lesionada</small>' : ''}
             </summary>
             <div class="risk-body">
                 ${injured ? '' : `<p class="pred-message" style="border-left-color:${pred.colorHex}">${pred.message}</p>`}

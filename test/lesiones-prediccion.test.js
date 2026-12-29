@@ -74,7 +74,8 @@ assert.deepStrictEqual(rows.map(r => r.match(/pred-level-badge--(\w+)/)[1]), ['h
 assert.ok(rows[0].includes('&lt;Bea>') && !rows[0].includes('<Bea>'), 'nombre escapado');
 assert.ok(rows[0].includes('pocos datos') && rows[0].includes('Subir carga'));
 assert.ok(rows[1].includes('Lesionada') && !rows[1].includes('Subir carga'), 'a la lesionada no se le recomienda carga');
-assert.ok(rows[3].includes('—') && !rows[3].includes('0%'));
+assert.ok(rows[0].includes('Alto · 80%'), 'nivel y porcentaje juntos');
+assert.ok(rows[3].includes('Sin datos') && !rows[3].includes('0%'));
 assert.ok(!/<details class="risk-row" open/.test(out), 'plegadas por defecto');
 app._predState.expanded.add('b');
 app.renderInjuryPredictionDashboard();
