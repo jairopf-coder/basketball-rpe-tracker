@@ -1,5 +1,5 @@
 // test/lesiones-prediccion.test.js
-// Predicción vive en Lesiones, las recuperadas salen plegadas y la media del equipo excluye lesionadas.
+// El riesgo de lesión vive en Lesiones → Gestión y la media del equipo excluye lesionadas.
 // Ejecutar con:  node test/lesiones-prediccion.test.js
 'use strict';
 const assert = require('assert');
@@ -42,29 +42,49 @@ data = app._getRehabLoadData(app.injuries[0], app.players[0]);
 assert.strictEqual(data.teamLoad7d, 0, 'sin compañeras sanas no hay media');
 app.activePlayers = app.players;
 
-// Recuperadas plegadas; las activas siguen como tarjeta completa
+// Gestión: solo activas y, debajo, el riesgo
 let html = app._renderInjGestion();
-assert.strictEqual((html.match(/<details class="ijh-recovered" /g) || []).length, 1);
-assert.ok(!/<details class="ijh-recovered" open/.test(html), 'por defecto cerrada');
-assert.ok(html.includes('&lt;Bea>') && !html.includes('<Bea>'), 'nombre escapado');
-assert.ok(html.includes('Alta 2026-10-20'));
-assert.ok(html.indexOf('med-injury-card') < html.indexOf('<details'), 'las activas quedan fuera del desplegable');
-app._injOpenRecovered.add('r1');
-assert.ok(/<details class="ijh-recovered" open/.test(app._renderInjGestion()), 'recuerda la abierta al repintar');
-assert.strictEqual(app._renderRecoveredItem({ id: 'x', playerId: 'zz' }), '');
+assert.strictEqual((html.match(/med-injury-card/g) || []).length > 0, true);
+assert.ok(!/recuperada|historial|Alta 2026-10-20/i.test(html), 'sin recuperadas ni botón de historial');
+assert.ok(html.includes('id="injuryPredictionView"'));
 
-// Pestaña Predicción
 let painted = 0, out = '';
-ctx.document.getElementById = id => (id === 'injuryView' ? { set innerHTML(v) { out = v; } } : null);
+const risk = { set innerHTML(v) { out = v; } };
+ctx.document.getElementById = id => (id === 'injuryView' ? { set innerHTML(v) {} } : null);
+const real = () => vm.runInContext(read('injury-prediction.js'), ctx);
 app.renderInjuryPredictionDashboard = () => { painted++; };
-app._injHubTab('gestion');
+app._injHubTab('disponibilidad');
 assert.strictEqual(painted, 0);
-app._injHubTab('prediction');
-assert.ok(out.includes('id="injuryPredictionView"'));
+app._injHubTab('gestion');
 assert.strictEqual(painted, 1);
 
+// Lista de riesgo: TODAS las jugadoras, de más a menos riesgo
+delete app.renderInjuryPredictionDashboard;
+real();
+const P = (riskLevel, probability, confidence = 'medium') => ({ riskLevel, probability, confidence,
+    sessionCount: 9, colorHex: '#000', message: 'mensaje', factors: [], recommendations: ['Subir carga'] });
+const preds = { a: P('low', 30), b: P('high', 80, 'low'), c: P('minimal', 10), d: P('unknown', 0, 'none') };
+app.predictInjuryRisk = id => preds[id];
+app._fullHistoryLoaded = true;
+ctx.document.getElementById = id => (id === 'injuryPredictionView' ? risk : null);
+app.renderInjuryPredictionDashboard();
+const rows = out.match(/<details class="risk-row"[\s\S]*?<\/details>/g);
+assert.strictEqual(rows.length, 4);
+assert.deepStrictEqual(rows.map(r => r.match(/pred-level-badge--(\w+)/)[1]), ['high', 'low', 'minimal', 'unknown']);
+assert.ok(rows[0].includes('&lt;Bea>') && !rows[0].includes('<Bea>'), 'nombre escapado');
+assert.ok(rows[0].includes('pocos datos') && rows[0].includes('Subir carga'));
+assert.ok(rows[1].includes('Lesionada') && !rows[1].includes('Subir carga'), 'a la lesionada no se le recomienda carga');
+assert.ok(rows[3].includes('—') && !rows[3].includes('0%'));
+assert.ok(!/<details class="risk-row" open/.test(out), 'plegadas por defecto');
+app._predState.expanded.add('b');
+app.renderInjuryPredictionDashboard();
+assert.ok(/<details class="risk-row" open/.test(out), 'recuerda la abierta al repintar');
+app.activePlayers = [];
+app.renderInjuryPredictionDashboard();
+assert.ok(out.includes('No hay jugadoras'));
+
 // El apartado suelto ya no existe
-assert.ok(!/view: 'prediction'|case 'prediction'/.test(read('app.js')));
+assert.ok(!/view: 'prediction'|case 'prediction'/.test(read('app.js') + read('weekplan-medical.js')));
 assert.ok(!read('index.html').includes('predictionView'));
 assert.ok(!/_predSelectAll|_predToggleSelect|pred-mini/.test(read('injury-prediction.js') + read('styles.css')));
 

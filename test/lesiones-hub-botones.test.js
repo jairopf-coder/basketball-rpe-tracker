@@ -46,14 +46,14 @@ const hub = pintarHub('gestion');
 test('«Nueva lesión»: naranja con plus', () => {
     assert.ok(/<button type="button" class="btn-ui btn-ui--primary" onclick="window\.rpeTracker\?\.showNewInjuryForm\(\)"><svg class="ti"[^>]*><use href="#ti-plus"\/><\/svg>Nueva lesión<\/button>/.test(hub), hub);
 });
-test('5 pestañas .an-tab con icono Tabler y su texto; solo la activa lleva «active»', () => {
+test('4 pestañas .an-tab con icono Tabler y su texto; solo la activa lleva «active»', () => {
     const tabs = hub.match(/<button class="an-tab[^>]*>[\s\S]*?<\/button>/g) || [];
-    assert.strictEqual(tabs.length, 5);
-    assert.deepStrictEqual(tabs.map(t => (t.match(/#ti-([a-z-]+)/) || [])[1]), ['first-aid-kit', 'user', 'users', 'calendar', 'crystal-ball']);
-    ['Gestión', 'Individual', 'Equipo', 'Disponibilidad', 'Predicción'].forEach((n, i) => assert.ok(tabs[i].includes('</svg>' + n + '</button>'), n));
-    assert.deepStrictEqual(tabs.map(t => /class="an-tab active"/.test(t)), [true, false, false, false, false]);
+    assert.strictEqual(tabs.length, 4);
+    assert.deepStrictEqual(tabs.map(t => (t.match(/#ti-([a-z-]+)/) || [])[1]), ['first-aid-kit', 'user', 'users', 'calendar']);
+    ['Gestión', 'Individual', 'Equipo', 'Disponibilidad'].forEach((n, i) => assert.ok(tabs[i].includes('</svg>' + n + '</button>'), n));
+    assert.deepStrictEqual(tabs.map(t => /class="an-tab active"/.test(t)), [true, false, false, false]);
     const eq = pintarHub('equipo').match(/<button class="an-tab[^>]*>[\s\S]*?<\/button>/g);
-    assert.deepStrictEqual(eq.map(t => /class="an-tab active"/.test(t)), [false, false, true, false, false]);
+    assert.deepStrictEqual(eq.map(t => /class="an-tab active"/.test(t)), [false, false, true, false]);
 });
 test('el hub no deja emojis en botones (el título «🏥 Lesiones» es un encabezado, no un botón)', () => {
     const botones = hub.match(/<button[\s\S]*?<\/button>/g).join('');
@@ -70,9 +70,6 @@ test('tarjeta de lesión: Dar de alta y Notas clínicas compactos con icono; lá
     assert.ok(/class="btn-ui btn-ui--sm" onclick="window\.rpeTracker\?\.openClinicalNotesPanel\('\$\{inj\.playerId\}'\)">\$\{Icon\.html\('notebook'\)\}Notas clínicas/.test(WP));
     assert.ok(/class="btn-ui btn-ui--icon btn-ui--sm" onclick="window\.rpeTracker\?\.editInjuryModal\('\$\{inj\.id\}'\)" title="Editar" aria-label="Editar">\$\{Icon\.html\('pencil'\)\}/.test(WP));
 });
-test('«Ver historial completo» con arrow-right', () => {
-    assert.ok(/_injHubTab\('individual'\)">Ver historial completo\$\{Icon\.html\('arrow-right'\)\}<\/button>/.test(WP));
-});
 
 console.log('\nLimpieza');
 
@@ -85,7 +82,7 @@ test('los chips .wp-filter-btn no se han tocado (son filtros de selección)', ()
 });
 test('todos los iconos usados existen en el sprite', () => {
     const usados = new Set([...WP.matchAll(/Icon\.html\('([a-z0-9-]+)'\)/g)].map(m => m[1]));
-    ['plus', 'refresh', 'check', 'notebook', 'pencil', 'first-aid-kit', 'user', 'users', 'calendar', 'arrow-right', 'chevron-left', 'chevron-right', 'device-floppy']
+    ['plus', 'refresh', 'check', 'notebook', 'pencil', 'first-aid-kit', 'user', 'users', 'calendar', 'chevron-left', 'chevron-right', 'device-floppy']
         .forEach(n => assert.ok(usados.has(n), 'no se usa ' + n));
     usados.forEach(n => assert.ok(symbols.has(n), 'falta ti-' + n));
 });

@@ -1026,8 +1026,6 @@ RPETracker.prototype.renderInjuryHub = function() {
                     onclick="window.rpeTracker?._injHubTab('equipo')">${Icon.html('users')}Equipo</button>
                 <button class="an-tab ${this._injuryHubTab==='disponibilidad'?'active':''}"
                     onclick="window.rpeTracker?._injHubTab('disponibilidad')">${Icon.html('calendar')}Disponibilidad</button>
-                <button class="an-tab ${this._injuryHubTab==='prediction'?'active':''}"
-                    onclick="window.rpeTracker?._injHubTab('prediction')">${Icon.html('crystal-ball')}Predicción</button>
             </div>
 
             <!-- Tab content -->
@@ -1039,8 +1037,8 @@ RPETracker.prototype.renderInjuryHub = function() {
     if (this._injuryHubTab === 'equipo') {
         requestAnimationFrame(() => this._injDrawZoneChart());
     }
-    // Predicción pinta dentro del contenedor que acaba de crear _renderInjHubTab
-    if (this._injuryHubTab === 'prediction') this.renderInjuryPredictionDashboard?.();
+    // El riesgo se pinta dentro del contenedor que acaba de crear _renderInjGestion
+    if (this._injuryHubTab === 'gestion') this.renderInjuryPredictionDashboard?.();
 
     // En móvil las pestañas tienen scroll: la activa queda a la vista tras repintar
     const activeTab = container.querySelector?.('.an-tab.active');
@@ -1071,19 +1069,14 @@ RPETracker.prototype._renderInjHubTab = function() {
         case 'disponibilidad':  return (typeof this.renderAvailabilityTable === 'function')
             ? this.renderAvailabilityTable()
             : '<div class="inj-empty">Disponibilidad no disponible</div>';
-        case 'prediction':      return '<div id="injuryPredictionView" class="prediction-container"></div>';
         default:                return '';
     }
 };
 
-// ── TAB: Gestión (formulario existente + activas) ──────────────
+// ── TAB: Gestión (activas + riesgo de lesión) ──────────────────
 RPETracker.prototype._renderInjGestion = function() {
-    const injuries = this.injuries || [];
-    const active   = injuries.filter(i => i.status === 'active')
-                             .sort((a,b) => new Date(b.startDate)-new Date(a.startDate));
-    const recent   = injuries.filter(i => i.status !== 'active')
-                             .sort((a,b) => new Date(b.startDate)-new Date(a.startDate))
-                             .slice(0, 5);
+    const active = (this.injuries || []).filter(i => i.status === 'active')
+                                        .sort((a,b) => new Date(b.startDate)-new Date(a.startDate));
 
     const renderCard = inj => this._renderMedCard(inj, this._renderRehabLoadCells(inj));
 
@@ -1091,42 +1084,8 @@ RPETracker.prototype._renderInjGestion = function() {
         ${active.length ? `
         <div class="ijh-section-title">🔴 Lesiones activas</div>
         <div class="ijh-cards">${active.map(renderCard).join('')}</div>` : `
-        <div class="wellness-card" style="text-align:center;padding:2rem;color:var(--text-secondary)">
-            <p style="font-size:2rem">✅</p>
-            <p style="margin:0">No hay jugadoras lesionadas</p>
-        </div>`}
-
-        ${recent.length ? `
-        <div class="ijh-section-title" style="margin-top:1.25rem">📋 Últimas recuperadas</div>
-        <div class="ijh-recovered-list">${recent.map(inj => this._renderRecoveredItem(inj)).join('')}</div>` : ''}
-
-        <div style="margin-top:1rem;text-align:center">
-            <button type="button" class="btn-ui" onclick="window.rpeTracker?._injHubTab('individual')">Ver historial completo${Icon.html('arrow-right')}</button>
-        </div>`;
-};
-
-// Lesión ya cerrada: fila compacta que despliega la tarjeta completa
-RPETracker.prototype._renderRecoveredItem = function(inj) {
-    const player = this.players.find(p => p.id === inj.playerId);
-    if (!player) return '';
-    if (!this._injOpenRecovered) this._injOpenRecovered = new Set();
-    const type = typeof this.getTypeName === 'function' ? this.getTypeName(inj.type) : (inj.type || 'Desconocido');
-    const where = typeof this.getLocationName === 'function' ? this.getLocationName(inj.location) : (inj.location || '—');
-    const end = inj.endDate ? `Alta ${formatDMY(inj.endDate)}` : `Inicio ${formatDMY(inj.startDate)}`;
-    const recurring = inj.status === 'recurring' ? '🟠 Recurrente · ' : '';
-
-    return `<details class="ijh-recovered" ${this._injOpenRecovered.has(inj.id) ? 'open' : ''}
-            ontoggle="window.rpeTracker?._injOpenRecovered?.[this.open ? 'add' : 'delete']('${inj.id}')">
-            <summary class="ijh-recovered-sum">
-                ${PlayerTokens.avatar(player, 24, '.65rem')}
-                <span class="ijh-recovered-text">
-                    <strong>${esc(player.name)}</strong>
-                    <span>${recurring}${type} — ${where} · ${end}</span>
-                </span>
-                <span class="ijh-recovered-chevron" aria-hidden="true">›</span>
-            </summary>
-            ${this._renderMedCard(inj)}
-        </details>`;
+        <p class="ijh-none">No hay jugadoras lesionadas</p>`}
+        <div id="injuryPredictionView"></div>`;
 };
 
 // ── TAB: Individual ────────────────────────────────────────────
