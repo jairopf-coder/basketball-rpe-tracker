@@ -3,97 +3,72 @@
 
 // ========== AVAILABILITY TABLE ==========
 
+// Solo las excepciones llevan icono y color: «disponible» es un punto tenue
+const AVAILABILITY_MARKS = {
+    limited:     { icon: 'ti-alert-triangle', label: 'Limitada' },
+    unavailable: { icon: 'x',              label: 'No disponible' },
+    injured:     { icon: 'first-aid-kit',  label: 'Lesionada' },
+    absent:      { icon: 'ban',            label: 'Ausente' },
+};
+
 RPETracker.prototype.renderAvailabilityTable = function() {
     const today = new Date();
-    const next7Days = [];
-    
-    for (let i = 0; i < 7; i++) {
-        const date = new Date(today);
-        date.setDate(today.getDate() + i);
-        next7Days.push(date);
-    }
-    
-    let html = `
-        <div class="availability-section" style="background: var(--bg-surface); padding: 1.5rem; border-radius: 12px; margin: 1rem 0; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
-            <h3 style="margin-top:0">📅 Disponibilidad Próximos 7 Días</h3>
-            <div style="overflow-x: auto;">
-                <table style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
-                    <thead>
-                        <tr style="background: var(--bg-subtle);">
-                            <th style="padding: 0.75rem; text-align: left; border-bottom: 2px solid var(--border);">Jugadora</th>
-                            ${next7Days.map(date => `
-                                <th style="padding: 0.75rem; text-align: center; border-bottom: 2px solid var(--border);">
-                                    <div>${date.toLocaleDateString('es-ES', { weekday: 'short' })}</div>
-                                    <div style="font-size: 0.85rem; color: var(--text-secondary);">${date.getDate()}/${date.getMonth() + 1}</div>
-                                </th>
-                            `).join('')}
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${this.activePlayers.map(player => this.renderAvailabilityRow(player, next7Days)).join('')}
-                    </tbody>
-                </table>
-            </div>
-            <div style="display: flex; gap: 1rem; margin-top: 1rem; font-size: 0.85rem; flex-wrap: wrap;">
-                <span>✅ Disponible</span>
-                <span style="color: #ff9800;">⚠️ Limitada</span>
-                <span style="color: #f44336;">🏥 Lesionada</span>
-                <span style="color: #2196f3;">📋 RTP</span>
-                <span style="color: #7b1fa2;">🚫 Ausente</span>
-            </div>
+    const next7Days = Array.from({ length: 7 }, (_, i) =>
+        new Date(today.getFullYear(), today.getMonth(), today.getDate() + i));
+
+    return `
+        <div class="availability-section">
+            <h3>Próximos 7 días</h3>
+            <table class="av-table">
+                <thead>
+                    <tr>
+                        <th scope="col" class="av-name">Jugadora</th>
+                        ${next7Days.map(date => `
+                            <th scope="col">
+                                <span>${date.toLocaleDateString('es-ES', { weekday: 'short' })}</span>
+                                <span class="av-daynum">${date.getDate()}</span>
+                            </th>`).join('')}
+                    </tr>
+                </thead>
+                <tbody>
+                    ${this.activePlayers.map(player => this.renderAvailabilityRow(player, next7Days)).join('')}
+                </tbody>
+            </table>
+            <ul class="av-legend">
+                ${Object.entries(AVAILABILITY_MARKS).map(([key, mark]) =>
+                    `<li><span class="av-mark av--${key}">${Icon.html(mark.icon)}</span>${mark.label}</li>`).join('')}
+            </ul>
         </div>
     `;
-    
-    return html;
 };
 
 RPETracker.prototype.renderAvailabilityRow = function(player, dates) {
-    const activeInjury = this.injuries.find(i => i.playerId === player.id && i.status === 'active');
-    
-    let row = `
-        <tr style="border-bottom: 1px solid var(--border);">
-            <td style="padding: 0.75rem; font-weight: 600;">
-                ${esc(player.name)}${player.number ? ` #${esc(player.number)}` : ''}
-            </td>
-    `;
-    
-    dates.forEach(date => {
+    const injured = this.injuries.some(i => i.playerId === player.id && i.status === 'active');
+
+    const cells = dates.map(date => {
         const dateKey = toLocalISODate(date); // día local (toISOString daba el día UTC)
-        const availability = this.availability[player.id]?.[dateKey];
-        
-        let icon = '✅';
-        let color = '#4caf50';
-        let title = 'Disponible';
-        
-        if (activeInjury) {
-            icon = '🏥';
-            color = '#f44336';
-            title = 'Lesionada';
-        } else if (availability === 'limited') {
-            icon = '⚠️';
-            color = '#ff9800';
-            title = 'Disponibilidad limitada';
-        } else if (availability === 'unavailable') {
-            icon = '❌';
-            color = '#f44336';
-            title = 'No disponible';
-        } else if (isAbsentMark(availability)) {
-            icon = '🚫';
-            color = '#7b1fa2';
-            title = 'Ausente · ' + this.getAbsenceOn(player.id, dateKey).label;
-        }
-        
-        row += `
-            <td style="padding: 0.75rem; text-align: center; cursor: pointer;" 
-                onclick="window.rpeTracker?.toggleAvailability('${player.id}', '${dateKey}')"
-                title="${title}">
-                <span style="font-size: 1.5rem; color: ${color};">${icon}</span>
-            </td>
-        `;
-    });
-    
-    row += '</tr>';
-    return row;
+        const value = this.availability[player.id]?.[dateKey];
+        const key = injured ? 'injured' : isAbsentMark(value) ? 'absent' : value;
+        const mark = AVAILABILITY_MARKS[key];
+        const state = !mark ? 'Disponible'
+            : key === 'absent' ? 'Ausente · ' + this.getAbsenceOn(player.id, dateKey).label
+            : mark.label;
+        const day = date.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' });
+        const label = esc(`${player.name}, ${day}: ${state}`);
+        const content = mark ? Icon.html(mark.icon) : '·';
+
+        // La lesión manda sobre las marcas: su casilla no se toca
+        if (injured) return `<td><span class="av-cell av--injured" role="img" aria-label="${label}">${content}</span></td>`;
+        return `<td><button type="button" class="av-cell${mark ? ` av--${key}` : ''}" data-av="${player.id}|${dateKey}"
+            onclick="window.rpeTracker?.toggleAvailability('${player.id}', '${dateKey}')"
+            title="${esc(state)}" aria-label="${label}. Cambiar">${content}</button></td>`;
+    }).join('');
+
+    return `
+        <tr>
+            <th scope="row" class="av-name">${esc(player.name)}${player.number ? ` <span class="av-num">#${esc(player.number)}</span>` : ''}</th>
+            ${cells}
+        </tr>`;
 };
 
 RPETracker.prototype.toggleAvailability = function(playerId, dateKey) {
@@ -116,6 +91,8 @@ RPETracker.prototype.toggleAvailability = function(playerId, dateKey) {
     
     this.saveAvailability();
     this.renderInjuryHub?.();
+    // El repintado crea la casilla de nuevo: con teclado se sigue en el mismo sitio
+    document.querySelector?.(`[data-av="${playerId}|${dateKey}"]`)?.focus({ preventScroll: true });
 };
 
 // ========== ALTA Y VUELTA A LA BAJA ==========

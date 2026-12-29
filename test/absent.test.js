@@ -323,11 +323,11 @@ test('desde la tabla también se quita una ausencia con motivo (absent:club → 
     assert.strictEqual(t.availability.a['2026-10-14'], undefined);
 });
 
-test('la fila muestra 🚫 con el motivo', () => {
+test('la fila marca la ausencia con su motivo', () => {
     const t = make({ players: [P('a')], availability: { a: { '2026-10-14': 'absent:estudios' } } });
     const row = t.renderAvailabilityRow(t.players[0], [new Date(2026, 9, 14), new Date(2026, 9, 15)]);
-    assert.ok(row.includes('🚫') && row.includes('Ausente · Estudios'));
-    assert.strictEqual((row.match(/🚫/g) || []).length, 1);   // el día 15 sigue disponible
+    assert.ok(row.includes('Ausente · Estudios'));
+    assert.strictEqual((row.match(/av--absent/g) || []).length, 1);   // el día 15 sigue disponible
 });
 
 // ============================================================
