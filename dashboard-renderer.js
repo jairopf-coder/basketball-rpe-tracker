@@ -7,6 +7,22 @@
 
 'use strict';
 
+// ── Leyenda del ratio A:C (en móvil se abre con el botón de información) ──
+RPETracker.prototype.toggleDashLegend = function(button) {
+    const open = button.getAttribute('aria-expanded') !== 'true';
+    button.setAttribute('aria-expanded', String(open));
+    if (!open) return;
+    // Se cierra al tocar en otro sitio o con Escape
+    const close = e => {
+        if (e.type === 'keydown' ? e.key !== 'Escape' : button.contains(e.target)) return;
+        button.setAttribute('aria-expanded', 'false');
+        document.removeEventListener('click', close, true);
+        document.removeEventListener('keydown', close);
+    };
+    document.addEventListener('click', close, true);
+    document.addEventListener('keydown', close);
+};
+
 // ── Recuentos de la tarjeta resumen ──────────────────────────────────
 // Semana = lunes a domingo. Las medias usan solo semanas terminadas con algún entreno o partido,
 // para que los parones y la semana a medias no las bajen.
@@ -340,11 +356,14 @@ RPETracker.prototype.renderDashboard = function() {
                     ${this.activePlayers.length > 0 ? this._renderPlayersTable(players) : '<div class="db-empty">Sin jugadoras</div>'}
                 </div>
                 <div class="db-right-legend">
-                    <span style="color:#4caf50">● óptimo</span>
-                    <span style="color:#ff9800">● precaución</span>
-                    <span style="color:#f44336">● peligro</span>
-                    <span style="color:#2196f3">● bajo</span>
-                    <span style="margin-left:auto;font-size:0.65rem;color:var(--text-faint)">⚠️ pocos datos · Ø bienestar 7d · R readiness</span>
+                    <button type="button" class="btn-ui btn-ui--icon btn-ui--sm db-legend-btn" aria-expanded="false" aria-controls="dbLegend" aria-label="Ver leyenda" onclick="window.rpeTracker?.toggleDashLegend(this)">${Icon.html('info-circle')}</button>
+                    <div class="db-legend-items" id="dbLegend">
+                        <span style="color:#4caf50">● óptimo</span>
+                        <span style="color:#ff9800">● precaución</span>
+                        <span style="color:#f44336">● peligro</span>
+                        <span style="color:#2196f3">● bajo</span>
+                        <span class="db-legend-extra">⚠️ pocos datos · Ø bienestar 7d · R readiness</span>
+                    </div>
                 </div>
 
             </div>
