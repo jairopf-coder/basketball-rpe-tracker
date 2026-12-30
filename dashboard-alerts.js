@@ -15,7 +15,7 @@
 //     dueña lo lee y lo escribe) y se guarda también en el dispositivo por si no hay conexión.
 //   · Las alertas NO se guardan: se calculan cada vez a partir de los datos. Solo se guarda qué
 //     alertas (sus identificadores, sin nombres ni datos de wellness) estaban cuando se marcó «visto».
-//   · Números: el KPI de Inicio muestra el TOTAL de alertas (_dashAlertsTotal); la insignia de Análisis (barra
+//   · Números: el KPI de Inicio muestra el TOTAL de alertas (_dashAlertsTotal); la insignia de «Inicio» (barra
 //     inferior) y el ICONO de la app muestran las PENDIENTES (_dashAlertsUnseenTotal), el mismo número en los dos,
 //     así que «Marcar como visto por hoy» los limpia. La notificación al guardar una sesión avisa solo de peligro.
 //
@@ -44,7 +44,7 @@ function _dashAlertsValid(rec) {
 function _dashAlertsFirstName(name) { return String(name || '').split(' ')[0]; }
 
 // ── 0. Regla ÚNICA de «alerta A:C» ───────────────────────────────────────────
-// La usan el panel de alertas, el KPI de Inicio, la insignia de Análisis, el icono de la app y
+// La usan el panel de alertas, el KPI de Inicio, la insignia de «Inicio», el icono de la app y
 // la notificación al guardar una sesión, para clasificar a cada jugadora igual en todas partes:
 //   · peligro = ratio por encima de su umbral «alto»; precaución = por encima del «óptimo». El KPI, la insignia
 //     y el icono cuentan TODAS las alertas (peligro y precaución, tendencias de wellness y RPE distinto) con
@@ -110,7 +110,7 @@ RPETracker.prototype._dashAlertsSeenInfo = function(keys) {
 };
 
 // ── 2b. Entradas de las alertas y TOTAL ───────────────────────────────────────
-// Las entradas se construyen en UN solo sitio: las usan Inicio (KPI y panel) y la insignia de Análisis / el icono
+// Las entradas se construyen en UN solo sitio: las usan Inicio (KPI y panel) y la insignia de «Inicio» / el icono
 // de la app, así el número es el mismo en todas partes. `rows` (opcional) son las filas que Inicio ya tiene
 // calculadas ({ player, ratio, out }); sin ellas se calculan aquí con la misma regla: jugadoras activas que hoy
 // entrenan con el grupo y con ratio fiable (_acLevel).
@@ -141,17 +141,17 @@ RPETracker.prototype._dashAlertsUnseenTotal = function() {
     return this._dashAlertsBadgeCounts().unseen;
 };
 
-// Todo lo que necesitan la insignia de Análisis, el badge de «Lesiones» y el icono de la app, calculado en UNA sola
+// Todo lo que necesitan la insignia de «Inicio» y el icono de la app, calculado en UNA sola
 // pasada (antes cada uno repetía el cálculo completo: ratios de las 12 jugadoras y tendencias de wellness).
-//   total: todas las alertas · unseen: las pendientes (sin marcar como vistas hoy) · trend: tendencias de wellness
+//   total: todas las alertas · unseen: las pendientes (sin marcar como vistas hoy)
 RPETracker.prototype._dashAlertsBadgeCounts = function() {
     this._ensureDashAlertsSync();            // carga la marca guardada en el dispositivo antes de decidir
     const a = this._collectDashAlerts(this._dashAlertsInputs());
     const info = a.total ? this._dashAlertsSeenInfo(a.keys) : { seen: false, newCount: 0 };
-    return { total: a.total, unseen: (a.total && !info.seen) ? info.newCount : 0, trend: a.trend.length };
+    return { total: a.total, unseen: (a.total && !info.seen) ? info.newCount : 0 };
 };
 
-// Refresca la insignia de Análisis y el icono de la app (alertas pendientes). Lo llaman escuchas de Firebase (RPE y wellness de jugadoras)
+// Refresca la insignia de «Inicio» y el icono de la app (alertas pendientes). Lo llaman escuchas de Firebase (RPE y wellness de jugadoras)
 // que pueden dispararse durante el arranque, con datos a medio cargar: un fallo aquí NUNCA debe cortar al escucha.
 RPETracker.prototype._refreshAlertBadges = function() {
     if (typeof this._updateNavAlertBadge !== 'function') return;

@@ -498,7 +498,7 @@ test('_dashAlertsInputs separa peligro y precaución, y no cuenta lesionadas, «
     assert.deepStrictEqual(inp.dangerPlayers.map(r => r.player.id), ['p1', 'p5']);
     assert.deepStrictEqual(inp.warnPlayers.map(r => r.player.id), ['p2']);
 });
-console.log('\nTotal de alertas (KPI de Inicio) y pendientes (insignia de Análisis e icono de la app)');
+console.log('\nTotal de alertas (KPI de Inicio) y pendientes (insignia de Inicio e icono de la app)');
 // Escenario: p1 peligro, p2 precaución, p3 bien, p4 sin ratio fiable, p5 peligro pero NO entrena hoy, p6 no es activa
 const totalEnv = (extra = {}) => {
     const t = acEnv({ p1: R(1.8), p2: R(1.4), p3: R(1.0), p4: R(2.2, 'low'), p5: R(1.9), p6: R(2.0) },
@@ -542,27 +542,27 @@ test('un nombre con HTML en los datos de la insignia no afecta al número (solo 
     assert.strictEqual(t._dashAlertsTotal(), 4);   // p1 + p2 + 1 tendencia + 1 RPE (con nombre raro)
 });
 
-// Código REAL de la insignia de Análisis y del icono de la app (app.js), con un DOM y un navegador de mentira
+// Código REAL de la insignia de Inicio y del icono de la app (app.js), con un DOM y un navegador de mentira
 function badgeEnv(total, trend = 0, unseen = total) {
     const appSrc = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
     const push = appSrc.slice(appSrc.indexOf('const PushNotifications = {'), appSrc.indexOf('\n};', appSrc.indexOf('const PushNotifications = {')) + 3);
     const m0 = appSrc.indexOf('    _updateNavAlertBadge() {');
     const method = appSrc.slice(m0, appSrc.indexOf('\n    }\n}', m0) + 6);
     const calls = [];
-    const badge = { textContent: '', style: {} }, inj = { textContent: '', style: {} };
-    const ctx2 = vm.createContext({ console, document: { getElementById: id => ({ bnAlertBadge: badge, bnInjuryBadge: inj })[id] || null },
+    const badge = { textContent: '', style: {} };
+    const ctx2 = vm.createContext({ console, document: { getElementById: id => ({ bnAlertBadge: badge })[id] || null },
         navigator: { setAppBadge: n => calls.push(['set', n]), clearAppBadge: () => calls.push(['clear']) }, window: {} });
     vm.runInContext(push + '\nglobalThis.PN = PushNotifications;\nglobalThis.O = {' + method + '};', ctx2);
     const tracker = ctx2.O;
     tracker.passes = 0; tracker.extraCalcs = 0;
     // UNA sola pasada de cálculo por actualización: si la insignia pidiera algo más por su cuenta, se contaría en extraCalcs
-    tracker._dashAlertsBadgeCounts = () => { tracker.passes++; return { total, unseen, trend }; };
+    tracker._dashAlertsBadgeCounts = () => { tracker.passes++; return { total, unseen }; };
     tracker._dashAlertsUnseenTotal = () => { tracker.extraCalcs++; return unseen; };
     tracker._dashAlertsTotal = () => { tracker.extraCalcs++; return total; };
     tracker._wTrendAlerts = () => { tracker.extraCalcs++; return new Array(trend).fill({}); };
-    return { tracker, badge, inj, calls };
+    return { tracker, badge, calls };
 }
-test('la insignia de Análisis y el icono de la app muestran el MISMO número: las alertas pendientes', () => {
+test('la insignia de Inicio y el icono de la app muestran el MISMO número: las alertas pendientes', () => {
     const { tracker, badge, calls } = badgeEnv(4);                     // sin marcar como vistas: 4 pendientes
     tracker._updateNavAlertBadge();
     assert.strictEqual(badge.textContent, 4); assert.strictEqual(badge.style.display, '');
@@ -585,16 +585,11 @@ test('sin alertas: la insignia se oculta y el icono se limpia', () => {
     tracker._updateNavAlertBadge();
     assert.strictEqual(badge.style.display, 'none'); assert.deepStrictEqual(JSON.parse(JSON.stringify(calls)), [['clear']]);
 });
-test('el badge de «Lesiones» sigue contando solo tendencias de wellness (no se ha tocado)', () => {
-    const { tracker, inj } = badgeEnv(5, 2);
+test('una actualización de la insignia hace UNA sola pasada de cálculo: insignia e icono comparten el número', () => {
+    const { tracker, badge, calls } = badgeEnv(6, 2, 4);
     tracker._updateNavAlertBadge();
-    assert.strictEqual(inj.textContent, 2); assert.strictEqual(inj.style.display, '');
-});
-test('una actualización de la insignia hace UNA sola pasada de cálculo (antes ~3): insignia, badge de Lesiones e icono comparten los números', () => {
-    const { tracker, badge, inj, calls } = badgeEnv(6, 2, 4);
-    tracker._updateNavAlertBadge();
-    assert.strictEqual(tracker.passes, 1); assert.strictEqual(tracker.extraCalcs, 0, 'nada se recalcula por separado');
-    assert.strictEqual(badge.textContent, 4); assert.strictEqual(inj.textContent, 2);
+    assert.strictEqual(tracker.passes, 1); assert.strictEqual(tracker.extraCalcs, 0);
+    assert.strictEqual(badge.textContent, 4);
     assert.deepStrictEqual(JSON.parse(JSON.stringify(calls)), [['set', 4]]);
 });
 test('updateBadge sin cuenta explícita (otros llamadores) calcula las pendientes él mismo', () => {

@@ -288,16 +288,6 @@ test('cajón: Escape lo cierra y devuelve el foco a su botón', () => {
     assert.strictEqual(e.btns[1].focused, 1);
 });
 
-test('cajón: el contador visible de la barra se repite junto a su apartado', () => {
-    const e = loadBottomNav();
-    e.els.bnAlertBadge = makeEl(); e.els.bnAlertBadge.textContent = '3';
-    e.els.bnInjuryBadge = makeEl(); e.els.bnInjuryBadge.style.display = 'none';
-    e.BN.toggleDrawer('carga');
-    assert.ok(e.els.bnMoreBody.innerHTML.includes('<span class="bn-item-badge">3</span>'));
-    e.BN.toggleDrawer('salud');
-    assert.ok(!e.els.bnMoreBody.innerHTML.includes('bn-item-badge'));
-});
-
 test('iconos: el HTML de las etiquetas lleva el emoji de siempre (PC y fallback) y todo item tiene icon', () => {
     const e = loadBottomNav();
     for (const [key, g] of groupsWithItems(e.NM)) for (const item of g.items) {
@@ -384,11 +374,12 @@ test('app.js: la fila de subsecciones centra el chip activo tras redibujarse', (
     assert.ok(/nav-sub-btn\.active/.test(fn) && /scrollLeft/.test(fn));
 });
 
-test('index.html: las insignias siguen con el mismo id (app.js las actualiza): alertas en Carga, lesiones en Salud', () => {
+test('index.html: un solo contador, en Inicio; ni Carga, ni Salud, ni el cajón repiten número', () => {
     const btn = g => (html.match(new RegExp('<button[^>]*data-bn-group="' + g + '"[\\s\\S]*?</button>')) || [''])[0];
-    assert.ok(btn('carga').includes('id="bnAlertBadge"'));
-    assert.ok(btn('salud').includes('id="bnInjuryBadge"'));
-    assert.ok(appJs.includes("getElementById('bnAlertBadge')") && appJs.includes("getElementById('bnInjuryBadge')"));
+    assert.ok(btn('dashboard').includes('id="bnAlertBadge"'));
+    assert.ok(!btn('carga').includes('bn-badge') && !btn('salud').includes('bn-badge'));
+    assert.ok(appJs.includes("getElementById('bnAlertBadge')"));
+    assert.ok(!html.includes('bnInjuryBadge') && !appJs.includes('bnInjuryBadge') && !html.includes('bn-item-badge'));
 });
 
 test('index.html: ya no hay lista de pantallas a mano en el cajón ni espera a "transitionend"', () => {

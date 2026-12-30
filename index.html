@@ -683,20 +683,19 @@
                 onclick="BottomNav.select(this)" aria-label="Inicio — Dashboard principal" aria-current="page">
             <span class="bn-icon" aria-hidden="true"><svg class="ti"><use href="#ti-home"/></svg></span>
             <span class="bn-label">Inicio</span>
+            <span class="bn-badge" id="bnAlertBadge" style="display:none">0</span>
         </button>
         <button class="bottom-nav-btn" data-bn-group="carga"
                 onclick="BottomNav.toggleDrawer('carga')"
                 aria-haspopup="dialog" aria-expanded="false" aria-controls="bnMoreMenu" aria-label="Carga y análisis">
             <span class="bn-icon" aria-hidden="true"><svg class="ti"><use href="#ti-chart-line"/></svg></span>
             <span class="bn-label">Carga</span>
-            <span class="bn-badge" id="bnAlertBadge" style="display:none">0</span>
         </button>
         <button class="bottom-nav-btn" data-bn-group="salud"
                 onclick="BottomNav.toggleDrawer('salud')"
                 aria-haspopup="dialog" aria-expanded="false" aria-controls="bnMoreMenu" aria-label="Salud y lesiones">
             <span class="bn-icon" aria-hidden="true"><svg class="ti"><use href="#ti-heartbeat"/></svg></span>
             <span class="bn-label">Salud</span>
-            <span class="bn-badge" id="bnInjuryBadge" style="display:none">0</span>
         </button>
         <button class="bottom-nav-btn" id="bnMoreBtn" data-bn-group="more"
                 onclick="BottomNav.toggleDrawer('more')" aria-label="Más secciones"
@@ -726,7 +725,6 @@
         _lastView: {},   // última pantalla vista en cada grupo (solo durante la sesión)
         _drawer: null,   // cajón abierto: 'carga' | 'salud' | 'more' | null
         _view: null,     // pantalla actual (se resalta dentro del cajón)
-        _BADGES: { analytics: 'bnAlertBadge', injury: 'bnInjuryBadge' },   // contador de la barra → apartado
 
         // ── Lectura de NavMenu.groups (única fuente de verdad) ─────────────
         _groupOf(viewKey) {
@@ -802,18 +800,12 @@
             const keys = key === 'more' ? this.moreGroups() : [key];
             return keys.flatMap(k => NavMenu.groups[k].items);
         },
-        // Copia el contador visible de la barra junto a su apartado
-        _badgeHtml(view) {
-            const badge = document.getElementById(this._BADGES[view]);
-            if (!badge || badge.style.display === 'none') return '';
-            return `<span class="bn-item-badge">${parseInt(badge.textContent, 10) || 0}</span>`;
-        },
         _itemHtml(item) {
             const { icon: emoji, text } = this._splitLabel(item.label);
             const on = item.view === this._view;
             return `<button type="button" class="bn-more-item${on ? ' active' : ''}"${on ? ' aria-current="page"' : ''} onclick="BottomNav.selectItem('${item.view}')">
                 <span class="bn-more-icon" aria-hidden="true">${this._iconHtml(item.icon, emoji)}</span>
-                <span class="bn-more-label">${text}</span>${this._badgeHtml(item.view)}
+                <span class="bn-more-label">${text}</span>
             </button>`;
         },
         // Una sola cuadrícula, generada desde NavMenu.groups (única fuente de verdad)
