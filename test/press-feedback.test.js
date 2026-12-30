@@ -36,7 +36,7 @@ function rules() {
 const all = rules();
 const withSelector = sel => all.filter(r => r.selectors.includes(sel));
 
-const BUTTONS = ['.btn-filters-toggle', '.btn-icon', '.btn-close'];
+const BUTTONS = ['.btn-icon', '.btn-close'];
 
 console.log('\nBotones');
 
@@ -68,7 +68,7 @@ test('ninguna regla posterior cambia el transform de las reglas :active', () => 
     const lastActive = Math.max(...BUTTONS.map(b => withSelector(`${b}:active:not(:disabled)`)[0].index),
         withSelector('.player-filter-chip:active')[0].index);
     const later = all.filter(r => r.index > lastActive && /transform\s*:/.test(r.body)
-        && r.selectors.some(s => /\.(btn-filters-toggle|btn-icon|btn-close|player-filter-chip)\b(?![-\w])/.test(s)));
+        && r.selectors.some(s => /\.(btn-icon|btn-close|player-filter-chip)\b(?![-\w])/.test(s)));
     assert.deepStrictEqual(later.map(r => r.selectors.join(',')), []);
 });
 

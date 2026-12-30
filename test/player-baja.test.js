@@ -55,7 +55,7 @@ function makeTracker(players) {
     T.toasts = []; T.saved = 0; T.rendered = 0;
     T.showToast = (m, t) => T.toasts.push([m, t]);
     T.savePlayers = () => { T.saved++; };
-    T.renderPlayers = T.renderSessions = T.populatePlayerSelects = () => { T.rendered++; };
+    T.renderPlayers = T.renderSessions = () => { T.rendered++; };
     return T;
 }
 const flush = () => new Promise(r => setTimeout(r, 0));

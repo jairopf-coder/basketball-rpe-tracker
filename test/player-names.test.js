@@ -43,7 +43,7 @@ function makeTracker(players) {
     T.saved = 0;
     T.showToast = (m, t) => T.toasts.push([m, t]);
     T.savePlayers = () => { T.saved++; };
-    T.renderPlayers = T.renderSessions = T.populatePlayerSelects = () => {};
+    T.renderPlayers = T.renderSessions = () => {};
     T.closeModal = id => { T.closed = id; };
     return T;
 }

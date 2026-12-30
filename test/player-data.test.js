@@ -117,7 +117,7 @@ function boot(opts = {}) {
     T.gpsPlayerMap = { oli1: 'p1', oli2: 'p2' };
     T._wellnessPlayerCache = [{ uid: 'uA' }, { uid: 'uB' }];
     T._playerRpeRaw = [{ uid: 'uA', rpe: 7 }, { uid: 'uB', rpe: 6 }];
-    ['renderPlayers', 'renderSessions', 'populatePlayerSelects'].forEach(f => { T[f] = () => renders.push(f); });
+    ['renderPlayers', 'renderSessions'].forEach(f => { T[f] = () => renders.push(f); });
     T._deletePlayerBasic = (id) => { T.__basico = id; };
     return { T, db, store, toasts, confirms, alerts, descargas, renders, ctx };
 }
@@ -215,7 +215,7 @@ test('memoria y copias locales: la jugadora desaparece también de la pantalla y
     assert.deepStrictEqual(JSON.parse(store.sessions).map(s => s.id), ['s3'], 'espejo local de sesiones limpio, incluidas las antiguas');
     assert.deepStrictEqual(JSON.parse(store.injuries), [], 'espejo local de lesiones limpio');
     assert.strictEqual(store['LS:anamnesis_p1'], 'borrado');
-    ['renderPlayers', 'renderSessions', 'populatePlayerSelects'].forEach(f => assert.ok(renders.includes(f), f + ' se refresca'));
+    ['renderPlayers', 'renderSessions'].forEach(f => assert.ok(renders.includes(f), f + ' se refresca'));
 });
 
 console.log('\nFlujo que ve el usuario');

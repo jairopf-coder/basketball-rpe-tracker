@@ -110,7 +110,7 @@ test('deferScripts: añade defer solo a los externos, respeta los demás atribut
 
 test('los scripts en línea del final cargan SIN los paquetes (con defer se ejecutan antes que ellos) y solo registran manejadores', () => {
     const inline = [...html.slice(html.indexOf('</head>')).matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
-    assert.ok(inline.length >= 3);
+    assert.ok(inline.length >= 2);
     const listeners = [];
     const doc = { addEventListener: (ev, fn) => listeners.push(ev), getElementById: () => null, querySelector: () => null, querySelectorAll: () => [],
         documentElement: { style: { setProperty() {} } } };
@@ -122,7 +122,7 @@ test('los scripts en línea del final cargan SIN los paquetes (con defer se ejec
 
 test('los scripts en línea de la página siguen DESPUÉS del paquete del final (mismo orden que antes)', () => {
     const after = html.slice(html.indexOf('app.min.js'));
-    assert.ok((after.match(/<script>/g) || []).length >= 3, 'BottomNav y los demás en línea siguen al final');
+    assert.ok((after.match(/<script>/g) || []).length >= 2, 'BottomNav y los demás en línea siguen al final');
     const before = html.slice(0, html.indexOf('app.min.js'));
     assert.ok(!/const BottomNav\b/.test(before));
 });

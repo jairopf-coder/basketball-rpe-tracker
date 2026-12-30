@@ -397,50 +397,12 @@ header h1 {
     display: block;
 }
 
-/* Advanced Filters */
-.advanced-filters {
-    padding: 1rem 1.5rem;
-    max-width: 1168px;
-    margin: 0 auto;
-    background: var(--bg-surface);
-    border-bottom: 1px solid var(--border);
-    border-radius: 14px;
-}
-
 .sessions-nav-chips {
     max-width: 1168px;
     margin: 0 auto 0.75rem;
     padding: 0 1.5rem;
 }
 .sessions-nav-chips:empty { display: none; }
-
-.filter-row {
-    display: flex;
-    gap: 1rem;
-    margin-bottom: 0.75rem;
-    flex-wrap: wrap;
-}
-
-.filter-row:last-child {
-    margin-bottom: 0;
-}
-
-.search-input {
-    flex: 2;
-    min-width: 250px;
-    padding: 0.75rem 1rem;
-    border: 2px solid var(--border-input);
-    border-radius: 8px;
-    font-size: 1rem;
-    transition: border 0.3s;
-    background: var(--bg-input);
-    color: var(--text-primary);
-}
-
-.search-input:focus {
-    outline: none;
-    border-color: var(--primary);
-}
 
 .filter-select {
     flex: 1;
@@ -471,8 +433,7 @@ header h1 {
     white-space: nowrap;
 }
 
-.date-input,
-.rpe-input {
+.date-input {
     padding: 0.75rem;
     border: 2px solid var(--border-input);
     border-radius: 8px;
@@ -481,14 +442,9 @@ header h1 {
     color: var(--text-primary);
 }
 
-.date-input:focus,
-.rpe-input:focus {
+.date-input:focus {
     outline: none;
     border-color: var(--primary);
-}
-
-.rpe-input {
-    width: 60px;
 }
 
 /* Filters (old, keep for compatibility) */
@@ -527,24 +483,68 @@ header h1 {
     margin: 0 auto;
 }
 
-.session-card {
+.session-group {
     background: var(--bg-surface);
     border-radius: 12px;
-    padding: 0.6rem 1rem;
     margin-bottom: 0.5rem;
     box-shadow: var(--shadow-sm);
-    display: flex;
-    gap: 0.75rem;
-    align-items: center;
-    cursor: pointer;
-    transition: all 0.3s;
 }
 
+.session-summary {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 1rem;
+    min-height: 44px;
+    cursor: pointer;
+    list-style: none;
+}
+.session-summary::-webkit-details-marker { display: none; }
+.session-summary::after {
+    content: "";
+    width: 0.45rem;
+    height: 0.45rem;
+    flex-shrink: 0;
+    border-right: 2px solid var(--text-muted);
+    border-bottom: 2px solid var(--text-muted);
+    transform: rotate(45deg);
+}
+.session-group[open] > .session-summary::after { transform: rotate(-135deg); }
+
+.session-summary-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+.session-summary-date { font-weight: 700; }
+.session-summary-meta { font-size: 0.82rem; color: var(--text-muted); }
+
+.session-rows {
+    list-style: none;
+    margin: 0;
+    padding: 0 1rem 0.35rem;
+}
+.session-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    min-height: 44px;
+    padding: 0.35rem 0;
+    border: 0;
+    border-top: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.session-row-name { flex: 1; }
+.session-row-rpe { font-size: 1.15rem; font-weight: 700; }
+
 @media (hover: hover) {
-    .session-card:hover {
-        transform: translateY(-4px);
-        box-shadow: var(--shadow-md);
-    }
+    .session-row:hover { background: var(--bg-subtle); }
 }
 
 .session-icon {
@@ -564,22 +564,6 @@ header h1 {
 
 .session-icon.match {
     background: rgba(255, 102, 0, 0.1);
-}
-
-.session-info {
-    flex: 1;
-}
-
-.session-type {
-    font-weight: 700;
-    font-size: 1.1rem;
-}
-
-.session-date {
-    color: var(--gray);
-    font-size: 0.9rem;
-    /* .session-type es flex con gap 0: sin este margen el texto queda pegado */
-    margin-left: 0.35rem;
 }
 
 .session-rpe {
@@ -2319,25 +2303,10 @@ button.av-cell:hover { background: var(--bg-subtle); }
         min-width: 56px;
     }
 
-    /* Tarjetas de sesión: más compactas */
-    .session-card {
-        padding: 0.5rem 0.85rem;
-        gap: 0.6rem;
-        border-radius: 10px;
-    }
-
     .session-icon {
         width: 34px;
         height: 34px;
         font-size: 1rem;
-    }
-
-    .session-type {
-        font-size: 0.95rem;
-    }
-
-    .session-date {
-        font-size: 0.8rem;
     }
 
     .session-rpe {
@@ -2353,17 +2322,7 @@ button.av-cell:hover { background: var(--bg-subtle); }
         padding: 0.75rem;
     }
 
-    /* Filtros: en columna */
-    .advanced-filters {
-        padding: 0.75rem;
-    }
-
-    .filter-row {
-        flex-direction: column;
-        gap: 0.5rem;
-    }
-
-    .filter-select, .search-input {
+    .filter-select {
         width: 100%;
         font-size: 0.9rem;
         font-size: max(0.9rem, 16px); /* evita zoom automático en iOS/iPadOS al enfocar */
@@ -2876,33 +2835,6 @@ button.av-cell:hover { background: var(--bg-subtle); }
         padding: 1.5rem 2rem;
     }
 
-    .advanced-filters {
-        padding: 0.85rem 2rem;
-        max-width: 1168px;
-        margin: 0 auto;
-        background: var(--bg-surface);
-        border-bottom: 1px solid var(--border);
-        border-radius: 14px;
-    }
-
-    /* Tarjetas de sesión más limpias */
-    .session-card {
-        border-radius: var(--radius);
-        padding: 0.55rem 1rem;
-        margin-bottom: 0.4rem;
-        box-shadow: var(--shadow-sm);
-        border: var(--border);
-        gap: 0.75rem;
-    }
-
-    @media (hover: hover) {
-        .session-card:hover {
-            transform: none;
-            box-shadow: var(--shadow-hover);
-            border-color: #d0d0d0;
-        }
-    }
-
     .session-icon {
         width: 36px;
         height: 36px;
@@ -2910,8 +2842,6 @@ button.av-cell:hover { background: var(--bg-subtle); }
         border-radius: 8px;
     }
 
-    .session-type { font-size: 0.95rem; }
-    .session-date { font-size: 0.82rem; }
     .session-rpe-number { font-size: 1.6rem; }
 
     /* Stat cards más limpias */
@@ -3006,24 +2936,15 @@ button.av-cell:hover { background: var(--bg-subtle); }
 
     .player-btn-name { font-size: 0.8rem; }
 
-    /* Filtros en una sola línea */
-    .filter-row {
-        flex-wrap: nowrap;
-        gap: 0.75rem;
-    }
-
     /* Inputs y selects más refinados */
-    .search-input,
     .filter-select,
-    .date-input,
-    .rpe-input {
+    .date-input {
         border-color: #e0e0e0;
         border-radius: 8px;
         font-size: 1rem; /* min 16px evita auto-zoom iOS */
         padding: 0.6rem 0.85rem;
     }
 
-    .search-input:focus,
     .filter-select:focus {
         border-color: var(--primary);
         box-shadow: 0 0 0 3px rgba(255,102,0,0.08);
@@ -4843,12 +4764,7 @@ button.db-avail-pill[aria-pressed="true"] { box-shadow: inset 0 0 0 2px currentC
 [data-theme="dark"] .cal-agenda-row:active { background: var(--bg-subtle); }
 [data-theme="dark"] .cal-modal-content { background: var(--bg-surface); }
 
-/* Session cards */
-[data-theme="dark"] .session-card { background: var(--bg-surface); }
-[data-theme="dark"] .session-card:hover { background: var(--bg-elevated); }
-
 /* Session detail */
-[data-theme="dark"] .session-info { background: var(--bg-subtle); }
 
 /* Dashboard */
 /* (fondo de .db-player-bar en modo oscuro definido más abajo, junto al resto de reglas del ratio A:C) */
@@ -5124,12 +5040,6 @@ button.db-avail-pill[aria-pressed="true"] { box-shadow: inset 0 0 0 2px currentC
     vertical-align: middle;
     margin-right: 0.35rem;
     flex-shrink: 0;
-}
-.session-type {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0;
 }
 
 /* ===== DARK MODE ADDITIONS (Batch 2) ===== */
@@ -5902,49 +5812,6 @@ details[open] .ewma-toggle-hint { display: none; }
     margin-left: 2px;
 }
 [data-theme="dark"] .chart-chip-ratio { background: rgba(255,255,255,0.08); }
-
-/* Collapsible filters toggle button */
-.btn-filters-toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 0.5rem 1rem;
-    border: 1.5px solid var(--border);
-    border-radius: 8px;
-    background: var(--bg-surface);
-    color: var(--text);
-    font-size: 0.875rem;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: border-color 0.15s, background 0.15s;
-}
-.btn-filters-toggle:hover { border-color: var(--primary); }
-.btn-filters-toggle.has-active-filters {
-    border-color: var(--primary);
-    background: rgba(255,102,0,0.07);
-    color: var(--primary);
-    font-weight: 600;
-}
-.filter-row--always { margin-bottom: 0; }
-.advanced-filters-panel {
-    border-top: 1px solid var(--border);
-    padding-top: 0.75rem;
-    margin-top: 0.75rem;
-    animation: fadeSlideDown 0.18s ease;
-}
-@keyframes fadeSlideDown {
-    from { opacity: 0; transform: translateY(-6px); }
-    to   { opacity: 1; transform: translateY(0); }
-}
-.filters-badge {
-    background: var(--primary);
-    color: #fff;
-    border-radius: 10px;
-    padding: 1px 6px;
-    font-size: 0.7rem;
-    font-weight: 700;
-    line-height: 1.4;
-}
 
 /* ===== BOTTOM NAV BAR — MÓVIL ===== */
 .bottom-nav {
@@ -9824,11 +9691,6 @@ textarea:focus-visible,
 /* Feedback al pulsar (botones y chips). Va casi al final a propósito: gana a los :hover por orden
    (los de botón llevan además :not(:disabled), que les da más especificidad).
    La transición corta solo afecta al momento de pulsar; al soltar vuelve con la transición base. */
-.btn-filters-toggle:active:not(:disabled) {
-    transform: scale(0.97);
-    transition-duration: 0.1s;
-}
-
 .btn-icon:active:not(:disabled),
 .btn-close:active:not(:disabled) {
     transform: scale(0.9);

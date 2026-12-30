@@ -44,7 +44,6 @@ test('botones de solo icono con aria-label: mapa de calor, nav del detalle, micr
     const tl = read('team-load.js').match(/<button[^>]*id="tl(Prev|Next)Week"[^>]*>/g);
     assert.strictEqual(tl.length, 2);
     tl.forEach(b => assert.ok(/btn-ui btn-ui--icon btn-ui--sm/.test(b) && /aria-label="Semana (anterior|siguiente)"/.test(b)));
-    assert.ok(/<button id="clearFilters" class="btn-ui btn-ui--icon"[^>]*aria-label="Limpiar filtros"/.test(html));
     read('app-sessions.js').match(/<button[^>]*sd-nav-btn[\s\S]*?<\/button>/g).forEach(b => assert.ok(/aria-label="Jugadora (anterior|siguiente)"/.test(b)));
     assert.ok(/btn-ui--icon btn-ui--sm" onclick="window\.rpeTracker\?\.generateTeamWeeklyReport\(\)"[^>]*aria-label="Informe de equipo"/.test(read('microciclo.js')));
 });
