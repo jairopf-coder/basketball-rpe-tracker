@@ -1253,23 +1253,15 @@ class RPETracker {
     // ========== BATCH 3: NAV ALERT BADGE ==========
 
     _updateNavAlertBadge() {
-        // UNA sola pasada para los tres números (antes: ratios y tendencias calculados 3 veces por actualización)
+        // UNA sola pasada de cálculo (antes: ratios y tendencias calculados 3 veces por actualización)
         const counts = this._dashAlertsBadgeCounts();
         const alertCount = counts.unseen;   // alertas pendientes (sin marcar como vistas hoy); el KPI de Inicio muestra el total
 
-        // Bottom-nav "Análisis" badge: el mismo número que el icono de la app (PushNotifications.updateBadge lo vuelve a escribir)
+        // Insignia de «Inicio», donde se leen y se marcan las alertas (PushNotifications.updateBadge la vuelve a escribir)
         const alertBadge = document.getElementById('bnAlertBadge');
         if (alertBadge) {
             alertBadge.textContent = alertCount;
             alertBadge.style.display = alertCount > 0 ? '' : 'none';
-        }
-
-        // Drawer "Lesiones" badge (injury / wellness trend)
-        const injBadge = document.getElementById('bnInjuryBadge');
-        if (injBadge) {
-            const total = counts.trend;
-            injBadge.textContent = total;
-            injBadge.style.display = total > 0 ? '' : 'none';
         }
 
         // Update PWA app icon badge with the pending (unseen) alerts
