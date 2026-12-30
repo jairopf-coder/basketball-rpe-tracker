@@ -1131,6 +1131,10 @@ const GPS_RADAR_AXES = [
 // métrica derivada (no es una columna directa del CSV); se calcula
 // aparte en _getGpsCompareCardValue.
 const GPS_COMPARE_CARDS = [
+    // Cargas (gps-loads.js): % sobre lo habitual de cada jugadora
+    { key: 'total', label: 'C.GPS',           unit: '', decimals: 0, special: 'load' },
+    { key: 'metab', label: 'C.Metabólica',    unit: '', decimals: 0, special: 'load' },
+    { key: 'neuro', label: 'C.Neuromuscular', unit: '', decimals: 0, special: 'load' },
     { key: 'playTimeMin',   label: 'Tiempo de actividad', unit: 'min',   decimals: 1 },
     { key: 'distPerMin',    label: 'Dist. por minuto de actividad', unit: 'm/min', decimals: 1, calc: true },
     { key: 'distanceM',     label: 'Distancia recorrida', unit: 'm',    decimals: 0 },
@@ -1279,6 +1283,23 @@ RPETracker.prototype._gpsBarsToggleTeamAvg = function(checked) {
     if (container) this._renderGpsRadarTab(container);
 };
 
+// Sesiones de una jugadora en el contexto elegido: la de la sesión
+// seleccionada (como mucho una) o las del rango de fechas.
+RPETracker.prototype._getGpsBarsSessions = function(playerId) {
+    if (this._gpsBarsModeCtx === 'session') {
+        const selected = this._getTeamSessionOptions().find(s => s.id === this._gpsBarsSessionId);
+        const found = selected && (this.sessions || []).find(s =>
+            s.playerId === playerId && s.date === selected.date && (s.type || '') === (selected.type || '')
+        );
+        return found ? [found] : [];
+    }
+    const range = this._gpsBarsRange || '30';
+    const cutoff = range === 'all' ? null : new Date(Date.now() - parseInt(range, 10) * 86400000);
+    return this._applyGpsTypeFilter(this.sessions || [])
+        .filter(s => s.playerId === playerId)
+        .filter(s => !cutoff || new Date(s.date) >= cutoff);
+};
+
 // Calcula el valor de UNA métrica para UNA jugadora (o la media del
 // equipo si playerId es null), en el contexto elegido (sesión o
 // rango). Reutiliza calculateGpsIntensityIndex para el caso especial
@@ -1289,56 +1310,47 @@ RPETracker.prototype._getGpsBarsValue = function(metricDef, playerId) {
     const perPlayerValues = [];
 
     targetPlayers.forEach(pid => {
-        let value = null;
-
-        if (this._gpsBarsModeCtx === 'session') {
-            const selected = this._getTeamSessionOptions().find(s => s.id === this._gpsBarsSessionId);
-            if (!selected) return;
-            const sessionForPlayer = (this.sessions || []).find(s =>
-                s.playerId === pid && s.date === selected.date && (s.type || '') === (selected.type || '')
-            );
-            if (!sessionForPlayer) return;
-
+        const values = [];
+        this._getGpsBarsSessions(pid).forEach(s => {
             if (metricDef.special === 'iio') {
                 if (typeof this.calculateGpsIntensityIndex === 'function') {
-                    const iio = this.calculateGpsIntensityIndex(pid, sessionForPlayer.id);
-                    if (iio) value = iio.score;
+                    const iio = this.calculateGpsIntensityIndex(pid, s.id);
+                    if (iio) values.push(iio.score);
                 }
-            } else if (this.gpsData && this.gpsData[sessionForPlayer.id]) {
-                const gps = this.gpsData[sessionForPlayer.id][pid];
-                if (gps && gps[metricDef.key] != null) value = gps[metricDef.key];
+            } else {
+                const gps = this.gpsData && this.gpsData[s.id] ? this.gpsData[s.id][pid] : null;
+                if (gps && gps[metricDef.key] != null) values.push(gps[metricDef.key]);
             }
-        } else {
-            const range = this._gpsBarsRange || '30';
-            const cutoff = range === 'all' ? null : new Date(Date.now() - parseInt(range, 10) * 86400000);
-            const playerSessions = this._applyGpsTypeFilter(this.sessions || [])
-                .filter(s => s.playerId === pid)
-                .filter(s => !cutoff || new Date(s.date) >= cutoff);
-
-            const values = [];
-            playerSessions.forEach(s => {
-                if (metricDef.special === 'iio') {
-                    if (typeof this.calculateGpsIntensityIndex === 'function') {
-                        const iio = this.calculateGpsIntensityIndex(pid, s.id);
-                        if (iio) values.push(iio.score);
-                    }
-                } else {
-                    const gps = this.gpsData && this.gpsData[s.id] ? this.gpsData[s.id][pid] : null;
-                    if (gps && gps[metricDef.key] != null) values.push(gps[metricDef.key]);
-                }
-            });
-            if (values.length > 0) {
-                value = metricDef.agg === 'avg'
-                    ? values.reduce((a, b) => a + b, 0) / values.length
-                    : values.reduce((a, b) => a + b, 0);
-            }
-        }
-
-        if (value !== null) perPlayerValues.push(value);
+        });
+        if (values.length === 0) return;
+        const sum = values.reduce((a, b) => a + b, 0);
+        perPlayerValues.push(metricDef.agg === 'avg' ? sum / values.length : sum);
     });
 
     if (perPlayerValues.length === 0) return null;
     return perPlayerValues.reduce((a, b) => a + b, 0) / perPlayerValues.length;
+};
+
+// Las tres cargas de un "lado": siempre la MEDIA (sumar porcentajes no
+// tiene sentido). Devuelve { total, metab, neuro }, cada una
+// { value, preliminary } o null.
+RPETracker.prototype._getGpsCompareLoads = function(playerId) {
+    const targetPlayers = playerId ? [playerId] : this.activePlayers.map(p => p.id);
+    const perPlayer = targetPlayers.map(pid =>
+        this._getGpsBarsSessions(pid).map(s => this.calculateGpsLoads(pid, s.id))
+    );
+    const average = loads => loads.length ? {
+        value: loads.reduce((a, l) => a + l.value, 0) / loads.length,
+        preliminary: loads.some(l => l.preliminary)
+    } : null;
+
+    const result = {};
+    ['total', 'metab', 'neuro'].forEach(key => {
+        result[key] = average(perPlayer
+            .map(sessions => average(sessions.map(l => l[key]).filter(Boolean)))
+            .filter(Boolean));
+    });
+    return result;
 };
 
 // Cabecera de la comparativa: nombre + posición de cada lado, con su
@@ -1481,6 +1493,25 @@ RPETracker.prototype._getGpsCompareCardValue = function(cardDef, playerId) {
     return metricDef ? this._getGpsBarsValue(metricDef, playerId) : null;
 };
 
+// Valores de todas las tarjetas, por tarjeta y lado: { value, preliminary }.
+// Las cargas se calculan una sola vez por lado.
+RPETracker.prototype._getGpsCompareRows = function(sides) {
+    const loads = sides.map(side => this._getGpsCompareLoads(side.id));
+    return GPS_COMPARE_CARDS.map(cardDef => ({
+        cardDef,
+        cells: sides.map((side, i) => cardDef.special === 'load'
+            ? loads[i][cardDef.key] || { value: null, preliminary: false }
+            : { value: this._getGpsCompareCardValue(cardDef, side.id), preliminary: false })
+    }));
+};
+
+// Qué significan los números de las cargas (y el *, solo si aparece).
+RPETracker.prototype._getGpsCompareLoadNote = function(rows) {
+    const preliminary = rows.some(row => row.cells.some(c => c.preliminary));
+    return 'Habitual de cada jugadora: C.GPS 200; C.Metabólica y C.Neuromuscular 100.'
+        + (preliminary ? ' * Preliminar: menos de 5 sesiones anteriores.' : '');
+};
+
 // Tarjetas de comparación cara a cara: valor grande a cada lado y un
 // círculo dual en el centro con el % de diferencia (lado derecho vs
 // izquierdo), igual patrón visual para las 2-6 tarjetas elegidas.
@@ -1490,8 +1521,10 @@ RPETracker.prototype._getGpsCompareCardValue = function(cardDef, playerId) {
 RPETracker.prototype._renderGpsCompareCards = function(sides) {
     const single = sides.length === 1;
 
-    const cardsHTML = GPS_COMPARE_CARDS.map(cardDef => {
-        const values = sides.map(side => this._getGpsCompareCardValue(cardDef, side.id));
+    const rows = this._getGpsCompareRows(sides);
+    const cardsHTML = rows.map(({ cardDef, cells }) => {
+        const values = cells.map(c => c.value);
+        const marks = cells.map(c => c.preliminary ? '*' : '');
         const fmt = v => v == null ? '—' : v.toFixed(cardDef.decimals).replace(/\.0+$/, cardDef.decimals > 0 ? '' : '');
 
         if (single) {
@@ -1502,7 +1535,7 @@ RPETracker.prototype._renderGpsCompareCards = function(sides) {
                         ${esc(cardDef.label)}
                     </div>
                     <div style="text-align:center;font-size:1.4rem;font-weight:800;color:var(--text-primary);">
-                        ${intOnly}${decOnly ? `<span style="font-size:0.85rem;font-weight:600;">.${decOnly}</span>` : ''}
+                        ${intOnly}${decOnly ? `<span style="font-size:0.85rem;font-weight:600;">.${decOnly}</span>` : ''}${marks[0]}
                         ${cardDef.unit ? `<div style="font-size:0.64rem;font-weight:600;color:var(--text-secondary);">${esc(cardDef.unit)}</div>` : ''}
                     </div>
                 </div>`;
@@ -1525,14 +1558,14 @@ RPETracker.prototype._renderGpsCompareCards = function(sides) {
                 </div>
                 <div style="display:flex;align-items:center;justify-content:center;gap:14px;">
                     <div style="text-align:right;font-size:1.4rem;font-weight:800;color:var(--text-primary);min-width:58px;">
-                        ${intLeft}${decLeft ? `<span style="font-size:0.85rem;font-weight:600;">.${decLeft}</span>` : ''}
+                        ${intLeft}${decLeft ? `<span style="font-size:0.85rem;font-weight:600;">.${decLeft}</span>` : ''}${marks[0]}
                         ${cardDef.unit ? `<div style="font-size:0.64rem;font-weight:600;color:var(--text-secondary);">${esc(cardDef.unit)}</div>` : ''}
                     </div>
                     <div style="width:54px;height:54px;flex-shrink:0;border-radius:50%;border:4px solid ${sides[0].color};border-right-color:${sides[1].color};border-bottom-color:${sides[1].color};display:flex;align-items:center;justify-content:center;font-size:0.68rem;font-weight:700;color:var(--text-primary);">
                         ${diffLabel}
                     </div>
                     <div style="text-align:left;font-size:1.4rem;font-weight:800;color:var(--text-primary);min-width:58px;">
-                        ${intRight}${decRight ? `<span style="font-size:0.85rem;font-weight:600;">.${decRight}</span>` : ''}
+                        ${intRight}${decRight ? `<span style="font-size:0.85rem;font-weight:600;">.${decRight}</span>` : ''}${marks[1]}
                         ${cardDef.unit ? `<div style="font-size:0.64rem;font-weight:600;color:var(--text-secondary);">${esc(cardDef.unit)}</div>` : ''}
                     </div>
                 </div>
@@ -1552,6 +1585,7 @@ RPETracker.prototype._renderGpsCompareCards = function(sides) {
             <div class="gps-compare-cards-grid">
                 ${cardsHTML}
             </div>
+            <p style="margin:10px 0 0;font-size:0.72rem;color:var(--text-secondary);">${this._getGpsCompareLoadNote(rows)}</p>
         </div>`;
 };
 
@@ -1601,13 +1635,11 @@ RPETracker.prototype._printGpsCompareReport = function() {
 
     const titleNames = sides.map(s => s.name).join(sides.length === 2 ? ' vs ' : '');
 
-    const rowsHTML = GPS_COMPARE_CARDS.map(cardDef => {
-        const values = sides.map(side => this._getGpsCompareCardValue(cardDef, side.id));
-        const fmt = v => v == null ? '—' : v.toFixed(cardDef.decimals).replace(/\.0+$/, cardDef.decimals > 0 ? '' : '') + (cardDef.unit ? ' ' + cardDef.unit : '');
-        if (sides.length === 1) {
-            return `<tr><td>${esc(cardDef.label)}</td><td style="text-align:right;font-weight:700;">${fmt(values[0])}</td></tr>`;
-        }
-        return `<tr><td>${esc(cardDef.label)}</td><td style="text-align:right;font-weight:700;">${fmt(values[0])}</td><td style="text-align:right;font-weight:700;">${fmt(values[1])}</td></tr>`;
+    const rows = this._getGpsCompareRows(sides);
+    const rowsHTML = rows.map(({ cardDef, cells }) => {
+        const fmt = c => c.value == null ? '—' : c.value.toFixed(cardDef.decimals) + (c.preliminary ? '*' : '') + (cardDef.unit ? ' ' + cardDef.unit : '');
+        const tds = cells.map(c => `<td style="text-align:right;font-weight:700;">${fmt(c)}</td>`).join('');
+        return `<tr><td>${esc(cardDef.label)}</td>${tds}</tr>`;
     }).join('');
 
     const tableHead = sides.length === 1
@@ -1656,6 +1688,7 @@ RPETracker.prototype._printGpsCompareReport = function() {
         <thead>${tableHead}</thead>
         <tbody>${rowsHTML}</tbody>
     </table>
+    <p style="color:#666;font-size:0.8em;">${this._getGpsCompareLoadNote(rows)}</p>
     <div class="footer">Generado el ${new Date().toLocaleDateString('es-ES', { day: '2-digit', month: 'long', year: 'numeric' })} — Load Ctrl</div>
 </body>
 </html>`;
