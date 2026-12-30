@@ -241,7 +241,7 @@
     };
 
     RPETracker.prototype._pdRefrescarPantallas = function () {
-        ['renderPlayers', 'renderSessions', 'populatePlayerSelects'].forEach(f => {
+        ['renderPlayers', 'renderSessions'].forEach(f => {
             try { if (typeof this[f] === 'function') this[f](); } catch (e) { console.error('[player-data] ' + f, e); }
         });
         try { if (this.currentView === 'dashboard' && typeof this.renderDashboard === 'function') this.renderDashboard(); } catch (e) { /* pantalla no disponible */ }

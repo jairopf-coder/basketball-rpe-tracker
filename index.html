@@ -40,7 +40,7 @@
         @keyframes splashColor { from { color: #8a8a93; } }
         @keyframes splashPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
     </style>
-    <link rel="stylesheet" href="styles.min.css?v=v143-b375">
+    <link rel="stylesheet" href="styles.min.css?v=v143-b376">
 
     <!-- Dark mode aplicado inmediatamente para evitar flash blanco -->
     <script>
@@ -62,8 +62,8 @@
     <script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
     <script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
     <script defer src="firebase-config.js"></script>
-    <script defer src="app-core.min.js?v=v143-b375"></script>
-    <meta name="staff-bundle" content="app-staff.min.js?v=v143-b375">
+    <script defer src="app-core.min.js?v=v143-b376"></script>
+    <meta name="staff-bundle" content="app-staff.min.js?v=v143-b376">
 </head>
 <body>
     <!-- Pantalla de carga: primer hijo del body para pintarse en cuanto el parser llega aquí. La retira auth.js -->
@@ -187,60 +187,6 @@
             <!-- Navegación por chips: Mes → Semana → Jugadora(s) -->
             <div id="sessionsNavChips" class="sessions-nav-chips"></div>
 
-            <!-- Advanced Filters -->
-            <div class="advanced-filters">
-                <div class="filter-row filter-row--always">
-                    <input type="text" id="searchSessions" placeholder="🔍 Buscar por jugadora o incidencias..." class="search-input">
-                    <select id="sortSessions" class="filter-select">
-                        <option value="date-desc">📅 Más reciente</option>
-                        <option value="date-asc">📅 Más antiguo</option>
-                        <option value="rpe-desc">💪 RPE Mayor</option>
-                        <option value="rpe-asc">💪 RPE Menor</option>
-                        <option value="player">👤 Por jugadora</option>
-                    </select>
-                    <button class="btn-filters-toggle" id="filtersToggleBtn" onclick="window.toggleAdvancedFilters()">
-                        Filtros <span id="filtersActiveBadge" class="filters-badge" style="display:none">0</span> <span id="filtersArrow">▾</span>
-                    </button>
-                </div>
-
-                <div id="advancedFiltersPanel" class="advanced-filters-panel" style="display:none">
-                    <div class="filter-row">
-                        <!-- Batch: sustituido por chips arriba (#sessionsPlayerChips). Se
-                             mantiene oculto por compatibilidad/reversión rápida. -->
-                        <select id="playerFilter" class="filter-select" style="display:none">
-                            <option value="all">Todas las jugadoras</option>
-                        </select>
-                        <select id="typeFilter" class="filter-select">
-                            <option value="all">Todos los tipos</option>
-                            <option value="training">🏀 Entrenamientos</option>
-                            <option value="match">🏟️ Partidos</option>
-                            <option value="shooting">🎯 Tiro</option>
-                            <option value="gym">🏋️ Gym</option>
-                        </select>
-                    </div>
-                    
-                    <div class="filter-row">
-                        <div class="filter-group">
-                            <label>Desde:</label>
-                            <input type="date" id="dateFrom" class="date-input">
-                        </div>
-                        <div class="filter-group">
-                            <label>Hasta:</label>
-                            <input type="date" id="dateTo" class="date-input">
-                        </div>
-                        <div class="filter-group">
-                            <label>RPE mín:</label>
-                            <input type="number" id="rpeMin" min="1" max="10" class="rpe-input">
-                        </div>
-                        <div class="filter-group">
-                            <label>RPE máx:</label>
-                            <input type="number" id="rpeMax" min="1" max="10" class="rpe-input">
-                        </div>
-                        <button id="clearFilters" class="btn-ui btn-ui--icon" style="margin-left: auto;" title="Limpiar filtros" aria-label="Limpiar filtros"><svg class="ti" aria-hidden="true" focusable="false"><use href="#ti-refresh"/></svg></button>
-                    </div>
-                </div>
-            </div>
-            
             <main id="sessionList" class="session-list">
                 <!-- Se llenará dinámicamente -->
             </main>
@@ -682,39 +628,7 @@
         </div>
     </div>
 
-    <script defer src="app.min.js?v=v143-b375"></script>
-    <script>
-        function toggleAdvancedFilters() {
-            const panel = document.getElementById('advancedFiltersPanel');
-            const arrow = document.getElementById('filtersArrow');
-            const open = panel.style.display === 'none';
-            panel.style.display = open ? '' : 'none';
-            arrow.textContent = open ? '▴' : '▾';
-        }
-
-        function updateFiltersBadge() {
-            const fields = ['dateFrom','dateTo','rpeMin','rpeMax'];
-            const selects = ['playerFilter','typeFilter'];
-            let count = fields.filter(id => document.getElementById(id)?.value).length;
-            count += selects.filter(id => document.getElementById(id)?.value !== 'all').length;
-            if (document.getElementById('searchSessions')?.value) count++;
-            const badge = document.getElementById('filtersActiveBadge');
-            if (badge) { badge.textContent = count; badge.style.display = count > 0 ? '' : 'none'; }
-            const toggleBtn = document.getElementById('filtersToggleBtn');
-            if (toggleBtn) toggleBtn.classList.toggle('has-active-filters', count > 0);
-        }
-
-        document.addEventListener('DOMContentLoaded', () => {
-            document.getElementById('advancedFiltersPanel')?.querySelectorAll('input, select').forEach(el => {
-                el.addEventListener('change', updateFiltersBadge);
-                el.addEventListener('input', updateFiltersBadge);
-            });
-            document.getElementById('searchSessions')?.addEventListener('input', updateFiltersBadge);
-            // Re-run badge update after clearFilters
-            document.getElementById('clearFilters')?.addEventListener('click', () => setTimeout(updateFiltersBadge, 0));
-        });
-    </script>
-
+    <script defer src="app.min.js?v=v143-b376"></script>
     <!-- ===== BOTTOM NAV BAR (móvil ≤640px) — Inicio · Carga · Salud · Más =====
          · Carga, Salud y Más abren el mismo cajón (#bnMoreMenu) con los apartados de su grupo.
            #navSubBar solo se usa en PC.

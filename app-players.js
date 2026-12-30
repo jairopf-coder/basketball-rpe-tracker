@@ -195,7 +195,6 @@ RPETracker.prototype._doAddPlayer = function(name, number, lastName) {
     this.players.push(player);
     this.savePlayers();
     this.renderPlayers();
-    this.populatePlayerSelects();
     this.closeModal('addPlayerModal');
     this.showToast('✅ Jugadora añadida correctamente', 'success');
 };
@@ -256,7 +255,6 @@ RPETracker.prototype._deletePlayerBasic = function(playerId) {
         this.saveSessions();
         this.renderPlayers();
         this.renderSessions();
-        this.populatePlayerSelects();
         this.showToast('🗑️ Jugadora eliminada', 'info');
     });
 };
@@ -506,15 +504,6 @@ RPETracker.prototype._bindPlayerCardToggle = function(container) {
     });
 };
 
-RPETracker.prototype.populatePlayerSelects = function() {
-    const filterSelect = document.getElementById('playerFilter');
-    
-    if (filterSelect) {
-        filterSelect.innerHTML = '<option value="all">Todas las jugadoras</option>' +
-            this.players.map(p => `<option value="${p.id}">${esc(this.playerDisplayName(p))}${p.number ? ` #${esc(p.number)}` : ''}</option>`).join('');
-    }
-};
-
 RPETracker.prototype.filterPlayersList = function(value) {
     const clearBtn = document.getElementById('playerSearchClear');
     if (clearBtn) clearBtn.style.display = value ? 'flex' : 'none';
@@ -598,7 +587,6 @@ RPETracker.prototype._applyEditPlayer = function(player) {
     this.savePlayers();
     this.renderPlayers();
     this.renderSessions();
-    this.populatePlayerSelects();
     this.closeModal('editPlayerModal');
     this.showToast('✅ Jugadora actualizada correctamente');
 };
@@ -697,7 +685,6 @@ RPETracker.prototype._confirmBulkImportPlayers = function() {
     if (added.length) {
         this.savePlayers();
         this.renderPlayers();
-        this.populatePlayerSelects();
     }
 
     document.getElementById('bulkImportOverlay')?.remove();
@@ -820,7 +807,6 @@ RPETracker.prototype._confirmReviewPlayerNames = function() {
         this.savePlayers();
         this.renderPlayers();
         this.renderSessions();
-        this.populatePlayerSelects();
         this.showToast(`✅ ${result.changed} jugadora(s) actualizada(s)`, 'success');
     } else {
         this.showToast('No había cambios que guardar', 'info');
@@ -917,7 +903,6 @@ RPETracker.prototype._confirmPlayerBaja = function(playerId) {
     this.savePlayers();
     this.renderPlayers();
     this.renderSessions();
-    this.populatePlayerSelects();
     this.showToast(`🚪 ${this.playerFullName(player)} dada de baja (último día: ${this._fechaES(date)})`, 'success');
 };
 
@@ -936,7 +921,6 @@ RPETracker.prototype.reactivatePlayer = function(playerId) {
         this.savePlayers();
         this.renderPlayers();
         this.renderSessions();
-        this.populatePlayerSelects();
         this.showToast(`↩️ ${this.playerFullName(player)} reactivada`, 'success');
     });
 };

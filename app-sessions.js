@@ -496,20 +496,6 @@ RPETracker.prototype.selectDuration = function(duration) {
     document.getElementById('sessionDuration').value = duration;
 };
 
-RPETracker.prototype.getBasicFilteredSessions = function() {
-    let filtered = [...this.sessions];
-    
-    if (this.currentPlayerFilter !== 'all') {
-        filtered = filtered.filter(s => s.playerId === this.currentPlayerFilter);
-    }
-    
-    if (this.currentTypeFilter !== 'all') {
-        filtered = filtered.filter(s => s.type === this.currentTypeFilter);
-    }
-    
-    return filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
-};
-
 // ── Navegación por chips: Mes → Semana → Jugadora(s) ──────────────────────
 
 // Devuelve, de más reciente a más antiguo, solo los meses que tienen
@@ -661,10 +647,7 @@ RPETracker.prototype.renderSessions = function() {
 
     this._renderSessionsNavChips();
     
-    // Use advanced filtering if available
-    const filteredSessions = typeof this.getFilteredAndSortedSessions === 'function' 
-        ? this.getFilteredAndSortedSessions()
-        : this.getBasicFilteredSessions();
+    const filteredSessions = this.getFilteredAndSortedSessions();
     
     if (filteredSessions.length === 0) {
         listContainer.innerHTML = '';
@@ -672,10 +655,7 @@ RPETracker.prototype.renderSessions = function() {
         // Mensaje distinto si está vacío solo por el límite de "últimos 7
         // días" (sin ningún otro filtro activo) y sí hay historial más atrás.
         const noFiltersActive = !this._sessionsMonthFilter && !this._sessionsWeekFilter
-            && !document.getElementById('dateFrom')?.value && !document.getElementById('dateTo')?.value
-            && (!this._sessionsPlayerFilter || this._sessionsPlayerFilter.size === 0)
-            && this.currentPlayerFilter === 'all' && this.currentTypeFilter === 'all'
-            && !document.getElementById('searchSessions')?.value;
+            && (!this._sessionsPlayerFilter || this._sessionsPlayerFilter.size === 0);
         const hasOlderHistory = noFiltersActive && this.sessions.length > 0;
         const emptyIcon = emptyState.querySelector('.empty-icon');
         const emptyTitle = emptyState.querySelector('h3');
@@ -694,64 +674,95 @@ RPETracker.prototype.renderSessions = function() {
     
     emptyState.classList.remove('active');
     
-    const sorted = filteredSessions;
-    
-    listContainer.innerHTML = sorted.map(session => {
-        const player = this.players.find(p => p.id === session.playerId);
-        const playerName = player ? player.name : 'Desconocida';
-
-        // Batch 2: time badge — solo HOY/AYER aportan urgencia real;
-        // a partir de 2 días la fecha corta ya es suficiente y no se duplica info.
-        const sessionDate = new Date(session.date);
-        const today = new Date(); today.setHours(0,0,0,0);
-        const yesterday = new Date(today); yesterday.setDate(yesterday.getDate() - 1);
-        sessionDate.setHours(0,0,0,0);
-        let timeBadge = '';
-        if (sessionDate.getTime() === today.getTime()) {
-            timeBadge = '<span class="session-time-badge badge-today">HOY</span>';
-        } else if (sessionDate.getTime() === yesterday.getTime()) {
-            timeBadge = '<span class="session-time-badge badge-yesterday">AYER</span>';
-        }
-
-        // Fecha corta: L/M/X/J/V/S/D-DD/MM/AA (usa session.timeOfDay, el dato
-        // real guardado, en vez de adivinar el turno por la hora del reloj).
-        const _wd = ['D','L','M','X','J','V','S'][sessionDate.getDay()];
-        const _dd = String(sessionDate.getDate()).padStart(2,'0');
-        const _mm = String(sessionDate.getMonth()+1).padStart(2,'0');
-        const _yy = String(sessionDate.getFullYear()).slice(-2);
-        const shortDate = `${_wd}-${_dd}/${_mm}/${_yy}`;
-
-        // El icono de la izquierda ya identifica Entrenamiento y Partido, asi que su
-        // texto sobra. Tiro / Gym / Recuperacion conservan el texto: sus iconos son
-        // menos evidentes. getSessionTypeName() devuelve 'Entrenamiento' por defecto
-        // (mismo criterio que el icono, que por defecto es el de entrenamiento).
-        const _typeName = this.getSessionTypeName(session.type);
-        const typeLabel = (_typeName === 'Entrenamiento' || _typeName === 'Partido') ? '' : ` - ${esc(_typeName)}`;
-        const timeIcon = session.timeOfDay === 'morning' ? '☀️' : '🌙';
-
-        return `
-            <div class="session-card" onclick="window.rpeTracker?.showSessionDetail('${session.id}')">
-                <div class="session-icon ${session.type}" title="${esc(_typeName)}" aria-label="${esc(_typeName)}">
-                    ${{training:'🏀',match:'🏟️',shooting:'🎯',gym:'🏋️',recovery:'💪'}[session.type] || '🏀'}
-                </div>
-                <div class="session-info">
-                    <div class="session-type">
-                        ${player ? PlayerTokens.avatar(player, 18, '0.55rem', 'session-player-token') : ''}
-                        ${esc(playerName)}${typeLabel}
-                        ${timeBadge}
-                        <span class="session-date">- ${shortDate} - ${timeIcon}</span>
-                    </div>
-                </div>
-                <div class="session-rpe">
-                    <span class="session-rpe-number" style="color: ${this.getRPEColor(session.rpe)}">${session.rpe}</span>
-                    <span class="session-rpe-label">RPE</span>
-                </div>
-            </div>
-        `;
+    // Solo la sesión más reciente sale abierta; lo que la usuaria abra o cierre se respeta al repintar
+    listContainer.innerHTML = this._groupSessions(filteredSessions).map((group, index) => {
+        const open = this._sessionOpen?.has(group.key) ? this._sessionOpen.get(group.key) : index === 0;
+        return this._sessionGroupHTML(group, open);
     }).join('');
 
     // Batch 3: keep nav badge in sync
     if (typeof this._updateNavAlertBadge === 'function') this._updateNavAlertBadge();
+};
+
+// ── Historial agrupado por sesión (fecha + turno + tipo) ──────────────────────
+RPETracker.prototype._sessionKey = function(session) {
+    return `${session.date.slice(0, 10)}_${session.timeOfDay || 'unknown'}_${session.type || 'training'}`;
+};
+
+// Sesiones de la más reciente a la más antigua (el mismo día, la tarde antes que la mañana)
+RPETracker.prototype._groupSessions = function(sessions) {
+    const groups = new Map();
+    sessions.forEach(s => {
+        const key = this._sessionKey(s);
+        if (!groups.has(key)) groups.set(key, { key, date: s.date, timeOfDay: s.timeOfDay, type: s.type || 'training', items: [] });
+        groups.get(key).items.push(s);
+    });
+    const order = g => `${g.date.slice(0, 10)}_${g.timeOfDay === 'afternoon' ? 1 : 0}`;
+    return [...groups.values()].sort((a, b) => order(b).localeCompare(order(a)));
+};
+
+// Las jugadoras fuera del grupo ese día no cuentan en la media (si solo se ven ellas, se muestra la suya)
+RPETracker.prototype._sessionAvgRpe = function(items) {
+    const team = this.getTeamSessions(items);
+    const values = (team.length ? team : items).map(s => Number(s.rpe)).filter(v => v > 0);
+    return values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
+};
+
+RPETracker.prototype._sessionDateHTML = function(dateValue) {
+    const date = new Date(dateValue);
+    const day = toLocalISODate(date);
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    let badge = '';
+    if (day === toLocalISODate(new Date())) badge = '<span class="session-time-badge badge-today">HOY</span>';
+    else if (day === toLocalISODate(yesterday)) badge = '<span class="session-time-badge badge-yesterday">AYER</span>';
+    const weekday = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'][date.getDay()];
+    const pad = n => String(n).padStart(2, '0');
+    return `${weekday} ${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${String(date.getFullYear()).slice(-2)}${badge}`;
+};
+
+RPETracker.prototype._sessionRowHTML = function(session) {
+    const player = this.players.find(p => p.id === session.playerId);
+    return `<li><button type="button" class="session-row" onclick="window.rpeTracker?.showSessionDetail('${session.id}')">
+        ${player ? PlayerTokens.avatar(player, 18, '0.55rem', 'session-player-token') : ''}
+        <span class="session-row-name">${esc(player ? player.name : 'Desconocida')}</span>
+        <span class="session-row-rpe" style="color:${this.getRPEColor(session.rpe)}">${esc(session.rpe)}</span>
+    </button></li>`;
+};
+
+RPETracker.prototype._sessionGroupHTML = function(group, open) {
+    const icon = {training:'🏀',match:'🏟️',shooting:'🎯',gym:'🏋️',recovery:'💪'}[group.type] || '🏀';
+    const turn = group.timeOfDay === 'morning' ? 'Mañana' : 'Tarde';
+    const count = group.items.length;
+    const avg = this._sessionAvgRpe(group.items);
+    const playerName = s => this.players.find(p => p.id === s.playerId)?.name || 'Desconocida';
+    // Como antes: el icono ya dice Entrenamiento o Partido; Tiro, Gym y Recuperación llevan texto
+    const typeName = this.getSessionTypeName(group.type);
+    const typeText = typeName === 'Entrenamiento' || typeName === 'Partido' ? '' : ` · ${typeName}`;
+    const rows = [...group.items]
+        .sort((a, b) => playerName(a).localeCompare(playerName(b)))
+        .map(s => this._sessionRowHTML(s)).join('');
+
+    return `<details class="session-group" data-key="${esc(group.key)}"${open ? ' open' : ''}>
+        <summary class="session-summary" onclick="window.rpeTracker?._rememberSessionToggle(this.parentElement)">
+            <span class="session-icon ${esc(group.type)}" role="img" aria-label="${esc(typeName)}">${icon}</span>
+            <span class="session-summary-text">
+                <span class="session-summary-date">${this._sessionDateHTML(group.date)}</span>
+                <span class="session-summary-meta">${turn}${esc(typeText)} · ${count} ${count === 1 ? 'jugadora' : 'jugadoras'}</span>
+            </span>
+            <span class="session-rpe">
+                <span class="session-rpe-number" style="color:${avg === null ? 'inherit' : this.getRPEColor(Math.round(avg))}">${avg === null ? '—' : avg.toFixed(1)}</span>
+                <span class="session-rpe-label">${count === 1 ? 'RPE' : 'RPE medio'}</span>
+            </span>
+        </summary>
+        <ul class="session-rows">${rows}</ul>
+    </details>`;
+};
+
+// El clic llega antes de que <details> cambie, así que el estado nuevo es el contrario del actual
+RPETracker.prototype._rememberSessionToggle = function(details) {
+    if (!this._sessionOpen) this._sessionOpen = new Map();
+    this._sessionOpen.set(details.dataset.key, !details.open);
 };
 
 RPETracker.prototype.showSessionDetail = function(id) {
@@ -788,9 +799,9 @@ RPETracker.prototype.showSessionDetail = function(id) {
     // Fase 3A: grupo de sesiones "hermanas" (misma sesión de equipo: fecha+turno+tipo),
     // para poder navegar Anterior/Siguiente editando minutos jugadora a jugadora.
     // Mismo criterio de agrupación que countUniqueSessions/getUniqueSessions.
-    const groupKey = `${session.date.slice(0,10)}_${session.timeOfDay || 'unknown'}_${session.type || 'training'}`;
+    const groupKey = this._sessionKey(session);
     const siblingSessions = this.sessions
-        .filter(s => `${s.date.slice(0,10)}_${s.timeOfDay || 'unknown'}_${s.type || 'training'}` === groupKey)
+        .filter(s => this._sessionKey(s) === groupKey)
         .map(s => {
             const p = this.players.find(pl => pl.id === s.playerId);
             return { id: s.id, name: p ? p.name : 'Desconocida' };
@@ -1160,133 +1171,29 @@ RPETracker.prototype.updateEditRPEDisplay = function(value) {
     rpeBar.innerHTML = html;
 };
 
-RPETracker.prototype.setupSearchAndFilters = function() {
-    const searchInput = document.getElementById('searchSessions');
-    const sortSelect = document.getElementById('sortSessions');
-    const dateFromInput = document.getElementById('dateFrom');
-    const dateToInput = document.getElementById('dateTo');
-    const rpeMinInput = document.getElementById('rpeMin');
-    const rpeMaxInput = document.getElementById('rpeMax');
-    
-    if (searchInput) {
-        searchInput.addEventListener('input', () => this.renderSessions());
-    }
-    
-    if (sortSelect) {
-        sortSelect.addEventListener('change', () => this.renderSessions());
-    }
-    
-    if (dateFromInput) dateFromInput.addEventListener('change', () => this.renderSessions());
-    if (dateToInput) dateToInput.addEventListener('change', () => this.renderSessions());
-    if (rpeMinInput) rpeMinInput.addEventListener('change', () => this.renderSessions());
-    if (rpeMaxInput) rpeMaxInput.addEventListener('change', () => this.renderSessions());
-};
-
 RPETracker.prototype.getFilteredAndSortedSessions = function() {
     let filtered = [...this.sessions];
-    
-    // Player filter (select clásico, oculto — se mantiene por compatibilidad)
-    if (this.currentPlayerFilter !== 'all') {
-        filtered = filtered.filter(s => s.playerId === this.currentPlayerFilter);
-    }
 
-    // Player filter (chips nuevos, multi-selección). Si hay chips
-    // seleccionados, se combinan con el filtro anterior (ambos deben
-    // cumplirse, pero en la práctica solo se usa uno de los dos a la vez).
+    // Chips de jugadora (multi-selección; ninguno marcado = todas)
     if (this._sessionsPlayerFilter && this._sessionsPlayerFilter.size > 0) {
         filtered = filtered.filter(s => this._sessionsPlayerFilter.has(s.playerId));
     }
-    
-    // Type filter
-    if (this.currentTypeFilter !== 'all') {
-        filtered = filtered.filter(s => s.type === this.currentTypeFilter);
-    }
-    
-    // Search text
-    const searchText = document.getElementById('searchSessions')?.value.toLowerCase();
-    if (searchText) {
-        filtered = filtered.filter(s => {
-            const player = this.players.find(p => p.id === s.playerId);
-            const playerName = player ? player.name.toLowerCase() : '';
-            const notes = (s.notes || '').toLowerCase();
-            return playerName.includes(searchText) || notes.includes(searchText);
-        });
-    }
-    
-    // Date range (filtro manual "Desde/Hasta" del panel avanzado)
-    const dateFrom = document.getElementById('dateFrom')?.value;
-    const dateTo = document.getElementById('dateTo')?.value;
-    
-    if (dateFrom) {
-        const fromDate = new Date(dateFrom);
-        filtered = filtered.filter(s => new Date(s.date) >= fromDate);
-    }
-    
-    if (dateTo) {
-        const toDate = new Date(dateTo);
-        toDate.setHours(23, 59, 59);
-        filtered = filtered.filter(s => new Date(s.date) <= toDate);
-    }
 
-    // Chips de mes/semana. Si hay una semana seleccionada, filtra a esos
-    // 7 días exactos; si solo hay un mes (sin semana), filtra a ese mes
-    // completo. Se ignoran si el usuario ya está usando Desde/Hasta manual.
-    if (!dateFrom && !dateTo && this._sessionsWeekFilter) {
+    // Chips de mes/semana; sin ninguno, solo los últimos 7 días para no cargar todo el historial
+    if (this._sessionsWeekFilter) {
         const { start, end } = this._sessionsWeekFilter;
         filtered = filtered.filter(s => { const d = new Date(s.date); return d >= start && d <= end; });
-    } else if (!dateFrom && !dateTo && this._sessionsMonthFilter) {
+    } else if (this._sessionsMonthFilter) {
         const { year, month } = this._sessionsMonthFilter;
         filtered = filtered.filter(s => { const d = new Date(s.date); return d.getFullYear() === year && d.getMonth() === month; });
-    } else if (!dateFrom && !dateTo && !this._sessionsMonthFilter && !this._sessionsWeekFilter) {
-        // Sin ningún filtro de fecha activo: por defecto solo los últimos
-        // 7 días, para no cargar cientos de tarjetas de golpe. El usuario
-        // navega al historial completo eligiendo un mes.
+    } else {
         const sevenDaysAgo = new Date();
         sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
         sevenDaysAgo.setHours(0, 0, 0, 0);
         filtered = filtered.filter(s => new Date(s.date) >= sevenDaysAgo);
     }
-    
-    // RPE range
-    const rpeMin = document.getElementById('rpeMin')?.value;
-    const rpeMax = document.getElementById('rpeMax')?.value;
-    
-    if (rpeMin) {
-        filtered = filtered.filter(s => s.rpe >= parseInt(rpeMin));
-    }
-    
-    if (rpeMax) {
-        filtered = filtered.filter(s => s.rpe <= parseInt(rpeMax));
-    }
-    
-    // Sort
-    const sortBy = document.getElementById('sortSessions')?.value || 'date-desc';
-    
-    switch(sortBy) {
-        case 'date-asc':
-            filtered.sort((a, b) => new Date(a.date) - new Date(b.date));
-            break;
-        case 'date-desc':
-            filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
-            break;
-        case 'rpe-asc':
-            filtered.sort((a, b) => a.rpe - b.rpe);
-            break;
-        case 'rpe-desc':
-            filtered.sort((a, b) => b.rpe - a.rpe);
-            break;
-        case 'player':
-            filtered.sort((a, b) => {
-                const playerA = this.players.find(p => p.id === a.playerId);
-                const playerB = this.players.find(p => p.id === b.playerId);
-                const nameA = playerA ? playerA.name : '';
-                const nameB = playerB ? playerB.name : '';
-                return nameA.localeCompare(nameB);
-            });
-            break;
-    }
-    
-    return filtered;
+
+    return filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
 };
 
 

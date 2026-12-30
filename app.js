@@ -247,8 +247,6 @@ class RPETracker {
         this.wellnessData = this.loadWellnessData();
         this.currentSessionId = null;
         this.currentView = 'dashboard';
-        this.currentPlayerFilter = 'all';
-        this.currentTypeFilter = 'all';
         this.calendarYear = new Date().getFullYear();
         this.calendarMonth = new Date().getMonth();
         this.injuries = [];
@@ -274,7 +272,6 @@ class RPETracker {
         this.renderSessions();
         this.setDefaultDateTime();
         if (document.getElementById('rpeValue')) this.updateRPEDisplay(5);
-        this.populatePlayerSelects();
 
         // Inicializar módulo de lesiones
         if (typeof this.initializeInjuryManagement === 'function') {
@@ -403,17 +400,6 @@ class RPETracker {
         // Delete session
         document.getElementById('deleteSessionBtn').addEventListener('click', () => this.deleteCurrentSession());
         
-        // Filters
-        document.getElementById('playerFilter').addEventListener('change', (e) => {
-            this.currentPlayerFilter = e.target.value;
-            this.renderSessions();
-        });
-        
-        document.getElementById('typeFilter').addEventListener('change', (e) => {
-            this.currentTypeFilter = e.target.value;
-            this.renderSessions();
-        });
-        
         // Close modal on background click
         document.querySelectorAll('.modal').forEach(modal => {
             modal.addEventListener('click', (e) => {
@@ -458,24 +444,6 @@ class RPETracker {
         document.getElementById('cancelEditPlayerBtn')?.addEventListener('click', () => this.closeModal('editPlayerModal'));
         document.getElementById('editPlayerForm')?.addEventListener('submit', (e) => this.handleEditPlayerSubmit(e));
         
-        // Search and filters
-        document.getElementById('clearFilters')?.addEventListener('click', () => {
-            document.getElementById('searchSessions').value = '';
-            document.getElementById('dateFrom').value = '';
-            document.getElementById('dateTo').value = '';
-            document.getElementById('rpeMin').value = '';
-            document.getElementById('rpeMax').value = '';
-            this.currentPlayerFilter = 'all';
-            this.currentTypeFilter = 'all';
-            document.getElementById('playerFilter').value = 'all';
-            document.getElementById('typeFilter').value = 'all';
-            this._sessionsMonthFilter = null;
-            this._sessionsWeekFilter = null;
-            if (this._sessionsPlayerFilter) this._sessionsPlayerFilter.clear();
-            this.renderSessions();
-        });
-        
-        setTimeout(() => { if (typeof this.setupSearchAndFilters === "function") this.setupSearchAndFilters(); }, 0);
     }
 
     switchView(viewName) {
@@ -854,7 +822,6 @@ class RPETracker {
                 this.players = updatedPlayers;
                 this._ensurePlayerColors();
                 this.renderPlayers();
-                this.populatePlayerSelects();
                 this._scheduleRender('sessions');
                 this._scheduleRender('dashboard');
                 if (window._devMode) console.log('🔄 Jugadores actualizados desde Firebase');
