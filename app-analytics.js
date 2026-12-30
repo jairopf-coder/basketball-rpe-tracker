@@ -130,36 +130,8 @@ RPETracker.prototype._renderRpePlanVsReal = function() {
             deltaColor = '#4caf50';
         }
 
-        rows.push({
-            date: s.date,
-            dateObj,
-            player,
-            planSlot,
-            rpe: s.rpe,
-            delta,
-            absDelta,
-            isMismatch,
-            isHighMismatch,
-            deltaIcon,
-            deltaColor,
-            slot
-        });
+        rows.push({ session: s, player, planSlot, delta, isMismatch, isHighMismatch, deltaIcon, deltaColor });
     });
-
-    rows.sort((a, b) => b.dateObj - a.dateObj);
-
-    const mismatches = rows.filter(r => r.isMismatch).length;
-    const highMismatches = rows.filter(r => r.isHighMismatch).length;
-
-    const fmtDate = d => {
-        const dateOnly = String(d).slice(0, 10);
-        const obj = new Date(dateOnly + 'T12:00:00');
-        if (isNaN(obj.getTime())) return d;
-        const dd = String(obj.getDate()).padStart(2, '0');
-        const mm = String(obj.getMonth() + 1).padStart(2, '0');
-        return `${dd}/${mm}`;
-    };
-    const fmtSlot = s => s === 'morning' ? '🌅 Mañana' : '🌆 Tarde';
 
     // Player filter state (stored on instance)
     const filterPlayer = this._pvr_playerFilter || 'all';
@@ -173,35 +145,17 @@ RPETracker.prototype._renderRpePlanVsReal = function() {
         .map(p => `<option value="${p.id}"${filterPlayer === p.id ? ' selected' : ''}>${esc(this.playerLabel(p))}</option>`)
         .join('');
 
-    const tableRows = filteredRows.length === 0
-        ? `<tr><td colspan="6" class="pvr-empty">Sin sesiones con plan asignado en el período seleccionado</td></tr>`
-        : filteredRows.map(r => `
-        <tr class="pvr-row${r.isMismatch ? ' pvr-row--mismatch' : ''}${r.isHighMismatch ? ' pvr-row--high' : ''}">
-            <td class="pvr-date">${fmtDate(r.date)}</td>
-            <td class="pvr-player">
-                ${PlayerTokens.avatar(r.player, 20, '0.6rem')}
-                <span>${esc(r.player.name.split(' ')[0])}</span>
-            </td>
-            <td class="pvr-slot">${fmtSlot(r.slot)}</td>
-            <td class="pvr-plan">
-                <span class="pvr-intensity pvr-intensity--${r.planSlot.intensity}">${r.planSlot.intensityLabel}</span>
-                <span class="pvr-rpe-val">${r.planSlot.plannedRpe}</span>
-            </td>
-            <td class="pvr-real">
-                <span class="pvr-rpe-val pvr-rpe-real">${r.rpe}</span>
-            </td>
-            <td class="pvr-delta" style="color:${r.deltaColor}">
-                <span class="pvr-delta-icon">${r.deltaIcon}</span>
-                <span class="pvr-delta-val">${r.delta > 0 ? '+' : ''}${r.delta}</span>
-            </td>
-        </tr>`).join('');
+    // Las 5 sesiones más recientes con plan; solo la última sale abierta
+    const rowBySession = new Map(filteredRows.map(r => [r.session, r]));
+    const groupsHTML = this._groupSessions(filteredRows.map(r => r.session)).slice(0, 5).map((group, index) => {
+        const key = `pvr:${group.key}`;
+        const open = this._sessionOpen?.has(key) ? this._sessionOpen.get(key) : index === 0;
+        return this._pvrGroupHTML(key, group, group.items.map(s => rowBySession.get(s)), open);
+    }).join('');
 
     return `
     <div class="an-section-title-row">
         <h4 class="an-section-title">📋 RPE Planificado vs. Percibido</h4>
-        ${mismatches > 0 ? `<span class="pvr-summary-badge pvr-summary-badge--warn">⚠️ ${mismatches} desajuste${mismatches !== 1 ? 's' : ''} ≥2 pts</span>` : ''}
-        ${highMismatches > 0 ? `<span class="pvr-summary-badge pvr-summary-badge--crit">🔴 ${highMismatches} crítico${highMismatches !== 1 ? 's' : ''} ≥3 pts</span>` : ''}
-        ${mismatches === 0 && rows.length > 0 ? `<span class="pvr-summary-badge pvr-summary-badge--ok">✅ Sin desajustes</span>` : ''}
     </div>
     ${!hasPlan ? `
     <div class="pvr-no-plan">
@@ -223,21 +177,53 @@ RPETracker.prototype._renderRpePlanVsReal = function() {
             <span style="color:#f44336">▲▼ ≥3 pts (crítico)</span>
         </span>
     </div>
-    <div class="pvr-table-wrap">
-        <table class="pvr-table">
-            <thead>
-                <tr>
-                    <th>Fecha</th>
-                    <th>Jugadora</th>
-                    <th>Sesión</th>
-                    <th>RPE Plan</th>
-                    <th>RPE Real</th>
-                    <th>Δ</th>
-                </tr>
-            </thead>
-            <tbody>${tableRows}</tbody>
-        </table>
-    </div>`}`;
+    ${groupsHTML || '<p class="pvr-empty">Sin sesiones con plan para esta jugadora</p>'}`}`;
+};
+
+// Cabecera: lo común a toda la sesión (fecha, turno y plan) y cuántas jugadoras se desajustan
+RPETracker.prototype._pvrGroupHTML = function(key, group, rows, open) {
+    const { planSlot } = rows[0];
+    const turn = group.timeOfDay === 'afternoon' ? 'Tarde' : 'Mañana';
+    const typeName = this.getSessionTypeName(group.type);
+    const typeText = typeName === 'Entrenamiento' || typeName === 'Partido' ? '' : ` · ${typeName}`;
+    const icon = {training:'🏀',match:'🏟️',shooting:'🎯',gym:'🏋️',recovery:'💪'}[group.type] || '🏀';
+    const mismatches = rows.filter(r => r.isMismatch).length;
+    const color = rows.some(r => r.isHighMismatch) ? '#f44336' : mismatches ? '#ff9800' : '#4caf50';
+
+    const body = [...rows]
+        .sort((a, b) => a.player.name.localeCompare(b.player.name))
+        .map(r => `
+        <tr class="pvr-row${r.isMismatch ? ' pvr-row--mismatch' : ''}${r.isHighMismatch ? ' pvr-row--high' : ''}">
+            <td class="pvr-player">
+                ${PlayerTokens.avatar(r.player, 20, '0.6rem')}
+                <span>${esc(r.player.name.split(' ')[0])}</span>
+            </td>
+            <td class="pvr-rpe-val">${esc(r.session.rpe)}</td>
+            <td class="pvr-delta" style="color:${r.deltaColor}">
+                <span class="pvr-delta-icon">${r.deltaIcon}</span>
+                <span>${r.delta > 0 ? '+' : ''}${r.delta}</span>
+            </td>
+        </tr>`).join('');
+
+    return `<details class="session-group" data-key="${esc(key)}"${open ? ' open' : ''}>
+        <summary class="session-summary" onclick="window.rpeTracker?._rememberSessionToggle(this.parentElement)">
+            <span class="session-icon ${esc(group.type)}" role="img" aria-label="${esc(typeName)}">${icon}</span>
+            <span class="session-summary-text">
+                <span class="session-summary-date">${this._sessionDateHTML(group.date)}</span>
+                <span class="session-summary-meta">${turn}${esc(typeText)} · Plan ${planSlot.plannedRpe} (${planSlot.intensityLabel})</span>
+            </span>
+            <span class="session-rpe">
+                <span class="session-rpe-number" style="color:${color}">${mismatches || '✓'}</span>
+                <span class="session-rpe-label">${mismatches === 0 ? 'en plan' : mismatches === 1 ? 'desajuste' : 'desajustes'}</span>
+            </span>
+        </summary>
+        <div class="pvr-table-wrap">
+            <table class="pvr-table">
+                <thead><tr><th>Jugadora</th><th>RPE real</th><th>Diferencia</th></tr></thead>
+                <tbody>${body}</tbody>
+            </table>
+        </div>
+    </details>`;
 };
 
 RPETracker.prototype._pvrSetFilter = function(playerId) {

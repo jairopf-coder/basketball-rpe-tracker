@@ -7978,18 +7978,6 @@ details[open] .ewma-toggle-hint { display: none; }
     margin-bottom: 0.75rem;
 }
 .an-section-title-row .an-section-title { margin: 0; }
-.pvr-summary-badge {
-    font-size: 0.72rem;
-    font-weight: 600;
-    padding: 0.15rem 0.6rem;
-    border-radius: 10px;
-}
-.pvr-summary-badge--warn { background: #fff3e0; color: #e65100; }
-.pvr-summary-badge--crit { background: #ffebee; color: #c62828; }
-.pvr-summary-badge--ok   { background: rgba(76,175,80,0.12); color: #2e7d32; }
-[data-theme="dark"] .pvr-summary-badge--warn { background: rgba(230,81,0,0.18);   color: #ffcc80; }
-[data-theme="dark"] .pvr-summary-badge--crit { background: rgba(198,40,40,0.18);  color: #ef9a9a; }
-[data-theme="dark"] .pvr-summary-badge--ok   { background: rgba(76,175,80,0.18);  color: #a5d6a7; }
 
 .pvr-no-plan {
     font-size: 0.82rem;
@@ -8071,9 +8059,8 @@ details[open] .ewma-toggle-hint { display: none; }
     box-shadow: 0 2px 4px rgba(0,0,0,0.35);
 }
 /* Columnas numéricas (RPE Plan, RPE Real, Δ): cabecera y datos centrados */
-.pvr-table thead th:nth-child(4),
-.pvr-table thead th:nth-child(5),
-.pvr-table thead th:nth-child(6) {
+.pvr-table thead th:nth-child(2),
+.pvr-table thead th:nth-child(3) {
     text-align: center;
 }
 .pvr-table tbody tr { border-bottom: 1px solid var(--border-color); }
@@ -8085,33 +8072,23 @@ details[open] .ewma-toggle-hint { display: none; }
 [data-theme="dark"] .pvr-row--mismatch { background: rgba(255,152,0,0.08); }
 [data-theme="dark"] .pvr-row--high     { background: rgba(244,67,54,0.10); }
 
-.pvr-date   { white-space: nowrap; color: var(--text-secondary); font-size: 0.75rem; }
 .pvr-player { font-weight: 500; white-space: nowrap; }
 .pvr-player .player-token-dot { vertical-align: middle; margin-right: 0.35rem; }
-.pvr-slot   { font-size: 0.75rem; color: var(--text-secondary); white-space: nowrap; }
-.pvr-plan   { text-align: center; }
-.pvr-plan .pvr-intensity { margin-right: 0.4rem; }
-.pvr-real   { text-align: center; }
 .pvr-delta  { text-align: center; font-weight: 700; white-space: nowrap; }
 .pvr-delta .pvr-delta-icon { margin-right: 0.25rem; }
 .pvr-delta-icon { font-size: 0.65rem; }
-.pvr-rpe-val     { font-weight: 600; color: var(--text-primary); }
-.pvr-rpe-real    {}
+.pvr-rpe-val     { font-weight: 600; color: var(--text-primary); text-align: center; }
 
-.pvr-intensity {
-    font-size: 0.68rem;
-    font-weight: 600;
-    padding: 0.1rem 0.45rem;
-    border-radius: 6px;
+/* Sesiones plegables dentro del bloque de análisis: separadas por una línea, sin tarjeta dentro de tarjeta */
+#rpePlanVsRealBlock .session-group {
+    margin: 0;
+    box-shadow: none;
+    border-radius: 0;
+    background: transparent;
+    border-top: 1px solid var(--border);
 }
-.pvr-intensity--low    { background: rgba(33,150,243,0.12);  color: #1565c0; }
-.pvr-intensity--medium { background: rgba(255,152,0,0.12);   color: #e65100; }
-.pvr-intensity--high   { background: rgba(244,67,54,0.12);   color: #c62828; }
-.pvr-intensity--max    { background: rgba(156,39,176,0.12);  color: #6a1b9a; }
-[data-theme="dark"] .pvr-intensity--low    { background: rgba(33,150,243,0.2);  color: #90caf9; }
-[data-theme="dark"] .pvr-intensity--medium { background: rgba(255,152,0,0.2);   color: #ffcc80; }
-[data-theme="dark"] .pvr-intensity--high   { background: rgba(244,67,54,0.2);   color: #ef9a9a; }
-[data-theme="dark"] .pvr-intensity--max    { background: rgba(156,39,176,0.2);  color: #ce93d8; }
+#rpePlanVsRealBlock .session-summary { padding-left: 0; padding-right: 0; }
+
 
 .pvr-empty {
     padding: 1rem;
@@ -8125,10 +8102,6 @@ details[open] .ewma-toggle-hint { display: none; }
     .pvr-table { font-size: 0.75rem; }
     .pvr-table thead th,
     .pvr-table tbody td { padding: 0.4rem 0.5rem; }
-    /* Ocultar la columna "Sesión" en iPhone: cabecera (3er <th>) y celda
-       (.pvr-slot) se ocultan juntas para que no se desalineen entre sí. */
-    .pvr-table thead th:nth-child(3),
-    .pvr-slot { display: none; }
     .db-presession-btn { font-size: 0.72rem; padding: 0.35rem 0.65rem; }
 }
 
