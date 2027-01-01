@@ -431,6 +431,9 @@ RPETracker.prototype._flushRender = function(kind) {
     } else if (kind === 'dashboard') {
         if (this.currentView === 'dashboard' && typeof this.renderDashboard === 'function') this.renderDashboard();
         else if (typeof this._refreshAlertBadges === 'function') this._refreshAlertBadges();
+    } else if (kind === 'teamload' && this.currentView === 'teamload') {
+        if (typeof this.renderTeamLoad === 'function') this.renderTeamLoad();
+        if (typeof this.renderMicrociclo === 'function') this.renderMicrociclo();
     }
 };
 
