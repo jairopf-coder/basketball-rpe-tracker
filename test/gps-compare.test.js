@@ -63,3 +63,37 @@ assert.ok(!T._getGpsCompareLoadNote(rows).includes('*'), 'sin preliminares no ha
 const html = T._renderGpsCompareCards([{ id: 'c', color: '#000' }]);
 assert.ok(html.includes('C.Neuromuscular') && html.includes('Habitual de cada jugadora'));
 console.log('  ✅ tarjetas de carga y nota');
+
+// Orden guardado: primero el guardado; las nuevas detrás; claves raras fuera
+vm.runInContext('globalThis.order = gpsOrderCards; globalThis.move = gpsMoveCard', ctx);
+const cards = ['a', 'b', 'c', 'd'].map(key => ({ key }));
+const keys = list => Array.from(list, c => c.key).join('');
+assert.strictEqual(keys(ctx.order(cards, [])), 'abcd');
+assert.strictEqual(keys(ctx.order(cards, ['c', 'x', 'a'])), 'cabd');
+
+// Mover sin sacar del DOM la tarjeta arrastrada
+function grid(text) {
+    const parent = { children: [] };
+    parent.insertBefore = (node, ref) => {
+        assert.notStrictEqual(node, parent.dragged, 'la arrastrada no se mueve');
+        parent.children.splice(parent.children.indexOf(node), 1);
+        const i = ref ? parent.children.indexOf(ref) : parent.children.length;
+        parent.children.splice(i, 0, node);
+    };
+    parent.children = [...text].map(key => ({
+        key, parentNode: parent,
+        get nextSibling() { return parent.children[parent.children.indexOf(this) + 1] || null; }
+    }));
+    return parent;
+}
+[['b', 'e', 'acdeb'], ['d', 'a', 'dabce'], ['a', 'b', 'bacde'], ['e', 'd', 'abced']].forEach(([from, to, expected]) => {
+    const g = grid('abcde');
+    g.dragged = g.children.find(c => c.key === from);
+    ctx.move(g.dragged, g.children.find(c => c.key === to));
+    assert.strictEqual(keys(g.children), expected, `${from} → ${to}`);
+});
+
+// El orden guardado llega a las tarjetas (y por tanto al informe)
+ctx.localStorage = { getItem: () => JSON.stringify(['jumps', 'total']) };
+assert.deepStrictEqual(Array.from(T._getGpsCompareRows([{ id: 'a' }]).slice(0, 3), r => r.cardDef.key), ['jumps', 'total', 'metab']);
+console.log('  ✅ orden guardado y movimiento de tarjetas');
