@@ -1237,7 +1237,10 @@ RPETracker.prototype._renderGpsRadarTab = function(container) {
         ` : this._renderGpsCompareHead(sides) + this._renderGpsCompareCards(sides)}
     `;
 
-    if (sides.length >= 1) requestAnimationFrame(() => this._drawGpsRadarChart(sides));
+    if (sides.length >= 1) {
+        this._initGpsCardSort(document.querySelector('.gps-compare-cards-grid'));
+        requestAnimationFrame(() => this._drawGpsRadarChart(sides));
+    }
 };
 
 RPETracker.prototype._gpsBarsSetModeCtx = function(ctx) {
@@ -1497,7 +1500,7 @@ RPETracker.prototype._getGpsCompareCardValue = function(cardDef, playerId) {
 // Las cargas se calculan una sola vez por lado.
 RPETracker.prototype._getGpsCompareRows = function(sides) {
     const loads = sides.map(side => this._getGpsCompareLoads(side.id));
-    return GPS_COMPARE_CARDS.map(cardDef => ({
+    return gpsOrderCards(GPS_COMPARE_CARDS, this._loadGpsCardOrder()).map(cardDef => ({
         cardDef,
         cells: sides.map((side, i) => cardDef.special === 'load'
             ? loads[i][cardDef.key] || { value: null, preliminary: false }
@@ -1525,13 +1528,15 @@ RPETracker.prototype._renderGpsCompareCards = function(sides) {
     const cardsHTML = rows.map(({ cardDef, cells }) => {
         const values = cells.map(c => c.value);
         const marks = cells.map(c => c.preliminary ? '*' : '');
+        const handle = `<button type="button" class="gps-card-handle" aria-label="Mover ${esc(cardDef.label)}. Arrastra o usa las flechas">${Icon.html('grip-vertical')}</button>`;
         const fmt = v => v == null ? '—' : v.toFixed(cardDef.decimals).replace(/\.0+$/, cardDef.decimals > 0 ? '' : '');
 
         if (single) {
             const [intOnly, decOnly] = fmt(values[0]).split('.');
             return `
-                <div class="gps-compare-card-cell" style="background:var(--bg-subtle);border-radius:10px;padding:14px 10px;">
-                    <div style="text-align:center;font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--text-secondary);margin-bottom:0.6rem;">
+                <div class="gps-compare-card-cell" data-card="${cardDef.key}" style="background:var(--bg-subtle);border-radius:10px;padding:14px 10px;">
+                    ${handle}
+                    <div style="text-align:center;padding:0 32px;font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--text-secondary);margin-bottom:0.6rem;">
                         ${esc(cardDef.label)}
                     </div>
                     <div style="text-align:center;font-size:1.4rem;font-weight:800;color:var(--text-primary);">
@@ -1552,8 +1557,9 @@ RPETracker.prototype._renderGpsCompareCards = function(sides) {
         }
 
         return `
-            <div class="gps-compare-card-cell" style="background:var(--bg-subtle);border-radius:10px;padding:14px 10px;">
-                <div style="text-align:center;font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--text-secondary);margin-bottom:0.6rem;">
+            <div class="gps-compare-card-cell" data-card="${cardDef.key}" style="background:var(--bg-subtle);border-radius:10px;padding:14px 10px;">
+                    ${handle}
+                <div style="text-align:center;padding:0 32px;font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--text-secondary);margin-bottom:0.6rem;">
                     ${esc(cardDef.label)}
                 </div>
                 <div style="display:flex;align-items:center;justify-content:center;gap:14px;">
@@ -1574,7 +1580,8 @@ RPETracker.prototype._renderGpsCompareCards = function(sides) {
 
     return `
         <div class="gps-an-chart-card" style="background:var(--bg-surface);border-radius:12px;padding:16px;box-shadow:var(--shadow-sm,0 1px 3px rgba(0,0,0,0.08));margin-bottom:16px;">
-            <div style="display:flex;justify-content:flex-end;margin-bottom:4px;">
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:4px;">
+                <button type="button" class="btn-ui btn-ui--sm gps-card-reset" id="gpsCardReset" onclick="window.rpeTracker._resetGpsCardOrder()"${this._loadGpsCardOrder().length ? '' : ' hidden'}>Restablecer orden</button>
                 <button class="btn-ui btn-ui--icon btn-ui--sm" onclick="window.rpeTracker._printGpsCompareReport()" title="Imprimir informe" aria-label="Imprimir informe">${Icon.html('printer')}</button>
             </div>
             <div style="height:340px;">
@@ -1698,4 +1705,130 @@ RPETracker.prototype._printGpsCompareReport = function() {
     printWindow.document.close();
 
     setTimeout(() => printWindow.print(), 500);
+};
+
+// ── Orden de las tarjetas (se guarda en este dispositivo) ───────────────
+const GPS_CARD_ORDER_KEY = 'gpsCompareOrder';
+
+// Primero las guardadas, en su orden; las que no estén (tarjetas nuevas)
+// van detrás en el orden de siempre. Ignora claves desconocidas.
+function gpsOrderCards(cards, savedKeys) {
+    const rank = card => {
+        const i = savedKeys.indexOf(card.key);
+        return i === -1 ? savedKeys.length : i;
+    };
+    return cards.slice().sort((a, b) => rank(a) - rank(b));
+}
+
+RPETracker.prototype._loadGpsCardOrder = function() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(GPS_CARD_ORDER_KEY));
+        return Array.isArray(saved) ? saved : [];
+    } catch (e) {
+        return [];
+    }
+};
+
+RPETracker.prototype._saveGpsCardOrder = function(grid) {
+    try {
+        localStorage.setItem(GPS_CARD_ORDER_KEY, JSON.stringify(Array.from(grid.children, c => c.dataset.card)));
+    } catch (e) {
+        this.showToast('⚠️ No se ha podido guardar el orden en este dispositivo', 'warning');
+        return;
+    }
+    const reset = document.getElementById('gpsCardReset');
+    if (reset) reset.hidden = false;
+    this.showToast('Orden guardado');
+};
+
+RPETracker.prototype._resetGpsCardOrder = async function() {
+    const ok = await AppConfirm.show({
+        title: '¿Restablecer el orden?',
+        message: 'Las tarjetas vuelven al orden inicial en este dispositivo.',
+        confirmText: 'Restablecer orden'
+    });
+    if (!ok) return;
+    try { localStorage.removeItem(GPS_CARD_ORDER_KEY); } catch (e) { /* sin acceso a localStorage */ }
+    const grid = document.querySelector('.gps-compare-cards-grid');
+    if (grid) {
+        GPS_COMPARE_CARDS.forEach(def => {
+            const cell = grid.querySelector(`[data-card="${def.key}"]`);
+            if (cell) grid.appendChild(cell);
+        });
+    }
+    const reset = document.getElementById('gpsCardReset');
+    if (reset) reset.hidden = true;
+    this.showToast('Orden restablecido');
+};
+
+// Lleva "card" al hueco de "target" moviendo las DEMÁS: así el botón que
+// se está arrastrando no sale del DOM y no pierde el dedo ni el foco.
+function gpsMoveCard(card, target) {
+    const cells = Array.from(card.parentNode.children);
+    const from = cells.indexOf(card);
+    const to = cells.indexOf(target);
+    if (to === -1 || to === from) return false;
+    if (to > from) cells.slice(from + 1, to + 1).forEach(c => card.parentNode.insertBefore(c, card));
+    else cells.slice(to, from).reverse().forEach(c => card.parentNode.insertBefore(c, card.nextSibling));
+    return true;
+}
+
+RPETracker.prototype._initGpsCardSort = function(grid) {
+    if (!grid) return;
+    grid.addEventListener('pointerdown', e => {
+        const handle = e.target.closest('.gps-card-handle');
+        if (handle && e.button === 0) this._dragGpsCard(grid, handle.closest('[data-card]'), e);
+    });
+    grid.addEventListener('keydown', e => {
+        const step = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[e.key];
+        if (!step || !e.target.closest('.gps-card-handle')) return;
+        e.preventDefault();
+        const card = e.target.closest('[data-card]');
+        const target = step < 0 ? card.previousElementSibling : card.nextElementSibling;
+        if (target && gpsMoveCard(card, target)) {
+            this._saveGpsCardOrder(grid);
+            card.scrollIntoView({ block: 'nearest' });
+        }
+    });
+};
+
+RPETracker.prototype._dragGpsCard = function(grid, card, start) {
+    const TOP = 90, BOTTOM = 130, SPEED = 12; // márgenes: cabecera y barra inferior
+    const initial = Array.from(grid.children, c => c.dataset.card).join();
+    let x = start.clientX, y = start.clientY, frame = 0;
+
+    const place = () => {
+        const inside = Math.min(Math.max(y, TOP), window.innerHeight - BOTTOM);
+        const target = document.elementFromPoint(x, inside)?.closest('[data-card]');
+        if (target && target.parentNode === grid) gpsMoveCard(card, target);
+    };
+    const autoScroll = () => {
+        const step = y < TOP ? -SPEED : y > window.innerHeight - BOTTOM ? SPEED : 0;
+        if (step) { window.scrollBy({ top: step, behavior: 'instant' }); place(); }
+        frame = requestAnimationFrame(autoScroll);
+    };
+    const move = e => {
+        if (e.pointerId !== start.pointerId) return;
+        x = e.clientX; y = e.clientY;
+        place();
+    };
+    const end = e => {
+        if (e.pointerId !== start.pointerId) return;
+        cancelAnimationFrame(frame);
+        document.removeEventListener('pointermove', move);
+        document.removeEventListener('pointerup', end);
+        document.removeEventListener('pointercancel', end);
+        card.classList.remove('is-dragging');
+        // Si la pantalla se ha repintado a mitad del arrastre, no se guarda
+        if (grid.isConnected && Array.from(grid.children, c => c.dataset.card).join() !== initial) {
+            this._saveGpsCardOrder(grid);
+        }
+    };
+
+    start.preventDefault();
+    card.classList.add('is-dragging');
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', end);
+    document.addEventListener('pointercancel', end);
+    frame = requestAnimationFrame(autoScroll);
 };
