@@ -726,9 +726,9 @@ class RPETracker {
         // Guard: registrar listener UNA sola vez para evitar acumulación y sobreescritura
         if (window.firebaseSync && !this._sessionsListenerSet) {
             this._sessionsListenerSet = true;
-            // Ventana inicial: bloque de ~4 meses de la temporada actual
-            // (ver getCurrentSeasonWindowStart en store.js). Reduce la carga
-            // inicial de /sessions cuando hay varios años de histórico.
+            // Ventana inicial: desde el 1 de agosto de la temporada en curso
+            // (ver getCurrentSeasonWindowStart en store.js). Las temporadas
+            // anteriores no se descargan al abrir.
             this._sessionsWindowStart = getCurrentSeasonWindowStart();
             window.firebaseSync.onSessionsChange((updatedSessions) => {
                 // Ignorar el snapshot reactivo inmediato cuando somos nosotros quienes
@@ -773,7 +773,7 @@ class RPETracker {
     }
 
     // Asegura que this.sessions contiene el histórico completo (todas las
-    // temporadas), no solo la ventana de ~4 meses cargada al iniciar.
+    // temporadas), no solo la temporada en curso cargada al iniciar.
     // Usado por pdf-reports.js, app-comparisons.js, injury-prediction.js,
     // export-fisio.js y microciclo.js antes de calcular sobre rangos largos.
     // Idempotente: si ya se cargó, resuelve inmediatamente.
@@ -797,7 +797,7 @@ class RPETracker {
             // que han cambiado, así que NO hace falta traer el histórico completo para guardar.
             // Si esa escritura está desactivada (DIFF_WRITES_ENABLED = false) se vuelve a hacer
             // set() sobre /sessions completo, y entonces sí hay que traerlo ANTES de guardar,
-            // o se borrarían las sesiones anteriores a la ventana de ~4 meses.
+            // o se borrarían las sesiones anteriores a la temporada en curso.
             if (!window.firebaseSync.diffWrites) await this.ensureFullSessionHistory();
             // Activar flag para que el listener reactivo no sobreescriba el estado local
             // mientras el write está en vuelo. Se desactiva al resolverse la promesa.
