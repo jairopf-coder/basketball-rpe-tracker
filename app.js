@@ -750,6 +750,7 @@ class RPETracker {
                 }
                 this._scheduleRender('sessions');
                 this._scheduleRender('dashboard');
+                this._scheduleRender('teamload');
                 if (window._devMode) console.log('🔄 Sesiones actualizadas desde Firebase');
             }, this._sessionsWindowStart);
         } else if (!window.firebaseSync) {
@@ -824,6 +825,7 @@ class RPETracker {
                 this.renderPlayers();
                 this._scheduleRender('sessions');
                 this._scheduleRender('dashboard');
+                this._scheduleRender('teamload');
                 if (window._devMode) console.log('🔄 Jugadores actualizados desde Firebase');
             });
         } else if (!window.firebaseSync) {
