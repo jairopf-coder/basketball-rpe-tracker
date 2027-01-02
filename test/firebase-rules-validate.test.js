@@ -42,7 +42,7 @@ const base = {
   pushStatus: { uA: { active: true, updatedAt: '2026-10-05T10:00:00.000Z' } },
   anamnesis: { p1: { zones: ['knee'] } },
   players: { p1: { id: 'p1', name: 'Ana', authUid: 'uA' } },
-  playerRpeReports: { uA: { '2026-10-05': { match: { uid: 'uA', date: '2026-10-05', sessionType: 'match', rpe: 6, playerId: 'p1', ts: '2026-10-05T09:00:00.000Z' } } }, uC: { '2026-10-04': { match: { uid: 'uC', date: '2026-10-04', sessionType: 'match', rpe: 7, playerId: 'p1', ts: '2026-10-04T10:00:00.000Z' } } } },
+  playerRpeReports: { uA: { '2026-10-03': { match: { uid: 'uA', date: '2026-10-03', sessionType: 'match', rpe: 6, playerId: 'p1', ts: '2026-10-05T09:00:00.000Z' } } }, uC: { '2026-10-04': { match: { uid: 'uC', date: '2026-10-04', sessionType: 'match', rpe: 7, playerId: 'p1', ts: '2026-10-04T10:00:00.000Z' } } } },
   wellnessPlayer: { uC: { '2026-10-04': { uid: 'uC', date: '2026-10-04', sleep: 3, fatigue: 3, mood: 3, pain: 2, playerId: 'p1', ts: '2026-10-04T08:00:00.000Z' } } },
 };
 const db = () => targaryen.database(rules, base, NOW);
@@ -65,8 +65,16 @@ for (const t of ['morning', 'afternoon', 'match']) {
 }
 check('RPE 1 y 10', as('uA').write('/playerRpeReports/uA/2026-10-05/match', R({ rpe: 10 })), true);
 check('RPE sin playerId', as('uD').write('/playerRpeReports/uD/2026-10-05/match', R({ uid: 'uD' }, ['playerId'])), true);
-check('la cola offline reenvía una entrada idéntica', as('uA').write('/wellnessPlayer/uA/2026-10-05', W()), true);
-check('staff marca RPE como revisado (update)', as('staff1').update('/playerRpeReports/uA/2026-10-05/match', { reviewed: true, reviewedAt: '2026-10-05T11:00:00.000Z' }), true);
+check('jugadora NO reescribe lo ya enviado', as('uC').write('/wellnessPlayer/uC/2026-10-04', W({ uid: 'uC', date: '2026-10-04' }, ['playerId'])), false);
+check('jugadora NO borra lo ya enviado', as('uC').write('/wellnessPlayer/uC/2026-10-04', null), false);
+check('jugadora NO reescribe un RPE ya enviado', as('uA').write('/playerRpeReports/uA/2026-10-03/match', R({ date: '2026-10-03' })), false);
+check('wellness atrasado con motivo', as('uA').write('/wellnessPlayer/uA/2026-10-05', W({ reason: 'Sin móvil' })), true);
+check('motivo demasiado largo', as('uA').write('/wellnessPlayer/uA/2026-10-05', W({ reason: 'x'.repeat(201) })), false);
+check('jugadora NO se acepta a sí misma', as('uA').write('/wellnessPlayer/uA/2026-10-05', W({ review: 'ok' })), false);
+check('staff acepta un wellness atrasado', as('staff1').write('/wellnessPlayer/uC/2026-10-04/review', 'ok'), true);
+check('fisio descarta un wellness atrasado', as('fisio1').write('/wellnessPlayer/uC/2026-10-04/review', 'no'), true);
+check('valor de revisión inventado', as('staff1').write('/wellnessPlayer/uC/2026-10-04/review', 'quizá'), false);
+check('staff marca RPE como revisado (update)', as('staff1').update('/playerRpeReports/uA/2026-10-03/match', { reviewed: true, reviewedAt: '2026-10-05T11:00:00.000Z' }), true);
 check('staff marca revisado una entrada ANTIGUA con playerId de una cuenta re-vinculada', as('staff1').update('/playerRpeReports/uC/2026-10-04/match', { reviewed: true, reviewedAt: '2026-10-05T11:00:00.000Z' }), true);
 check('fisio marca revisado', as('fisio1').update('/playerRpeReports/uC/2026-10-04/match', { reviewed: true, reviewedAt: '2026-10-05T11:00:00.000Z' }), true);
 check('staff borra wellnessPlayer/uC (restaurar copia)', as('staff1').write('/wellnessPlayer/uC', null), true);
@@ -138,7 +146,7 @@ check('turno con código', as('uA').write("/playerRpeReports/uA/2026-10-05/x');a
 check('sessionType ≠ clave', as('uA').write('/playerRpeReports/uA/2026-10-05/match', R({ sessionType: 'morning' })), false);
 check('fecha basura en RPE', as('uA').write('/playerRpeReports/uA/hoy/match', R({ date: 'hoy' })), false);
 check('RPE sin campo rpe', as('uA').write('/playerRpeReports/uA/2026-10-05/match', R({}, ['rpe'])), false);
-check('jugadora se marca reviewed con valor no booleano', as('uA').update('/playerRpeReports/uA/2026-10-05/match', { reviewed: 'x' }), false);
+check('jugadora se marca reviewed con valor no booleano', as('uA').update('/playerRpeReports/uA/2026-10-03/match', { reviewed: 'x' }), false);
 check('una jugadora no escribe en el nodo de otra', as('uA').write('/wellnessPlayer/uB/2026-10-05', W({ uid: 'uB', playerId: 'p2' })), false);
 check('jugadora cambia su role', as('uA').write('/users/uA/role', 'staff'), false);
 check('jugadora cambia su playerId', as('uA').write('/users/uA/playerId', 'p2'), false);

@@ -74,6 +74,8 @@ const SafeData = {
         const playerId = this.id(raw.playerId);
         if (playerId) out.playerId = playerId;
         if (raw.period === true) out.period = true;
+        if (raw.review === 'ok' || raw.review === 'no') out.review = raw.review;
+        if (typeof raw.reason === 'string' && raw.reason.trim()) out.reason = raw.reason.trim().slice(0, 200);
         return out;
     },
 

@@ -36,8 +36,9 @@ function makeRoot() {
 }
 
 // ¿Permite la regla `op` (".read" o ".write") sobre `segments` al usuario `uid`?
-function allowed(op, segments, uid, borra) {
+function allowed(op, segments, uid, borra, existe) {
     const newData = { exists: () => !borra };
+    const data = { exists: () => !!existe };
     const auth = uid ? { uid } : null;
     const root = makeRoot();
     const vars = {};
@@ -46,9 +47,9 @@ function allowed(op, segments, uid, borra) {
         if (typeof node[op] === 'boolean' && node[op]) return true;
         if (typeof node[op] === 'string') {
             const names = Object.keys(vars);
-            const fn = new Function('auth', 'root', 'newData', ...names, 'return (' + node[op] + ');');
+            const fn = new Function('auth', 'root', 'newData', 'data', ...names, 'return (' + node[op] + ');');
             let ok = false;
-            try { ok = !!fn(auth, root, newData, ...names.map(n => vars[n])); } catch (e) { ok = false; }
+            try { ok = !!fn(auth, root, newData, data, ...names.map(n => vars[n])); } catch (e) { ok = false; }
             if (ok) return true;
         }
         if (i >= segments.length) return false;
@@ -107,7 +108,7 @@ esperar('fisio NO cambia roles', allowed('.write', ['users', 'player1', 'role'],
 
 // --- Datos de las propias jugadoras ---
 for (const nodo of ['wellnessPlayer', 'playerRpeReports']) {
-    esperar(`jugadora escribe su /${nodo}`, allowed('.write', [nodo, 'player1', '2026-10-04'], 'player1'), true);
+    esperar(`jugadora escribe su /${nodo}`, allowed('.write', [nodo, 'player1', '2026-10-04', 'match'], 'player1'), true);
     esperar(`jugadora NO escribe /${nodo} de otra`, allowed('.write', [nodo, 'player2', '2026-10-04'], 'player1'), false);
     esperar(`jugadora NO lee /${nodo} entero`, allowed('.read', [nodo], 'player1'), false);
     esperar(`staff lee /${nodo} entero`, allowed('.read', [nodo], 'staff1'), true);
@@ -117,6 +118,15 @@ for (const nodo of ['wellnessPlayer', 'playerRpeReports']) {
 
 for (const nodo of ['wellnessPlayer', 'playerRpeReports', 'pushSubscriptions', 'pushStatus']) {
     esperar(`cuenta SIN rol NO escribe su /${nodo}`, allowed('.write', [nodo, 'ghost', '2026-10-04'], 'ghost'), false);
+}
+
+// --- La jugadora solo crea: no cambia ni borra lo enviado ---
+for (const ruta of [['wellnessPlayer', 'player1', '2026-12-26'], ['playerRpeReports', 'player1', '2026-12-26', 'match']]) {
+    esperar(`jugadora crea /${ruta.join('/')}`, allowed('.write', ruta, 'player1'), true);
+    esperar(`jugadora NO cambia /${ruta.join('/')}`, allowed('.write', ruta, 'player1', false, true), false);
+    esperar(`jugadora NO borra /${ruta.join('/')}`, allowed('.write', ruta, 'player1', true, true), false);
+    esperar(`staff cambia /${ruta.join('/')}`, allowed('.write', ruta, 'staff1', false, true), true);
+    esperar(`fisio cambia /${ruta.join('/')}`, allowed('.write', ruta, 'fisio1', false, true), true);
 }
 
 // --- El fisio crea y edita, pero no borra; el staff sí ---

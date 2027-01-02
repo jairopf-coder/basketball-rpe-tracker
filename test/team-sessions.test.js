@@ -291,7 +291,7 @@ function dashboardKpis(injured) {
         'app-comparisons.js', 'weekplan-medical.js', 'injury-management.js', 'dashboard-comparison.js', 'dashboard-alerts.js', 'dashboard-renderer.js']);
     const t = buildTracker(c, { injured });
     // Los métodos que no son de este test se sustituyen por huecos para poder pintar la pantalla
-    const DATA = { _playerRpeRaw: [], _wellnessPlayerCache: {}, _dashSort: 'risk', _matchDayMode: false };
+    const DATA = { _playerRpeRaw: [], _wellnessPlayerCache: [], _dashSort: 'risk', _matchDayMode: false };
     c.__t = t; c.__DATA = DATA;
     vm.runInContext(`
         (() => {

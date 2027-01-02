@@ -9515,6 +9515,8 @@ textarea:focus-visible,
 .pri-min { width: 4.6rem; padding: .45rem .5rem; font-size: 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-subtle); color: var(--text-primary); text-align: center; }
 .pri-add { padding: .5rem .9rem; border: none; border-radius: 8px; background: var(--primary, #ff6600); color: #fff; font-weight: 700; font-size: .85rem; cursor: pointer; touch-action: manipulation; }
 .pri-dismiss { width: 2.2rem; height: 2.2rem; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--text-secondary); font-size: .95rem; cursor: pointer; touch-action: manipulation; }
+.pri-reject { padding: .5rem .8rem; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--text-secondary); font-size: .85rem; cursor: pointer; touch-action: manipulation; }
+.pri-detail { flex-basis: 100%; font-size: .78rem; color: var(--text-secondary); overflow-wrap: anywhere; }
 .pri-hint { margin: .4rem 0 0; font-size: .75rem; color: var(--text-secondary); }
 @media (max-width: 480px) {
     .pri-actions { width: 100%; }
@@ -9891,3 +9893,7 @@ header .header-ecg {
 
 /* Dos filas de cabecera: la de grupos (App / GPS) se desplaza y queda fija la de columnas. */
 .gps-an-table-card table.data-table thead tr:first-child th { position: static; }
+
+/* Motivo del wellness atrasado (pantalla de la jugadora) */
+.pv-reason-label { display: block; margin: .75rem 0 .35rem; }
+.pv-reason-input { width: 100%; box-sizing: border-box; font-size: 16px; }

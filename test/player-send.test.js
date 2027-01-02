@@ -12,7 +12,7 @@ function setup() {
     const el = () => ({ style: {}, innerHTML: '', remove() {}, firstElementChild: null });
     let screen;
     const db = { ref: p => ({
-        once: async () => ({ val: () => (p.endsWith('playerId') ? 'p1' : null), exists: () => false }),
+        once: async () => ({ val: () => (p.endsWith('playerId') ? 'p1' : net.saved ? net.saved(p) : null), exists: () => false }),
         on: (_, cb) => { net.connected = cb; },
         set: v => net.mode === 'offline' ? new Promise(() => {})
             : net.mode === 'denied' ? Promise.reject(Object.assign(new Error('x'), { code: 'PERMISSION_DENIED' }))
@@ -76,5 +76,16 @@ const wait = () => new Promise(r => setTimeout(r, 40));
     assert.deepStrictEqual(t.queue().map(i => i.path), ['wellnessPlayer/u2/2026-12-26']);
     assert.ok(t.html().includes('pvRejected'));
     assert.strictEqual(JSON.parse(t.data.pv_wellness).u1['2026-12-26'], undefined);
+    // Reintento de algo que ya llegó (las reglas no dejan reescribir): cuenta como enviado
+    t = setup();
+    t.net.mode = 'offline';
+    await t.send();
+    const item = t.queue()[0];
+    t.net.saved = p => (p === item.path ? item.data : null);
+    t.net.mode = 'denied';
+    await t.V._drainQueue();
+    assert.strictEqual(t.queue().length, 0);
+    assert.ok(!t.html().includes('pvRejected'));
+    assert.ok(t.data.pv_wellness.includes('u1'));
     console.log('✓ player-send.test.js');
 })().catch(e => { console.error(e); process.exit(1); });
