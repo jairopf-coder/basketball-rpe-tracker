@@ -527,7 +527,7 @@ const AppAuth = {
         list.innerHTML = this._sessionAccounts.map(a => `
             <div class="um-session-row">
                 <span><strong>${esc(a.displayName || '')}</strong> — ${esc(a.email)}</span>
-                <span class="um-session-pass">🔑 ${a.password}</span>
+                <span class="um-session-pass">🔑 ${esc(a.password)}</span>
             </div>
         `).join('');
     },

@@ -3,6 +3,14 @@
 
 // ========== WELLNESS DATA ==========
 
+// Un wellness enviado por la jugadora después de su día no cuenta hasta que el staff
+// lo acepta. Solo se aplica a lo enviado a partir de esta fecha (lo anterior ya contaba).
+const LATE_WELLNESS_FROM = '2027-01-02T00:00:00';
+
+function isLateWellness(entry) {
+    return !!entry.ts && entry.ts >= LATE_WELLNESS_FROM && toLocalISODate(new Date(entry.ts)) > entry.date;
+}
+
 RPETracker.prototype.loadWellnessData = function() {
     try {
         const raw = localStorage.getItem('basketballWellness');
@@ -101,6 +109,7 @@ RPETracker.prototype._mergeWellnessPlayer = function(staffEntries, playerEntries
     const periodFromPlayer = new Set();
     playerEntries.forEach(entry => {
         if (!entry || !entry.date) return;
+        if (isLateWellness(entry) && entry.review !== 'ok') return; // pendiente o descartado
 
         // Resolver playerId: campo explícito o búsqueda por authUid en this.players
         let playerId = entry.playerId || null;
@@ -146,6 +155,73 @@ RPETracker.prototype._mergeWellnessPlayer = function(staffEntries, playerEntries
             : w
     );
     return merged.concat(extras);
+};
+
+// ========== WELLNESS ATRASADO (tarjeta de Inicio) ==========
+
+RPETracker.prototype._pendingLateWellness = function() {
+    return (this._wellnessPlayerCache || [])
+        .filter(e => !e.review && isLateWellness(e))
+        .map(e => {
+            const player = (this.players || []).find(p => e.playerId ? p.id === e.playerId : p.authUid === e.uid);
+            return player ? { entry: e, player } : null;   // sin vincular: no se puede contar
+        })
+        .filter(Boolean)
+        .sort((a, b) => a.entry.date.localeCompare(b.entry.date) || a.player.name.localeCompare(b.player.name));
+};
+
+RPETracker.prototype._renderLateWellnessInbox = function() {
+    const items = this._pendingLateWellness();
+    if (!items.length) return '';
+
+    const rows = items.map(({ entry: e, player }) => {
+        const values = [['Sueño', e.sleep], ['Energía', e.fatigue], ['Ánimo', e.mood], ['Muscular', e.pain]]
+            .filter(([, v]) => v != null).map(([label, v]) => `${label} ${v}`);
+        if (e.period) values.push('Regla');
+        const hasOwn = (this.wellnessData || []).some(w => w.playerId === player.id && w.date === e.date && w.source !== 'player');
+        const args = `'${esc(e.uid)}','${esc(e.date)}'`;
+        return `<div class="pri-row">
+            <div class="pri-info">
+                <span class="pri-name">${esc(player.name)}</span>
+                <span class="pri-meta">${esc(formatWeekdayDM(e.date))} · enviado el ${esc(formatWeekdayDM(toLocalISODate(new Date(e.ts))))}</span>
+                <span class="pri-detail">${esc(values.join(' · '))}</span>
+                ${e.reason ? `<span class="pri-detail">Motivo: ${esc(e.reason)}</span>` : ''}
+                ${hasOwn ? '<span class="pri-detail">Ya tienes un registro de ese día: se mantiene el tuyo.</span>' : ''}
+            </div>
+            <div class="pri-actions">
+                <button type="button" class="pri-add" onclick="window.rpeTracker?.reviewLateWellness(${args}, true)">Aceptar</button>
+                <button type="button" class="pri-reject" onclick="window.rpeTracker?.reviewLateWellness(${args}, false)">Descartar</button>
+            </div>
+        </div>`;
+    }).join('');
+
+    return `<div class="pri-card">
+        <h3 class="pri-title">Wellness atrasado <span class="pri-count">${Number(items.length)}</span></h3>
+        <p class="pri-sub">No cuenta hasta que lo aceptes.</p>
+        ${rows}
+    </div>`;
+};
+
+// La decisión se guarda en la propia entrada (/wellnessPlayer/{uid}/{fecha}/review).
+// El listener la recibe al momento y repinta; si la nube la rechaza, vuelve a salir.
+RPETracker.prototype.reviewLateWellness = async function(uid, date, accept) {
+    const item = this._pendingLateWellness().find(i => i.entry.uid === uid && i.entry.date === date);
+    if (!item || !window.firebaseDB) return;
+    if (!accept) {
+        const who = item.player.name;
+        const ok = await AppConfirm.show({
+            title: '¿Descartar este wellness?',
+            message: `${who} · ${formatWeekdayDM(date)}. No contará y no podrá volver a enviarlo.`,
+            confirmText: 'Descartar', cancelText: 'Cancelar', danger: true,
+        });
+        if (!ok) return;
+    }
+    try {
+        await window.firebaseDB.ref(`wellnessPlayer/${uid}/${date}/review`).set(accept ? 'ok' : 'no');
+        this.showToast(accept ? 'Wellness aceptado' : 'Wellness descartado', 'success');
+    } catch (_) {
+        this.showToast('No se pudo guardar. Inténtalo de nuevo', 'warning');
+    }
 };
 
 // Entradas que hay que guardar en /wellness (el nodo del staff).

@@ -42,7 +42,7 @@ const PlayerView = (() => {
     let _pushMsgKey = '';       // clave i18n de un mensaje bajo el botón (errores)
 
     // ---- Helpers ----
-    function _emptyWellness() { return { date: _today(), sleep: 0, fatigue: 0, mood: 0, pain: 0, period: false }; }
+    function _emptyWellness() { return { date: _today(), sleep: 0, fatigue: 0, mood: 0, pain: 0, period: false, reason: '' }; }
     function _emptyRpe() { return { date: _today(), sessionType: null, value: 0, matchTime: null }; }
 
     function _minDate() {
@@ -136,6 +136,13 @@ const PlayerView = (() => {
         localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
     }
 
+    async function _alreadySaved(path, data) {
+        try {
+            const saved = (await _withTimeout(window.firebaseDB.ref(path).once('value'), 3000)).val();
+            return !!saved && saved.ts === data.ts;
+        } catch (_) { return false; }
+    }
+
     // Devuelve 'sent' o 'pending'. Lanza error si la nube rechaza el envío.
     async function _send(path, data) {
         if (!window.firebaseDB) return 'pending';
@@ -148,6 +155,8 @@ const PlayerView = (() => {
         } catch (e) {
             if (!_isRejection(e)) return 'pending';
             _dequeue(path, data);
+            // Solo se puede crear: un reintento de algo que ya llegó se rechaza, pero está guardado
+            if (await _alreadySaved(path, data)) return 'sent';
             localStorage.removeItem('pv_player_' + _getUid());
             throw Object.assign(new Error('rejected'), { rejected: true });
         }
@@ -227,6 +236,8 @@ const PlayerView = (() => {
         };
         // Solo se guarda cuando está marcado; sin marca = no tiene la regla
         if (_wellnessState.period) entry.period = true;
+        const reason = _wellnessState.date < _today() ? _wellnessState.reason.trim() : '';
+        if (reason) entry.reason = reason.slice(0, 200);
         if (playerId) entry.playerId = playerId;
 
         await _writeToFirebase(`wellnessPlayer/${uid}/${_wellnessState.date}`, entry);
@@ -363,6 +374,14 @@ const PlayerView = (() => {
         </div>`;
     }
 
+    function _renderReasonField() {
+        return `
+        <label class="pv-date-label pv-reason-label" for="pv-reason-input">${_esc(PlayerI18n.t('pvReasonLabel'))}</label>
+        <input type="text" id="pv-reason-input" class="pv-date-input pv-reason-input" maxlength="200"
+            value="${_esc(_wellnessState.reason)}" oninput="PlayerView._onReason(this.value)">
+        <p class="pv-hint">${_esc(PlayerI18n.t('pvLateHint'))}</p>`;
+    }
+
     // ---- Render: pantallas ----
     function _render() {
         if (!_screenEl) return;
@@ -440,6 +459,7 @@ const PlayerView = (() => {
             ? `<p class="pv-hint">${_esc(PlayerI18n.t(_isPending(`wellnessPlayer/${_getUid()}/${date}`) ? 'pvPendingTitle' : 'pvSentDay'))}</p>`
             : `${_renderWellnessButtons()}
                 ${_renderPeriodToggle()}
+                ${date < _today() ? _renderReasonField() : ''}
                 <button type="button" class="btn-ui btn-ui--primary btn-ui--lg" id="pv-submit-btn"
                     onclick="PlayerView._onSubmitWellness()" ${_allWellnessAnswered() ? '' : 'disabled'}
                 ><span class="btn-label">${_esc(PlayerI18n.t('pvSubmit'))}</span></button>
@@ -753,6 +773,8 @@ const PlayerView = (() => {
         if (_view === 'menu') _render();
     }
 
+    function _onReason(val) { _wellnessState.reason = val; }
+
     function _onPeriod() {
         _wellnessState.period = !_wellnessState.period;
         const btn = document.getElementById('pv-period-btn');
@@ -844,6 +866,7 @@ const PlayerView = (() => {
         _onDisablePush,
         _onDate,
         _onRpeDate,
+        _onReason,
         _onMatchTime,
         _onLogout,
         _onRpeValue,
